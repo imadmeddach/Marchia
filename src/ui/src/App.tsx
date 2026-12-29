@@ -68,10 +68,18 @@ export function App() {
     sectors: [],
   });
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [searchSeed, setSearchSeed] = useState<{ q: string; sector?: string }>({ q: '' });
+  const [searchSeed, setSearchSeed] = useState<{
+    q: string;
+    sector?: string;
+    sources?: string[];
+    seedVersion: number;
+  }>({ q: '', seedVersion: 0 });
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
-  function navigateTo(nextView: ViewKey) {
+  function navigateTo(nextView: ViewKey, preserveSeed = false) {
+    if (!preserveSeed) {
+      setSearchSeed((prev) => ({ q: '', seedVersion: prev.seedVersion + 1 }));
+    }
     setView(nextView);
     const targetPath = VIEW_ROUTES[nextView] || '/';
     if (window.location.pathname !== targetPath) {
@@ -110,8 +118,8 @@ export function App() {
         onNavigate={navigateTo}
         sources={facets.sources}
         onSearch={(q, sectorCode) => {
-          setSearchSeed({ q, sector: sectorCode });
-          navigateTo('ao');
+          setSearchSeed((prev) => ({ q, sector: sectorCode, seedVersion: prev.seedVersion + 1 }));
+          navigateTo('ao', true);
         }}
       />
     );
@@ -151,15 +159,23 @@ export function App() {
       />
       <div className={`flex-1 min-w-0 flex flex-col ${sidebarCollapsed ? 'md:ps-12' : ''}`}>
       {view === 'assistant' ? (
-        <AssistantChat lang={lang} onToggleLang={setLang} onNavigate={navigateTo} />
+        <AssistantChat
+          lang={lang}
+          onToggleLang={setLang}
+          onNavigate={navigateTo}
+          onOpenInFeed={({ kind, q, sources }) => {
+            setSearchSeed((prev) => ({ q: q || '', sources, seedVersion: prev.seedVersion + 1 }));
+            navigateTo(kind, true);
+          }}
+        />
       ) : view === 'normal' ? (
         <NormalScanView
           lang={lang}
           onToggleLang={setLang}
           onNavigate={navigateTo}
           onOpenInFeed={(q) => {
-            setSearchSeed({ q });
-            navigateTo('ao');
+            setSearchSeed((prev) => ({ q, seedVersion: prev.seedVersion + 1 }));
+            navigateTo('ao', true);
           }}
         />
       ) : view === 'ai-settings' ? (
@@ -181,6 +197,8 @@ export function App() {
           profile={profile}
           initialQuery={searchSeed.q}
           initialSector={searchSeed.sector}
+          initialSources={searchSeed.sources}
+          seedVersion={searchSeed.seedVersion}
         />
       )}
       </div>

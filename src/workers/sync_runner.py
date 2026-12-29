@@ -162,6 +162,8 @@ def ingest_tenders(
                         (old_buyer is None and item.buyer_name is not None)
                         or (old_loc is None and item.location_raw is not None)
                         or (old_reg is None and region_id is not None)
+                        or (old_est is None and item.estimation_mad is not None)
+                        or (old_caut is None and item.caution_mad is not None)
                     )
                     if is_primary and last_hash != snap_hash:
                         prev_dict = {
@@ -236,6 +238,8 @@ def ingest_tenders(
                                 location_raw = COALESCE(%s, location_raw),
                                 region_id = COALESCE(%s, region_id),
                                 province_id = COALESCE(%s, province_id),
+                                estimation_mad = COALESCE(%s, estimation_mad),
+                                caution_mad = COALESCE(%s, caution_mad),
                                 updated_at = NOW()
                             WHERE id = %s
                             """,
@@ -245,6 +249,8 @@ def ingest_tenders(
                                 item.location_raw,
                                 region_id,
                                 province_id,
+                                item.estimation_mad,
+                                item.caution_mad,
                                 canonical_id,
                             ),
                         )
@@ -425,6 +431,22 @@ def run_sync(
             tenders = connector.discover(max_pages=pages)
             if fetch_details:
                 tenders = [connector.fetch_detail(t) for t in tenders]
+            elif code in ("pmmp_ao", "adm", "marsa_maroc"):
+                # Selectively fetch details on AO items still missing estimation or caution (capped to keep cron lean)
+                enriched_count = 0
+                updated_tenders: list[NormalizedTender] = []
+                for t in tenders:
+                    is_concours = (t.procedure_type or "").lower().startswith("cons")
+                    if (
+                        enriched_count < 25
+                        and not is_concours
+                        and (t.caution_mad is None or (code == "pmmp_ao" and t.estimation_mad is None))
+                    ):
+                        updated_tenders.append(connector.fetch_detail(t))
+                        enriched_count += 1
+                    else:
+                        updated_tenders.append(t)
+                tenders = updated_tenders
             if include_results:
                 res_items = connector.fetch_results(max_pages=min(pages, 5))
                 tenders.extend(res_items)

@@ -23,6 +23,7 @@ interface AssistantChatProps {
   lang: Lang;
   onToggleLang: (lang: Lang) => void;
   onNavigate: (view: ViewKey) => void;
+  onOpenInFeed: (opts: { kind: 'ao' | 'bdc'; q?: string; sources?: string[] }) => void;
 }
 
 interface ThinkingStep {
@@ -326,7 +327,7 @@ function ComparativeTenderTable({
   );
 }
 
-export function AssistantChat({ lang, onToggleLang, onNavigate }: AssistantChatProps) {
+export function AssistantChat({ lang, onToggleLang, onNavigate, onOpenInFeed }: AssistantChatProps) {
   const [messages, setMessages] = useState<ChatItem[]>([]);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
@@ -703,7 +704,24 @@ export function AssistantChat({ lang, onToggleLang, onNavigate }: AssistantChatP
                     {m.tenders && m.tenders.length > 0 && (
                       <ComparativeTenderTable
                         tenders={m.tenders}
-                        onOpenFeed={() => onNavigate('ao')}
+                        onOpenFeed={() => {
+                          const allBdc = m.tenders!.every((t) => t.tender_kind === 'bdc');
+                          const targetKind: 'ao' | 'bdc' = allBdc ? 'bdc' : 'ao';
+                          if (m.tenders!.length === 1) {
+                            const only = m.tenders![0];
+                            onOpenInFeed({
+                              kind: only.tender_kind === 'bdc' ? 'bdc' : 'ao',
+                              q: only.reference || only.title.slice(0, 42),
+                            });
+                          } else {
+                            const uniqSources = [...new Set(m.tenders!.map((t) => t.primary_source_code).filter(Boolean))];
+                            onOpenInFeed({
+                              kind: targetKind,
+                              q: '',
+                              sources: uniqSources.length > 0 && uniqSources.length <= 3 ? uniqSources : undefined,
+                            });
+                          }
+                        }}
                       />
                     )}
 

@@ -160,16 +160,25 @@ function fallbackExtractIntent(message: string, sourceOverride?: string[]): Extr
   const sourceTokens = new Set(Object.values(SOURCE_HINTS).flatMap((arr) => arr.flatMap((x) => x.split(/\s+/))));
   const stop = new Set([
     'trouve', 'moi', 'les', 'des', 'pour', 'dans', 'avec', 'sans', 'maroc', 'appel', 'appels', 'offre', 'offres',
-    'marche', 'marches', 'public', 'publics', 'cette', 'semaine', 'ouvert', 'ouverts', 'hors', 'pmmp', 'entre',
-    'plus', 'chercher', 'quels', 'quelles', 'sont', 'donne', 'liste', 'disponible', 'disponibles', 'voir', 'est',
-    'quel', 'quelle', 'caution', 'estimation', 'date', 'limite', 'combien', 'volume', 'mois', 'details', 'detail',
-    'qui', 'que', 'quoi', 'comment', 'tous', 'tout', 'toutes', 'sur', 'mes', 'mon', 'moi', 'normal', 'chez', 'ces',
+    'marche', 'marches', 'public', 'publics', 'cette', 'semaine', 'ouvert', 'ouverts', 'ouverte', 'ouvertes',
+    'hors', 'pmmp', 'entre', 'plus', 'chercher', 'quels', 'quelles', 'sont', 'donne', 'liste', 'disponible',
+    'disponibles', 'voir', 'est', 'quel', 'quelle', 'caution', 'estimation', 'date', 'limite', 'combien',
+    'volume', 'mois', 'details', 'detail', 'qui', 'que', 'quoi', 'comment', 'tous', 'tout', 'toutes', 'sur',
+    'mes', 'mon', 'moi', 'normal', 'chez', 'ces', 'cet', 'profil', 'profile', 'entreprise', 'societe',
+    'criteres', 'critere', 'secteur', 'secteurs', 'region', 'regions', 'correspond', 'correspondant',
+    'adaptes', 'adapte', 'actif', 'actifs', 'cours', 'actuellement', 'aujourd', 'hui', 'bon', 'bons', 'commande',
   ]);
-  const keywords = norm
-    .replace(/[^\w\u0600-\u06FF]+/g, ' ')
-    .split(/\s+/)
-    .filter((w) => w.length >= 3 && !stop.has(w) && !sourceTokens.has(w))
-    .slice(0, 5);
+  const filterKeywords = (rawList: string[]) =>
+    rawList
+      .map((w) => normalizeSearchText(String(w)).replace(/[^\w\u0600-\u06FF]+/g, ''))
+      .filter((w) => w.length >= 3 && !stop.has(w) && !sourceTokens.has(w))
+      .slice(0, 5);
+
+  const keywords = filterKeywords(
+    norm
+      .replace(/[^\w\u0600-\u06FF]+/g, ' ')
+      .split(/\s+/)
+  );
 
   return {
     keywords,
@@ -264,8 +273,18 @@ async function extractIntentWithLLM(
     const match = rawJson.match(/\{[\s\S]*\}/);
     if (match) {
       const parsed = JSON.parse(match[0]) as Partial<ExtractedIntent>;
+      const stopMeta = new Set([
+        'profil', 'profile', 'entreprise', 'societe', 'marche', 'marches', 'appel', 'appels', 'offre', 'offres',
+        'ouvert', 'ouverts', 'mois', 'actifs', 'cours', 'criteres', 'maroc', 'public', 'publics', 'bon', 'commande',
+      ]);
+      const cleanedLlmKw = Array.isArray(parsed.keywords)
+        ? parsed.keywords
+            .map((w) => normalizeSearchText(String(w)).trim())
+            .filter((w) => w.length >= 3 && !stopMeta.has(w))
+            .slice(0, 5)
+        : [];
       return {
-        keywords: Array.isArray(parsed.keywords) && parsed.keywords.length ? parsed.keywords.slice(0, 5) : fallback.keywords,
+        keywords: cleanedLlmKw.length ? cleanedLlmKw : fallback.keywords,
         references:
           Array.isArray(parsed.references) && parsed.references.length ? parsed.references : fallback.references,
         sector_codes:
@@ -831,9 +850,11 @@ chatRouter.post('/', async (c) => {
     const bdcOnly = intent.tender_kinds.length === 1 && intent.tender_kinds[0] === 'bdc';
     const orderExpr = allowPast
       ? `${intent.wants_awards ? "(t.status = 'awarded') DESC," : ''} (t.deadline_at IS NULL) ASC, t.deadline_at DESC NULLS LAST, t.updated_at DESC`
-      : bdcOnly || targetsUndatedPortal
+      : bdcOnly
       ? `(t.deadline_at IS NULL) ASC, t.deadline_at ASC NULLS LAST, t.updated_at DESC`
-      : `((t.estimation_mad IS NOT NULL OR t.caution_mad IS NOT NULL)::int) DESC, t.deadline_at ASC, t.updated_at DESC`;
+      : targetsUndatedPortal
+      ? `(t.tender_kind = 'ao')::int DESC, (t.deadline_at IS NULL) ASC, t.deadline_at ASC NULLS LAST, t.updated_at DESC`
+      : `(t.tender_kind = 'ao')::int DESC, ((t.estimation_mad IS NOT NULL OR t.caution_mad IS NOT NULL)::int) DESC, t.deadline_at ASC, t.updated_at DESC`;
 
     const runSearch = async (p: unknown[], cnd: string[]) =>
       (await sql.query(

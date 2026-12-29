@@ -39,6 +39,8 @@ interface TendersWorkspaceProps {
   profile: UserProfile | null;
   initialQuery?: string;
   initialSector?: string;
+  initialSources?: string[];
+  seedVersion?: number;
 }
 
 export function TendersWorkspace({
@@ -49,12 +51,14 @@ export function TendersWorkspace({
   profile,
   initialQuery = '',
   initialSector = '',
+  initialSources = [],
+  seedVersion = 0,
 }: TendersWorkspaceProps) {
   const t = COPY[lang];
 
   const [searchText, setSearchText] = useState(initialQuery);
   const [debouncedQ, setDebouncedQ] = useState(initialQuery);
-  const [selectedSources, setSelectedSources] = useState<string[]>([]);
+  const [selectedSources, setSelectedSources] = useState<string[]>(initialSources);
   const [selectedSectors, setSelectedSectors] = useState<string[]>(initialSector ? [initialSector] : []);
   const [selectedRegions, setSelectedRegions] = useState<string[]>([]);
   const [hideCancelled, setHideCancelled] = useState(true);
@@ -74,6 +78,17 @@ export function TendersWorkspace({
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
   const [detail, setDetail] = useState<TenderDetailResponse | null>(null);
   const [actionToast, setActionToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    setSearchText(initialQuery);
+    setDebouncedQ(initialQuery);
+    setSelectedSources(initialSources);
+    setSelectedSectors(initialSector ? [initialSector] : []);
+    setSelectedRegions([]);
+    setForMeActive(false);
+    setPage(1);
+    setMobileDetailOpen(false);
+  }, [seedVersion, kind]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
