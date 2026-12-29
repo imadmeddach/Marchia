@@ -4,12 +4,10 @@ import {
   ChevronDown,
   FileSearch,
   Globe2,
-  HardHat,
   Scale,
   ShieldCheck,
   Sparkles,
   TrendingUp,
-  Wind,
   Zap,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -86,40 +84,6 @@ const INSTITUTION_GRID: Array<{
   { code: 'oncf', name: 'ONCF', caption: 'Rail, gares & infrastructures', logo: '/logos/oncf.png' },
   { code: 'worldbank', name: 'Banque Mondiale', caption: 'Grands projets financés au Maroc', logo: '/logos/worldbank.svg' },
 ];
-
-/** Optional AI-generated video wrapper with crisp fallback stage until the .mp4 file is added */
-function HeroVideoPanel({
-  src,
-  fallback,
-  className = '',
-}: {
-  src: string;
-  fallback: React.ReactNode;
-  className?: string;
-}) {
-  const [videoReady, setVideoReady] = useState(false);
-  const [videoFailed, setVideoFailed] = useState(false);
-
-  return (
-    <div className={`relative overflow-hidden ${className}`}>
-      {!videoFailed && (
-        <video
-          src={src}
-          autoPlay
-          loop
-          muted
-          playsInline
-          onLoadedData={() => setVideoReady(true)}
-          onError={() => setVideoFailed(true)}
-          className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ${
-            videoReady ? 'opacity-100' : 'opacity-0'
-          }`}
-        />
-      )}
-      {!videoReady && fallback}
-    </div>
-  );
-}
 
 export function HomeLanding({ lang, onToggleLang, onNavigate, onSearch, sources }: HomeLandingProps) {
   const [query, setQuery] = useState('');
@@ -361,25 +325,25 @@ export function HomeLanding({ lang, onToggleLang, onNavigate, onSearch, sources 
         </button>
       </div>
 
-      {/* 2. Hero Section — Pure White Canvas, Centered Headline + Single Pill Input + 3-Panel Perspective Showcase */}
-      <section className="relative pt-14 md:pt-32 pb-16 lg:pb-24 bg-white overflow-hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col items-center gap-8">
-          {/* Headline + 1-line Subtitle (Image 2 exact typography proportions) */}
-          <div className="max-w-2xl mx-auto text-center flex flex-col items-center gap-3.5">
-            <h1 className="text-[36px] sm:text-[50px] lg:text-[56px] font-semibold tracking-tight leading-[1.06] text-[#111111] whitespace-pre-line">
+      {/* 2. Full-Stage AI Video Hero (Clean 2-line Headline + Pill Input on bright top, unobstructed Video below) */}
+      <section className="relative bg-white overflow-hidden pt-20 md:pt-28">
+        <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col items-center gap-6">
+          {/* Headline + 1-line Subtitle (2 crisp lines on pure white, zero video overlap) */}
+          <div className="max-w-3xl mx-auto text-center flex flex-col items-center gap-3">
+            <h1 className="text-[34px] sm:text-[48px] lg:text-[56px] font-semibold tracking-tight leading-[1.06] text-[#111111] whitespace-pre-line">
               {lang === 'ar'
                 ? 'الذكاء الاصطناعي للصفقات العمومية بالمغرب'
                 : "L'IA qui trouve vos\nmarchés publics au Maroc."}
             </h1>
-            <p className="text-[15px] sm:text-[16px] text-[#71717A] max-w-lg">
+            <p className="text-[15px] sm:text-[16px] text-[#71717A] max-w-xl">
               {lang === 'ar'
                 ? 'ابحث في كل البوابات الوطنية والمؤسسات العمومية والمانحين بسؤال واحد.'
                 : 'Interrogez PMMP, les grands établissements publics et les bailleurs en français.'}
             </p>
           </div>
 
-          {/* Single Centered Pill Input Bar (Image 2 exact proportions + Live Typewriter) */}
-          <div className="w-full max-w-[540px] flex flex-col items-center gap-2.5">
+          {/* Single Centered Pill Input Bar + Live Typewriter */}
+          <div className="w-full max-w-[560px] flex flex-col items-center gap-2.5">
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -422,123 +386,36 @@ export function HomeLanding({ lang, onToggleLang, onNavigate, onSearch, sources 
               {totalIndexed > 0 ? `${totalIndexed.toLocaleString('fr-FR')}+ marchés actifs` : '2 800+ marchés actifs'} · {sources.length || 17} portails · Scan Normal gratuit
             </span>
           </div>
+        </div>
 
-          {/* 3-Panel Perspective Stage (supports your AI-generated .mp4 videos in /videos/hero-*.mp4 with crisp fallback UI) */}
-          <div className="relative w-full max-w-6xl mx-auto pt-4 [mask-image:linear-gradient(to_right,transparent,black_7%,black_93%,transparent)]">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-center">
-              {/* Left Perspective Video Panel (Construction & BTP Excavator) */}
-              <div className="hidden lg:block lg:col-span-4 [transform:perspective(1200px)_rotateY(10deg)_scale(0.96)] origin-right">
-                <HeroVideoPanel
-                  src="/videos/hero-left.mp4"
-                  className="h-[250px] rounded-2xl border border-slate-200 bg-gradient-to-br from-[#FAF9F7] to-[#EFF4FA] shadow-lg"
-                  fallback={
-                    <div className="h-full p-5 flex flex-col justify-between">
-                      <div className="flex items-center justify-between text-[11px] font-medium text-[#1A4B84]">
-                        <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 border border-slate-200">
-                          <HardHat className="w-3 h-3" /> BTP &amp; Génie civil
-                        </span>
-                        <span className="tabular-nums text-slate-500">1 255 actifs</span>
-                      </div>
-                      {/* Subtle animated excavator vector while custom video loads */}
-                      <div className="flex items-center justify-center py-2">
-                        <svg viewBox="0 0 220 110" className="w-48 h-24" aria-hidden="true">
-                          <rect x="28" y="76" width="76" height="16" rx="8" fill="#1E293B" opacity="0.82" />
-                          <rect x="38" y="50" width="52" height="26" rx="4" fill="#D97706" />
-                          <rect x="58" y="34" width="26" height="18" rx="3" fill="#0F172A" opacity="0.85" />
-                          <g className="animate-crane-bob">
-                            <path d="M86 58 L134 22 L166 56" fill="none" stroke="#D97706" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
-                            <path d="M162 54 L182 68 L162 76 Z" fill="#1E293B" />
-                          </g>
-                        </svg>
-                      </div>
-                      <div className="rounded-xl bg-white/90 border border-slate-200/80 px-3 py-2 text-[12px]">
-                        <div className="font-semibold text-slate-900 truncate">Route &amp; Assainissement · SRM / ADM</div>
-                        <div className="text-slate-500 text-[11px] tabular-nums">Est. 46 062 984 DH · Caution 691 000 DH</div>
-                      </div>
-                    </div>
-                  }
-                />
-              </div>
-
-              {/* Center Featured AI Chatbot / Video Stage */}
-              <div className="lg:col-span-4">
-                <HeroVideoPanel
-                  src="/videos/hero-center.mp4"
-                  className="h-[270px] sm:h-[290px] rounded-2xl border border-slate-200/90 bg-gradient-to-b from-sky-50 via-white to-[#FAF9F7] shadow-[0_24px_60px_-15px_rgba(15,23,42,0.16)]"
-                  fallback={
-                    <div
-                      onClick={() => onNavigate('assistant')}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') onNavigate('assistant');
-                      }}
-                      className="h-full p-5 flex flex-col justify-between cursor-pointer group"
-                    >
-                      <div className="flex items-center justify-between text-[11.5px]">
-                        <span className="inline-flex items-center gap-1.5 font-semibold text-[#111111]">
-                          <span className="w-5 h-5 rounded bg-[#1A4B84] text-white flex items-center justify-center text-[10px]">M</span>
-                          Assistant IA
-                        </span>
-                        <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10.5px] font-medium text-emerald-700">
-                          Temps réel
-                        </span>
-                      </div>
-
-                      <div className="rounded-xl bg-white border border-slate-200/80 p-3.5 shadow-sm flex flex-col gap-2">
-                        <span className="text-[11px] text-[#1A4B84] font-medium">{activeScene.tag}</span>
-                        <p className="text-[13px] font-semibold text-slate-900 line-clamp-2 leading-snug">
-                          {activeScene.sampleTitle}
-                        </p>
-                        <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-[11.5px] tabular-nums" dir="ltr">
-                          <span className="text-slate-500">Est. <strong className="text-slate-900">{activeScene.sampleEst}</strong></span>
-                          <span className="text-slate-500">Caut. <strong className="text-slate-900">{activeScene.sampleCaution}</strong></span>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center justify-between text-[12px] text-[#1A4B84] font-medium group-hover:underline">
-                        <span>Ouvrir l&apos;Assistant IA</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </div>
-                    </div>
-                  }
-                />
-              </div>
-
-              {/* Right Dark Perspective Video Panel (Ports, Énergie & IT) */}
-              <div className="hidden lg:block lg:col-span-4 [transform:perspective(1200px)_rotateY(-10deg)_scale(0.96)] origin-left">
-                <HeroVideoPanel
-                  src="/videos/hero-right.mp4"
-                  className="h-[250px] rounded-2xl border border-slate-800 bg-gradient-to-br from-slate-950 via-slate-900 to-[#111827] text-white shadow-xl"
-                  fallback={
-                    <div className="h-full p-5 flex flex-col justify-between">
-                      <div className="flex items-center justify-between text-[11px] text-slate-300">
-                        <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-sky-300">
-                          <Wind className="w-3 h-3" /> Ports &amp; Énergie
-                        </span>
-                        <span className="tabular-nums text-emerald-300">100% Hors PMMP</span>
-                      </div>
-                      <div className="flex items-center justify-center py-2">
-                        <div className="flex items-center gap-3">
-                          <span className="w-9 h-9 rounded-full bg-emerald-400/80 animate-pulse" />
-                          <span className="w-10 h-10 rounded-xl bg-sky-400/80 rotate-12" />
-                          <span className="w-9 h-9 rounded-full bg-amber-400/80" />
-                          <span className="w-10 h-10 rounded-2xl bg-indigo-400/80 -rotate-12" />
-                        </div>
-                      </div>
-                      <div className="rounded-xl bg-white/5 border border-white/10 px-3 py-2 text-[12px]">
-                        <div className="font-medium text-white truncate">ONEE · Marsa Maroc · Tanger Med</div>
-                        <div className="text-slate-400 text-[11px]">Veille directe hors portail central</div>
-                      </div>
-                    </div>
-                  }
-                />
-              </div>
-            </div>
+        {/* Seamless Unobstructed Studio Video Showcase melting into pure #FFFFFF */}
+        <div className="relative max-w-6xl mx-auto mt-2 sm:mt-4 px-2 sm:px-6">
+          <div className="relative aspect-[16/9] max-h-[440px] w-full overflow-hidden rounded-3xl">
+            <video
+              src="/videos/hero-showcase.mp4"
+              autoPlay
+              loop
+              muted
+              playsInline
+              aria-hidden="true"
+              className="w-full h-full object-cover object-center"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-white via-transparent to-white/60"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-white/70 via-transparent to-white/70"
+            />
           </div>
+        </div>
+      </section>
 
-          {/* Minimalist Monochrome 4x2 Official Institutions Grid (Exact match to Image 1) */}
-          <div id="portails" className="w-full pt-8">
+      {/* Monochrome 4x2 Official Institutions Grid & Ask Bar on pure white */}
+      <section className="bg-white pb-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-10">
+          <div id="portails" className="w-full pt-4">
             <div className="grid grid-cols-2 lg:grid-cols-4 border-t border-b border-slate-100 divide-y lg:divide-y-0">
               {INSTITUTION_GRID.map((inst, idx) => (
                 <button
