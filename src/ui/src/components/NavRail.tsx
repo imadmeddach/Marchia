@@ -5,6 +5,7 @@ import {
   FileText,
   Gavel,
   Home,
+  Menu,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
@@ -12,6 +13,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   UserCheck,
+  X,
   Zap,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -35,6 +37,7 @@ export function NavRail({
   onToggleCollapse,
 }: NavRailProps) {
   const t = COPY.fr;
+  const [mobileOpen, setMobileOpen] = useState(false);
   const [watchOpen, setWatchOpen] = useState(true);
   const [manageOpen, setManageOpen] = useState(true);
 
@@ -56,80 +59,84 @@ export function NavRail({
     { key: 'home', label: 'Accueil', icon: Home },
   ];
 
-  const mobileItems: Array<{ key: ViewKey; label: string; icon: typeof FileText }> = [
-    { key: 'assistant', label: 'IA', icon: Sparkles },
-    { key: 'ao', label: 'Appels', icon: FileText },
-    { key: 'normal', label: 'Normal', icon: Zap },
-    { key: 'ai-settings', label: 'Réglages', icon: SlidersHorizontal },
-  ];
+  function handleSelect(next: ViewKey) {
+    setMobileOpen(false);
+    onNavigate(next);
+  }
 
-  const itemClass = (active: boolean) =>
-    `flex items-center justify-center lg:justify-between gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[13.5px] border transition-colors ${
-      active
-        ? 'bg-[#25272C] border-white/[0.15] text-white font-medium shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
-        : 'border-transparent text-[#A1A1AA] hover:bg-white/[0.05] hover:text-white'
-    }`;
+  function renderSidebarBody(isDrawer: boolean) {
+    const labelVis = isDrawer ? 'inline' : 'hidden lg:inline';
+    const sectionHeaderVis = isDrawer ? 'flex' : 'hidden lg:flex';
+    const itemJustify = isDrawer ? 'justify-between' : 'justify-center lg:justify-between';
 
-  return (
-    <>
-      {collapsed && onToggleCollapse && (
-        <button
-          type="button"
-          onClick={onToggleCollapse}
-          aria-label="Afficher le menu"
-          title="Afficher le menu"
-          className="hidden md:inline-flex fixed top-4 start-4 z-30 items-center justify-center w-9 h-9 rounded-lg bg-[#16171A] border border-white/15 text-[#E4E4E7] hover:text-white hover:border-white/30 shadow-md transition-colors"
-        >
-          <PanelLeftOpen className="w-4 h-4" />
-        </button>
-      )}
+    const itemClass = (active: boolean) =>
+      `flex items-center ${itemJustify} gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[13.5px] border transition-colors ${
+        active
+          ? 'bg-[#25272C] border-white/[0.15] text-white font-medium shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+          : 'border-transparent text-[#A1A1AA] hover:bg-white/[0.05] hover:text-white'
+      }`;
 
-      <aside
-        className={`${
-          collapsed ? 'hidden' : 'hidden md:flex md:w-[68px] lg:w-[244px]'
-        } shrink-0 min-h-screen bg-[#16171A] text-[#E4E4E7] border-e border-black flex-col justify-between p-3 lg:p-3.5 select-none`}
-      >
+    return (
+      <>
         <div className="flex flex-col gap-4">
-          {/* Top Hard-Edge Header (Claude Desktop chrome feel) */}
-          <div className="flex items-center justify-between gap-2 px-1.5 pt-1 pb-2 border-b border-white/[0.08]">
+          {/* Top Hard-Edge Header */}
+          <div className="flex items-center justify-between gap-2 px-1.5 pt-1 pb-2.5 border-b border-white/[0.08]">
             <button
               type="button"
-              onClick={() => onNavigate('home')}
-              className="flex items-center justify-center lg:justify-start min-w-0"
+              onClick={() => handleSelect('home')}
+              className="flex items-center min-w-0"
               title="Accueil Marchia"
             >
-              <span className="lg:hidden font-extrabold text-[14px] text-white">
-                M<span className="text-[#FACC15]">|</span>I
-              </span>
-              <span className="hidden lg:inline-flex">
+              {isDrawer ? (
                 <MarchiaLogo variant="dark" compact />
-              </span>
+              ) : (
+                <>
+                  <span className="lg:hidden font-extrabold text-[14px] text-white">
+                    M<span className="text-[#FACC15]">|</span>I
+                  </span>
+                  <span className="hidden lg:inline-flex">
+                    <MarchiaLogo variant="dark" compact />
+                  </span>
+                </>
+              )}
             </button>
-            {onToggleCollapse && (
+
+            {isDrawer ? (
               <button
                 type="button"
-                onClick={onToggleCollapse}
-                aria-label="Masquer le menu"
-                title="Masquer le menu"
-                className="hidden lg:inline-flex items-center justify-center w-7 h-7 rounded-md border border-white/[0.08] text-[#A1A1AA] hover:text-white hover:bg-white/[0.07] hover:border-white/[0.18] transition-colors shrink-0"
+                onClick={() => setMobileOpen(false)}
+                aria-label="Fermer le menu"
+                className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-white/[0.1] text-[#A1A1AA] hover:text-white hover:bg-white/[0.08] transition-colors"
               >
-                <PanelLeftClose className="w-3.5 h-3.5" />
+                <X className="w-4 h-4" />
               </button>
+            ) : (
+              onToggleCollapse && (
+                <button
+                  type="button"
+                  onClick={onToggleCollapse}
+                  aria-label="Masquer le menu"
+                  title="Masquer le menu"
+                  className="hidden lg:inline-flex items-center justify-center w-7 h-7 rounded-md border border-white/[0.08] text-[#A1A1AA] hover:text-white hover:bg-white/[0.07] hover:border-white/[0.18] transition-colors shrink-0"
+                >
+                  <PanelLeftClose className="w-3.5 h-3.5" />
+                </button>
+              )
             )}
           </div>
 
           {/* Primary Action Button (Assistant IA) */}
           <button
             type="button"
-            onClick={() => onNavigate('assistant')}
-            className={`flex items-center justify-center lg:justify-start gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[13.5px] font-medium border transition-colors ${
+            onClick={() => handleSelect('assistant')}
+            className={`flex items-center ${isDrawer ? 'justify-start' : 'justify-center lg:justify-start'} gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[13.5px] font-medium border transition-colors ${
               view === 'assistant'
                 ? 'bg-[#26282E] border-[#FACC15]/50 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
                 : 'bg-[#1E2025] border-white/[0.12] text-white hover:bg-[#26282E] hover:border-white/[0.22]'
             }`}
           >
             <Plus className="w-4 h-4 text-[#FACC15] shrink-0" />
-            <span className="hidden lg:inline whitespace-nowrap">{t.navAssistant}</span>
+            <span className={`${labelVis} whitespace-nowrap`}>{t.navAssistant}</span>
           </button>
 
           {/* Core Search & Tendering Navigation */}
@@ -140,15 +147,15 @@ export function NavRail({
                 <button
                   key={key}
                   type="button"
-                  onClick={() => onNavigate(key)}
+                  onClick={() => handleSelect(key)}
                   className={itemClass(active)}
                 >
                   <span className="flex items-center gap-2.5 min-w-0">
                     <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#FACC15]' : 'text-[#8E8E98]'}`} />
-                    <span className="hidden lg:inline truncate">{label}</span>
+                    <span className={`${labelVis} truncate`}>{label}</span>
                   </span>
                   {badge && (
-                    <span className="hidden lg:inline-flex rounded bg-white/[0.08] border border-white/[0.1] px-1.5 py-0.5 text-[10px] font-medium text-[#D4D4D8]">
+                    <span className={`${labelVis} rounded bg-white/[0.08] border border-white/[0.1] px-1.5 py-0.5 text-[10px] font-medium text-[#D4D4D8]`}>
                       {badge}
                     </span>
                   )}
@@ -162,7 +169,7 @@ export function NavRail({
             <button
               type="button"
               onClick={() => setWatchOpen((v) => !v)}
-              className="hidden lg:flex items-center justify-between px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#71717A] hover:text-[#A1A1AA] transition-colors"
+              className={`${sectionHeaderVis} items-center justify-between px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#71717A] hover:text-[#A1A1AA] transition-colors`}
             >
               <span>Veille &amp; Suivi</span>
               <ChevronDown className={`w-3.5 h-3.5 transition-transform ${watchOpen ? '' : '-rotate-90'}`} />
@@ -175,12 +182,12 @@ export function NavRail({
                     <button
                       key={key}
                       type="button"
-                      onClick={() => onNavigate(key)}
+                      onClick={() => handleSelect(key)}
                       className={itemClass(active)}
                     >
                       <span className="flex items-center gap-2.5 min-w-0">
                         <Icon className={`w-4 h-4 shrink-0 ${active ? accent : 'text-[#8E8E98]'}`} />
-                        <span className="hidden lg:inline truncate">{label}</span>
+                        <span className={`${labelVis} truncate`}>{label}</span>
                       </span>
                     </button>
                   );
@@ -194,7 +201,7 @@ export function NavRail({
             <button
               type="button"
               onClick={() => setManageOpen((v) => !v)}
-              className="hidden lg:flex items-center justify-between px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#71717A] hover:text-[#A1A1AA] transition-colors"
+              className={`${sectionHeaderVis} items-center justify-between px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#71717A] hover:text-[#A1A1AA] transition-colors`}
             >
               <span>Entreprise</span>
               <ChevronDown className={`w-3.5 h-3.5 transition-transform ${manageOpen ? '' : '-rotate-90'}`} />
@@ -207,12 +214,12 @@ export function NavRail({
                     <button
                       key={key}
                       type="button"
-                      onClick={() => onNavigate(key)}
+                      onClick={() => handleSelect(key)}
                       className={itemClass(active)}
                     >
                       <span className="flex items-center gap-2.5 min-w-0">
                         <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#FACC15]' : 'text-[#8E8E98]'}`} />
-                        <span className="hidden lg:inline truncate">{label}</span>
+                        <span className={`${labelVis} truncate`}>{label}</span>
                       </span>
                     </button>
                   );
@@ -226,13 +233,13 @@ export function NavRail({
         <div className="pt-3 border-t border-white/[0.08]">
           <button
             type="button"
-            onClick={() => onNavigate('auth')}
-            className="w-full flex items-center justify-center lg:justify-start gap-2.5 rounded-lg border border-white/[0.08] bg-[#1D1F23] px-2 py-2 hover:bg-[#25272C] hover:border-white/[0.16] transition-colors"
+            onClick={() => handleSelect('auth')}
+            className={`w-full flex items-center ${isDrawer ? 'justify-start' : 'justify-center lg:justify-start'} gap-2.5 rounded-lg border border-white/[0.08] bg-[#1D1F23] px-2.5 py-2 hover:bg-[#25272C] hover:border-white/[0.16] transition-colors`}
           >
             <span className="w-7 h-7 rounded-md bg-[#2A2D34] border border-white/10 text-[#FACC15] flex items-center justify-center text-[11.5px] font-bold shrink-0">
               {(companyName || 'M').slice(0, 2).toUpperCase()}
             </span>
-            <div className="hidden lg:flex flex-col text-start min-w-0">
+            <div className={`${isDrawer ? 'flex' : 'hidden lg:flex'} flex-col text-start min-w-0`}>
               <span className="text-[12.5px] font-medium text-white truncate">
                 {companyName || 'Mon entreprise'}
               </span>
@@ -242,32 +249,91 @@ export function NavRail({
             </div>
           </button>
         </div>
-      </aside>
+      </>
+    );
+  }
 
-      {/* Dark Hard-Edged Mobile Bottom Bar (<768px) */}
-      <nav
-        aria-label="Navigation mobile"
-        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#16171A] border-t border-black px-2 py-1.5 grid grid-cols-4 gap-1"
+  return (
+    <>
+      {/* Unified Mobile Top Bar (<768px) — Claude / Gemini drawer pattern */}
+      <header className="md:hidden sticky top-0 z-30 h-13 w-full bg-[#FAF9F7]/95 backdrop-blur-md border-b border-[#E5E7EB] px-3 py-2 flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => setMobileOpen(true)}
+          aria-label="Ouvrir le menu de navigation"
+          className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-white border border-[#E5E7EB] text-[#111111] shadow-[0_1px_2px_rgba(0,0,0,0.04)] active:scale-95 transition-transform"
+        >
+          <Menu className="w-[18px] h-[18px]" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => handleSelect('home')}
+          className="inline-flex items-center justify-center"
+          aria-label="Accueil MARCH|IA"
+        >
+          <MarchiaLogo variant="light" compact />
+        </button>
+
+        {view === 'assistant' ? (
+          <button
+            type="button"
+            onClick={() => handleSelect('normal')}
+            className="inline-flex items-center gap-1 rounded-full bg-white border border-[#E5E7EB] px-2.5 py-1.5 text-[12px] font-medium text-[#18181B] shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
+          >
+            <Zap className="w-3.5 h-3.5 text-[#1A4B84]" />
+            <span>Normal</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => handleSelect('assistant')}
+            className="inline-flex items-center gap-1 rounded-full bg-[#16171A] text-white px-2.5 py-1.5 text-[12px] font-medium shadow-sm"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-[#FACC15]" />
+            <span>IA</span>
+          </button>
+        )}
+      </header>
+
+      {/* Mobile Slide-Over Obsidian Drawer (<768px) */}
+      {mobileOpen && (
+        <div className="md:hidden fixed inset-0 z-50 flex">
+          <div
+            role="presentation"
+            onClick={() => setMobileOpen(false)}
+            className="fixed inset-0 bg-black/50 backdrop-blur-[1.5px] transition-opacity"
+          />
+          <aside
+            aria-label="Menu principal"
+            className="relative z-10 w-[282px] max-w-[85vw] h-full bg-[#16171A] text-[#E4E4E7] border-e border-black shadow-2xl flex flex-col justify-between p-3.5 overflow-y-auto animate-fade-slide-up"
+          >
+            {renderSidebarBody(true)}
+          </aside>
+        </div>
+      )}
+
+      {/* Desktop Expand Button when Collapsed */}
+      {collapsed && onToggleCollapse && (
+        <button
+          type="button"
+          onClick={onToggleCollapse}
+          aria-label="Afficher le menu"
+          title="Afficher le menu"
+          className="hidden md:inline-flex fixed top-4 start-4 z-30 items-center justify-center w-9 h-9 rounded-lg bg-[#16171A] border border-white/15 text-[#E4E4E7] hover:text-white hover:border-white/30 shadow-md transition-colors"
+        >
+          <PanelLeftOpen className="w-4 h-4" />
+        </button>
+      )}
+
+      {/* Desktop Persistent Obsidian Sidebar (>=768px) */}
+      <aside
+        className={`${
+          collapsed ? 'hidden' : 'hidden md:flex md:w-[68px] lg:w-[244px]'
+        } shrink-0 min-h-screen bg-[#16171A] text-[#E4E4E7] border-e border-black flex-col justify-between p-3 lg:p-3.5 select-none`}
       >
-        {mobileItems.map(({ key, label, icon: Icon }) => {
-          const active = view === key;
-          return (
-            <button
-              key={key}
-              type="button"
-              onClick={() => onNavigate(key)}
-              className={`flex flex-col items-center justify-center gap-0.5 rounded-lg py-1.5 text-[11.5px] font-medium border ${
-                active
-                  ? 'bg-[#25272C] border-white/15 text-white'
-                  : 'border-transparent text-[#A1A1AA]'
-              }`}
-            >
-              <Icon className={`w-[17px] h-[17px] ${active ? 'text-[#FACC15]' : ''}`} />
-              <span>{label}</span>
-            </button>
-          );
-        })}
-      </nav>
+        {renderSidebarBody(false)}
+      </aside>
     </>
   );
 }

@@ -144,7 +144,7 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen flex bg-[#FCFCFD] text-[#18181B] w-full max-w-full overflow-x-hidden">
+    <div className="min-h-screen flex flex-col md:flex-row bg-[#FCFCFD] text-[#18181B] w-full max-w-full overflow-x-hidden">
       <NavRail
         view={view}
         onNavigate={navigateTo}
