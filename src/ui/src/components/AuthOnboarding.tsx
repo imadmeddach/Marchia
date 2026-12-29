@@ -22,6 +22,7 @@ export function AuthOnboarding({
   const [mode, setMode] = useState<'signup' | 'login'>('signup');
   const [companyName, setCompanyName] = useState(existingProfile?.company_name || '');
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState(existingProfile?.phone || '');
   const [password, setPassword] = useState('');
   const [selectedSectors, setSelectedSectors] = useState<number[]>(existingProfile?.sector_ids || []);
   const [selectedRegions, setSelectedRegions] = useState<number[]>(existingProfile?.region_ids || []);
@@ -69,13 +70,14 @@ export function AuthOnboarding({
 
       const profile = await saveProfile({
         company_name: companyName || 'Mon Entreprise',
+        phone: phone.trim() || undefined,
         preferred_lang: lang,
         sector_ids: selectedSectors,
         region_ids: selectedRegions,
         source_codes: selectedSources,
         consent_law_0908: true,
         auto_create_alert: true,
-        alert_channels: ['email'],
+        alert_channels: phone.trim() ? ['email', 'whatsapp'] : ['email'],
       });
       onProfileSaved(profile);
       onNavigate('normal');
@@ -150,15 +152,33 @@ export function AuthOnboarding({
               </div>
             )}
             <div className="flex flex-col gap-1">
-              <label className="text-[13px] font-medium">E-mail professionnel</label>
+              <label className="text-[13px] font-medium">
+                {lang === 'ar' ? 'البريد الإلكتروني' : 'Adresse e-mail'}
+              </label>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="nom@entreprise.ma"
+                placeholder="nom@gmail.com"
                 className="rounded-lg bg-[#F8F9FB] border border-[#ECEEF2] px-3 py-2.5 text-[14px] focus:bg-white focus:border-[#1A4B84] focus:outline-none"
               />
             </div>
+
+            {mode === 'signup' && (
+              <div className="flex flex-col gap-1">
+                <label className="text-[13px] font-medium">
+                  {lang === 'ar' ? 'رقم الهاتف (واتساب / التنبيهات)' : 'Numéro de téléphone (WhatsApp / Alertes)'}
+                </label>
+                <input
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="+212 6 12 34 56 78"
+                  dir="ltr"
+                  className="rounded-lg bg-[#F8F9FB] border border-[#ECEEF2] px-3 py-2.5 text-[14px] focus:bg-white focus:border-[#1A4B84] focus:outline-none"
+                />
+              </div>
+            )}
 
             <div className="flex flex-col gap-1">
               <label className="text-[13px] font-medium">Mot de passe</label>

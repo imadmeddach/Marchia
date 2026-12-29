@@ -169,6 +169,7 @@ CREATE INDEX IF NOT EXISTS idx_tender_sectors_sector ON tender_sectors(sector_id
 CREATE TABLE IF NOT EXISTS user_profiles (
     user_id             TEXT PRIMARY KEY, -- Neon Auth user sub
     company_name        TEXT,
+    phone               TEXT,
     preferred_lang      TEXT NOT NULL DEFAULT 'fr',
     sector_ids          INTEGER[] NOT NULL DEFAULT '{}',
     region_ids          INTEGER[] NOT NULL DEFAULT '{}',
@@ -243,3 +244,6 @@ CREATE TABLE IF NOT EXISTS tender_doc_chunks (
 
 ALTER TABLE user_profiles
     ADD COLUMN IF NOT EXISTS ai_preferences JSONB NOT NULL DEFAULT '{}'::jsonb;
+
+ALTER TABLE user_profiles
+    ADD COLUMN IF NOT EXISTS phone TEXT;

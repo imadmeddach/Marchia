@@ -10,6 +10,7 @@ userRouter.use('*', requireAuth);
 
 const profileSchema = z.object({
   company_name: z.string().trim().max(160).optional(),
+  phone: z.string().trim().max(32).optional(),
   preferred_lang: z.enum(['fr', 'ar']).default('fr'),
   sector_ids: z.array(z.number().int().positive()).max(50).default([]),
   region_ids: z.array(z.number().int().positive()).max(12).default([]),
@@ -56,15 +57,16 @@ userRouter.put('/profile', async (c) => {
   const sql = getSql(c.env);
   const rows = await sql`
     INSERT INTO user_profiles (
-      user_id, company_name, preferred_lang, sector_ids, region_ids, province_ids,
+      user_id, company_name, phone, preferred_lang, sector_ids, region_ids, province_ids,
       source_codes, tender_kinds, min_budget_mad, max_budget_mad, consent_law_0908, consent_at
     ) VALUES (
-      ${userId}, ${d.company_name ?? null}, ${d.preferred_lang}, ${d.sector_ids},
+      ${userId}, ${d.company_name ?? null}, ${d.phone ?? null}, ${d.preferred_lang}, ${d.sector_ids},
       ${d.region_ids}, ${d.province_ids}, ${d.source_codes}, ${d.tender_kinds},
       ${d.min_budget_mad ?? null}, ${d.max_budget_mad ?? null}, TRUE, NOW()
     )
     ON CONFLICT (user_id) DO UPDATE SET
       company_name = EXCLUDED.company_name,
+      phone = COALESCE(EXCLUDED.phone, user_profiles.phone),
       preferred_lang = EXCLUDED.preferred_lang,
       sector_ids = EXCLUDED.sector_ids,
       region_ids = EXCLUDED.region_ids,

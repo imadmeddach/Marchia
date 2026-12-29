@@ -139,6 +139,7 @@ export interface FacetsResponse {
 export interface UserProfile {
   user_id: string;
   company_name: string | null;
+  phone?: string | null;
   preferred_lang: Lang;
   sector_ids: number[];
   region_ids: number[];
