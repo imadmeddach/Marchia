@@ -43,8 +43,15 @@ export async function requireAuth(c: AppContext, next: Next) {
 
   try {
     const jwks = getJwks(jwksUrl);
+    let allowedIssuers: string[] | undefined;
+    if (c.env.NEON_AUTH_ISSUER) {
+      const base = c.env.NEON_AUTH_ISSUER.replace(/\/+$/, '');
+      const origin = new URL(base).origin;
+      const jwksBase = jwksUrl.replace(/\/\.well-known\/jwks\.json$/i, '');
+      allowedIssuers = [...new Set([base, origin, `${origin}/neondb/auth`, jwksBase])];
+    }
     const { payload } = await jwtVerify(token, jwks, {
-      issuer: c.env.NEON_AUTH_ISSUER || undefined,
+      issuer: allowedIssuers,
     });
     if (!payload.sub) {
       return c.json({ error: 'Invalid token subject' }, 401);
@@ -54,8 +61,10 @@ export async function requireAuth(c: AppContext, next: Next) {
       c.set('userEmail', payload.email);
     }
     return next();
-  } catch {
-    return c.json({ error: 'Invalid or expired session token' }, 401);
+  } catch (err) {
+    const code = err && typeof err === 'object' && 'code' in err ? String((err as { code: unknown }).code) : 'JWT_ERROR';
+    console.error(JSON.stringify({ level: 'warn', event: 'auth_jwt_rejected', code }));
+    return c.json({ error: 'Invalid or expired session token', code }, 401);
   }
 }
 

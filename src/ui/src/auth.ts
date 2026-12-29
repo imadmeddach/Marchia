@@ -39,25 +39,49 @@ export async function signInWithNeonAuth(email: string, password: string): Promi
   return tokenRes.data.token;
 }
 
-export async function ensureFreshJwtToken(): Promise<string | null> {
-  const stored = localStorage.getItem('marchia_token');
-  // If no JWT or JWT is dev token in prod, try fetching fresh session JWT from Neon Auth cookie
-  if (!stored || stored.startsWith('dev:')) {
-    try {
-      const tokenRes = await authClient.token();
-      if (tokenRes.data?.token) {
-        localStorage.setItem('marchia_token', tokenRes.data.token);
-        return tokenRes.data.token;
-      }
-    } catch {
-      // ignore when unauthenticated
-    }
+function decodeJwtExp(jwt: string): number | null {
+  try {
+    const parts = jwt.split('.');
+    if (parts.length !== 3) return null;
+    const b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const json = atob(b64.padEnd(b64.length + ((4 - (b64.length % 4)) % 4), '='));
+    const exp = JSON.parse(json).exp;
+    return typeof exp === 'number' ? exp : null;
+  } catch {
+    return null;
   }
-  if (stored && !stored.startsWith('dev:')) {
+}
+
+function isJwtValid(jwt: string | null): boolean {
+  if (!jwt || jwt.startsWith('dev:')) return false;
+  const exp = decodeJwtExp(jwt);
+  if (!exp) return false;
+  return exp * 1000 > Date.now() + 30_000;
+}
+
+export async function ensureFreshJwtToken(forceRefresh = false): Promise<string | null> {
+  const stored = localStorage.getItem('marchia_token');
+  if (!forceRefresh && isJwtValid(stored)) {
     return stored;
   }
+
+  try {
+    const tokenRes = await authClient.token();
+    if (tokenRes.data?.token) {
+      localStorage.setItem('marchia_token', tokenRes.data.token);
+      return tokenRes.data.token;
+    }
+  } catch {
+    // ignore when unauthenticated
+  }
+
+  // Clear expired stored JWT so API calls don't fail with stale credentials
+  if (stored && !stored.startsWith('dev:') && !isJwtValid(stored)) {
+    localStorage.removeItem('marchia_token');
+  }
+
   if (import.meta.env.DEV) {
-    const devTok = stored || 'dev:preview-user';
+    const devTok = stored?.startsWith('dev:') ? stored : 'dev:preview-user';
     localStorage.setItem('marchia_token', devTok);
     return devTok;
   }

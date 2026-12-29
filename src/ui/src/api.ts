@@ -11,11 +11,6 @@ import type {
 
 const API_BASE = import.meta.env.VITE_API_URL || '';
 
-function getAuthHeaders(): Record<string, string> {
-  const token = localStorage.getItem('marchia_token');
-  return token ? { Authorization: `Bearer ${token}` } : {};
-}
-
 export async function fetchFacets(): Promise<FacetsResponse> {
   const r = await fetch(`${API_BASE}/api/facets`);
   if (!r.ok) throw new Error('Failed to load facets');
@@ -57,8 +52,35 @@ export async function fetchResults() {
   return r.json() as Promise<{ items: Array<Record<string, unknown>> }>;
 }
 
+async function authFetch(path: string, init: RequestInit = {}, required = true): Promise<Response> {
+  const token = await ensureFreshJwtToken(false);
+  if (!token) {
+    if (required) {
+      throw new Error('Veuillez vous connecter depuis Compte & Profil.');
+    }
+    return fetch(`${API_BASE}${path}`, init);
+  }
+
+  const first = await fetch(`${API_BASE}${path}`, {
+    ...init,
+    headers: { ...(init.headers as Record<string, string> | undefined), Authorization: `Bearer ${token}` },
+  });
+
+  if (first.status === 401) {
+    localStorage.removeItem('marchia_token');
+    const refreshed = await ensureFreshJwtToken(true);
+    if (refreshed) {
+      return fetch(`${API_BASE}${path}`, {
+        ...init,
+        headers: { ...(init.headers as Record<string, string> | undefined), Authorization: `Bearer ${refreshed}` },
+      });
+    }
+  }
+  return first;
+}
+
 export async function fetchProfile(): Promise<UserProfile | null> {
-  const r = await fetch(`${API_BASE}/api/profile`, { headers: getAuthHeaders() });
+  const r = await authFetch('/api/profile', {}, false);
   if (r.status === 401) return null;
   if (!r.ok) throw new Error('Failed to load profile');
   const data = (await r.json()) as { profile: UserProfile | null };
@@ -66,9 +88,9 @@ export async function fetchProfile(): Promise<UserProfile | null> {
 }
 
 export async function saveProfile(payload: Record<string, unknown>): Promise<UserProfile> {
-  const r = await fetch(`${API_BASE}/api/profile`, {
+  const r = await authFetch('/api/profile', {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
   if (!r.ok) {
@@ -80,7 +102,7 @@ export async function saveProfile(payload: Record<string, unknown>): Promise<Use
 }
 
 export async function fetchSaved() {
-  const r = await fetch(`${API_BASE}/api/saved`, { headers: getAuthHeaders() });
+  const r = await authFetch('/api/saved', {}, false);
   if (r.status === 401) return [];
   if (!r.ok) throw new Error('Failed to load saved');
   const data = (await r.json()) as { items: Array<Record<string, unknown>> };
@@ -88,9 +110,9 @@ export async function fetchSaved() {
 }
 
 export async function saveTenderItem(tenderId: string, stage = 'to_study') {
-  const r = await fetch(`${API_BASE}/api/saved`, {
+  const r = await authFetch('/api/saved', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ tender_id: tenderId, stage }),
   });
   if (!r.ok) throw new Error('Connectez-vous pour suivre un marché');
@@ -98,7 +120,7 @@ export async function saveTenderItem(tenderId: string, stage = 'to_study') {
 }
 
 export async function fetchAlerts() {
-  const r = await fetch(`${API_BASE}/api/alerts`, { headers: getAuthHeaders() });
+  const r = await authFetch('/api/alerts', {}, false);
   if (r.status === 401) return [];
   if (!r.ok) throw new Error('Failed to load alerts');
   const data = (await r.json()) as { items: Array<Record<string, unknown>> };
@@ -106,9 +128,9 @@ export async function fetchAlerts() {
 }
 
 export async function createAlertRule(payload: Record<string, unknown>) {
-  const r = await fetch(`${API_BASE}/api/alerts`, {
+  const r = await authFetch('/api/alerts', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
   if (!r.ok) throw new Error('Connectez-vous pour créer une alerte');
@@ -116,37 +138,27 @@ export async function createAlertRule(payload: Record<string, unknown>) {
 }
 
 export async function deleteAccountData() {
-  const r = await fetch(`${API_BASE}/api/account`, {
-    method: 'DELETE',
-    headers: getAuthHeaders(),
-  });
+  const r = await authFetch('/api/account', { method: 'DELETE' });
   if (!r.ok) throw new Error('Failed to delete account');
   return r.json();
-}
-
-async function requireAuthHeaders(): Promise<Record<string, string>> {
-  const token = await ensureFreshJwtToken();
-  if (!token) {
-    throw new Error('Veuillez vous connecter depuis Compte & Profil.');
-  }
-  return { Authorization: `Bearer ${token}` };
 }
 
 export async function fetchAiPreferences(): Promise<{
   has_profile: boolean;
   preferences: AiPreferences;
 }> {
-  const headers = await requireAuthHeaders();
-  const r = await fetch(`${API_BASE}/api/chat/preferences`, { headers });
-  if (!r.ok) throw new Error(`Erreur API (${r.status})`);
+  const r = await authFetch('/api/chat/preferences');
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({}));
+    throw new Error((err as { error?: string }).error || `Session requise (${r.status})`);
+  }
   return r.json();
 }
 
 export async function saveAiPreferences(prefs: AiPreferences): Promise<AiPreferences> {
-  const headers = await requireAuthHeaders();
-  const r = await fetch(`${API_BASE}/api/chat/preferences`, {
+  const r = await authFetch('/api/chat/preferences', {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...headers },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(prefs),
   });
   if (!r.ok) {
@@ -158,10 +170,9 @@ export async function saveAiPreferences(prefs: AiPreferences): Promise<AiPrefere
 }
 
 export async function runNormalScan(lang: Lang): Promise<NormalScanResponse> {
-  const headers = await requireAuthHeaders();
-  const r = await fetch(`${API_BASE}/api/chat/normal-scan`, {
+  const r = await authFetch('/api/chat/normal-scan', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...headers },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ lang }),
   });
   if (!r.ok) {

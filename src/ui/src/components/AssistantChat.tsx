@@ -224,7 +224,7 @@ export function AssistantChat({ lang, onToggleLang, onNavigate }: AssistantChatP
 
     try {
       const apiBase = import.meta.env.VITE_API_URL || '';
-      const resp = await fetch(`${apiBase}/api/chat`, {
+      let resp = await fetch(`${apiBase}/api/chat`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -238,6 +238,29 @@ export function AssistantChat({ lang, onToggleLang, onNavigate }: AssistantChatP
         }),
       });
 
+      if (resp.status === 401) {
+        localStorage.removeItem('marchia_token');
+        const refreshed = await ensureFreshJwtToken(true);
+        if (refreshed) {
+          resp = await fetch(`${apiBase}/api/chat`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${refreshed}`,
+            },
+            body: JSON.stringify({
+              conversation_id: conversationId,
+              message: trimmed,
+              use_profile: useProfile,
+              lang,
+            }),
+          });
+        }
+      }
+
+      if (resp.status === 401) {
+        throw new Error('Session expirée ou non connectée — veuillez vous connecter depuis « Compte & Profil ».');
+      }
       if (!resp.ok || !resp.body) {
         throw new Error(`Erreur API (${resp.status})`);
       }
