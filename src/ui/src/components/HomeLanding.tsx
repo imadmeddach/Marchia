@@ -325,17 +325,37 @@ export function HomeLanding({ lang, onToggleLang, onNavigate, onSearch, sources 
         </button>
       </div>
 
-      {/* 2. Full-Stage AI Video Hero (Clean 2-line Headline + Pill Input on bright top, unobstructed Video below) */}
-      <section className="relative bg-white overflow-hidden pt-20 md:pt-28">
-        <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col items-center gap-6">
-          {/* Headline + 1-line Subtitle (2 crisp lines on pure white, zero video overlap) */}
-          <div className="max-w-3xl mx-auto text-center flex flex-col items-center gap-3">
-            <h1 className="text-[34px] sm:text-[48px] lg:text-[56px] font-semibold tracking-tight leading-[1.06] text-[#111111] whitespace-pre-line">
+      {/* 2. Full-Hero Background Video Stage (Assembled multi-industry reel behind entire Hero) */}
+      <section className="relative min-h-[600px] sm:min-h-[680px] lg:min-h-[750px] pt-20 md:pt-32 pb-20 bg-[#F5F5F4] overflow-hidden flex flex-col justify-between">
+        <video
+          src="/videos/hero-showcase.mp4"
+          autoPlay
+          loop
+          muted
+          playsInline
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 w-full h-full object-cover object-center"
+        />
+
+        {/* Subtle full-frame top & bottom fades blending seamlessly into white navbar/footer */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-white/85 via-white/40 to-transparent"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-white via-white/75 to-transparent"
+        />
+
+        <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 w-full flex flex-col items-center gap-6">
+          {/* Soft feathered luminous backdrop only behind Headline/Subtitle so text stays crisp over bright AND dark scenes */}
+          <div className="max-w-3xl mx-auto text-center flex flex-col items-center gap-3 rounded-[40px] px-6 sm:px-10 py-5 bg-white/80 backdrop-blur-md border border-white/70 shadow-[0_8px_40px_rgba(255,255,255,0.45)]">
+            <h1 className="text-[34px] sm:text-[48px] lg:text-[54px] font-semibold tracking-tight leading-[1.06] text-[#111111] whitespace-pre-line">
               {lang === 'ar'
                 ? 'الذكاء الاصطناعي للصفقات العمومية بالمغرب'
                 : "L'IA qui trouve vos\nmarchés publics au Maroc."}
             </h1>
-            <p className="text-[15px] sm:text-[16px] text-[#71717A] max-w-xl">
+            <p className="text-[15px] sm:text-[16px] text-[#52525B] max-w-xl">
               {lang === 'ar'
                 ? 'ابحث في كل البوابات الوطنية والمؤسسات العمومية والمانحين بسؤال واحد.'
                 : 'Interrogez PMMP, les grands établissements publics et les bailleurs en français.'}
@@ -350,7 +370,7 @@ export function HomeLanding({ lang, onToggleLang, onNavigate, onSearch, sources 
                 const finalQ = query.trim() || activeScene.prompt.replace(/\.\.\.$/, '');
                 onSearch(finalQ, query.trim() ? undefined : activeScene.sector);
               }}
-              className="w-full rounded-full bg-white border border-[#E5E7EB] p-1.5 ps-5 flex items-center gap-2 shadow-[0_8px_30px_rgba(15,23,42,0.06)] focus-within:border-[#111111] transition-colors"
+              className="w-full rounded-full bg-white/95 backdrop-blur-md border border-[#E5E7EB] p-1.5 ps-5 flex items-center gap-2 shadow-[0_12px_36px_rgba(15,23,42,0.14)] focus-within:border-[#111111] transition-colors"
             >
               <div className="relative flex-1 min-w-0 flex items-center">
                 {!query && !inputFocused && (
@@ -382,32 +402,9 @@ export function HomeLanding({ lang, onToggleLang, onNavigate, onSearch, sources 
               </button>
             </form>
 
-            <span className="inline-flex items-center rounded-full bg-[#F8F9FB] border border-slate-200/70 px-3.5 py-1 text-[11.5px] text-[#71717A] tabular-nums">
+            <span className="inline-flex items-center rounded-full bg-white/90 backdrop-blur-sm border border-slate-200/80 px-3.5 py-1 text-[11.5px] text-[#52525B] tabular-nums shadow-sm">
               {totalIndexed > 0 ? `${totalIndexed.toLocaleString('fr-FR')}+ marchés actifs` : '2 800+ marchés actifs'} · {sources.length || 17} portails · Scan Normal gratuit
             </span>
-          </div>
-        </div>
-
-        {/* Seamless Unobstructed Studio Video Showcase melting into pure #FFFFFF */}
-        <div className="relative max-w-6xl mx-auto mt-2 sm:mt-4 px-2 sm:px-6">
-          <div className="relative aspect-[16/9] max-h-[440px] w-full overflow-hidden rounded-3xl">
-            <video
-              src="/videos/hero-showcase.mp4"
-              autoPlay
-              loop
-              muted
-              playsInline
-              aria-hidden="true"
-              className="w-full h-full object-cover object-center"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-white via-transparent to-white/60"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-white/70 via-transparent to-white/70"
-            />
           </div>
         </div>
       </section>
