@@ -9,6 +9,34 @@ export const chatRouter = new Hono<{ Bindings: AppBindings; Variables: AppVariab
 
 chatRouter.use('*', requireAuth);
 
+export const aiPreferencesSchema = z.object({
+  include_kinds: z.array(z.enum(['ao', 'bdc'])).min(1).default(['ao', 'bdc']),
+  horizon_days: z.number().int().min(7).max(90).default(30),
+  min_days_left: z.number().int().min(0).max(30).default(1),
+  min_budget_mad: z.number().nonnegative().nullable().optional(),
+  max_budget_mad: z.number().nonnegative().nullable().optional(),
+  priority_mode: z.enum(['balanced', 'urgency', 'budget', 'exclusive']).default('balanced'),
+  include_keywords: z.array(z.string().trim().min(1).max(60)).max(20).default([]),
+  exclude_keywords: z.array(z.string().trim().min(1).max(60)).max(20).default([]),
+  preferred_source_codes: z.array(z.string().trim().max(32)).max(25).default([]),
+  custom_instructions: z.string().trim().max(600).default(''),
+});
+
+export type AiPreferences = z.infer<typeof aiPreferencesSchema>;
+
+const DEFAULT_AI_PREFERENCES: AiPreferences = {
+  include_kinds: ['ao', 'bdc'],
+  horizon_days: 30,
+  min_days_left: 1,
+  min_budget_mad: null,
+  max_budget_mad: null,
+  priority_mode: 'balanced',
+  include_keywords: [],
+  exclude_keywords: [],
+  preferred_source_codes: [],
+  custom_instructions: '',
+};
+
 const chatRequestSchema = z.object({
   conversation_id: z.string().uuid().optional(),
   message: z.string().trim().min(1).max(1500),
@@ -18,11 +46,14 @@ const chatRequestSchema = z.object({
 
 interface ExtractedIntent {
   keywords: string[];
+  references: string[];
   sector_codes: string[];
   region_codes: string[];
   source_codes: string[];
-  min_budget?: number;
-  max_budget?: number;
+  tender_kinds: Array<'ao' | 'bdc'>;
+  wants_stats: boolean;
+  wants_awards: boolean;
+  wants_profile: boolean;
 }
 
 const SECTOR_HINTS: Record<string, string[]> = {
@@ -64,16 +95,30 @@ const REGION_HINTS: Record<string, string[]> = {
   ORI: ['oujda', 'oriental', 'nador', 'وجدة', 'الناظور'],
 };
 
-function fallbackExtractIntent(message: string, sourceOverride?: string[]): ExtractedIntent {
-  const norm = message
+function normalizeSearchText(s: string): string {
+  return s
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
+}
+
+function mergeAiPrefs(raw: unknown): AiPreferences {
+  if (!raw || typeof raw !== 'object') return { ...DEFAULT_AI_PREFERENCES };
+  const parsed = aiPreferencesSchema.safeParse(raw);
+  return parsed.success ? parsed.data : { ...DEFAULT_AI_PREFERENCES };
+}
+
+function fallbackExtractIntent(message: string, sourceOverride?: string[]): ExtractedIntent {
+  const norm = normalizeSearchText(message);
 
   const source_codes = sourceOverride?.length ? [...sourceOverride] : [];
   if (!source_codes.length) {
     for (const [code, hints] of Object.entries(SOURCE_HINTS)) {
-      if (hints.some((h) => new RegExp(`(^|[^a-z0-9])${h.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')}([^a-z0-9]|$)`, 'i').test(norm))) {
+      if (
+        hints.some((h) =>
+          new RegExp(`(^|[^a-z0-9])${h.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')}([^a-z0-9]|$)`, 'i').test(norm)
+        )
+      ) {
         source_codes.push(code);
       }
     }
@@ -89,11 +134,31 @@ function fallbackExtractIntent(message: string, sourceOverride?: string[]): Extr
     if (hints.some((h) => norm.includes(h))) region_codes.push(code);
   }
 
+  const tender_kinds: Array<'ao' | 'bdc'> = [];
+  if (/\bbdc\b|bons? de commande/i.test(norm)) tender_kinds.push('bdc');
+  if (/\bao\b|appels? d.?offres/i.test(norm)) tender_kinds.push('ao');
+
+  // Detect explicit tender references like 103/26/S, 11/DETVMD/2026, 437899
+  const refMatches = message.match(/\b[A-Z0-9]{1,10}(?:\/[A-Z0-9-]{1,12}){1,3}\b|\b\d{5,7}\b/g) ?? [];
+  const references = [...new Set(refMatches)].slice(0, 4);
+
+  const wants_stats = /\b(combien|nombre|total|statistique|stats|volume|montant total|moyenne|p25|p75|repartition|ce mois)\b/i.test(
+    norm
+  );
+  const wants_awards = /\b(gagnant|attributaire|attribue|resultat|pv|proces[- ]verbal|concurrent|prix gagnant|remporte)\b/i.test(
+    norm
+  );
+  const wants_profile = /\b(mon profil|mes secteurs|pour moi|normal|qui me correspond|mes criteres|ce mois)\b/i.test(
+    norm
+  );
+
   const sourceTokens = new Set(Object.values(SOURCE_HINTS).flatMap((arr) => arr.flatMap((x) => x.split(/\s+/))));
   const stop = new Set([
     'trouve', 'moi', 'les', 'des', 'pour', 'dans', 'avec', 'sans', 'maroc', 'appel', 'appels', 'offre', 'offres',
     'marche', 'marches', 'public', 'publics', 'cette', 'semaine', 'ouvert', 'ouverts', 'hors', 'pmmp', 'entre',
     'plus', 'chercher', 'quels', 'quelles', 'sont', 'donne', 'liste', 'disponible', 'disponibles', 'voir', 'est',
+    'quel', 'quelle', 'caution', 'estimation', 'date', 'limite', 'combien', 'volume', 'mois', 'details', 'detail',
+    'qui', 'que', 'quoi', 'comment', 'tous', 'tout', 'toutes', 'sur', 'mes', 'mon', 'moi', 'normal', 'chez', 'ces',
   ]);
   const keywords = norm
     .replace(/[^\w\u0600-\u06FF]+/g, ' ')
@@ -103,10 +168,61 @@ function fallbackExtractIntent(message: string, sourceOverride?: string[]): Extr
 
   return {
     keywords,
+    references,
     sector_codes,
     region_codes,
     source_codes,
+    tender_kinds,
+    wants_stats,
+    wants_awards,
+    wants_profile,
   };
+}
+
+async function runLLMText(
+  env: AppBindings,
+  systemPrompt: string,
+  userPrompt: string,
+  opts: { json?: boolean; maxTokens?: number } = {}
+): Promise<string> {
+  const maxTokens = opts.maxTokens ?? 700;
+  if (env.GEMINI_API_KEY) {
+    const endpoint =
+      env.CF_AI_GATEWAY_URL ||
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent';
+    const resp = await fetch(`${endpoint}?key=${encodeURIComponent(env.GEMINI_API_KEY)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: `${systemPrompt}\n\n${userPrompt}` }] }],
+        generationConfig: {
+          ...(opts.json ? { responseMimeType: 'application/json' } : {}),
+          maxOutputTokens: maxTokens,
+          temperature: opts.json ? 0 : 0.2,
+        },
+      }),
+    });
+    if (resp.ok) {
+      const data = (await resp.json()) as {
+        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      };
+      return data.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
+    }
+  }
+
+  if (env.AI) {
+    const res = (await env.AI.run('@cf/meta/llama-3.1-8b-instruct-fast' as never, {
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userPrompt },
+      ],
+      max_tokens: maxTokens,
+      temperature: opts.json ? 0 : 0.2,
+    } as never)) as { response?: string };
+    return res.response ?? '';
+  }
+
+  return '';
 }
 
 async function extractIntentWithLLM(
@@ -120,62 +236,317 @@ async function extractIntentWithLLM(
   }
 
   const systemPrompt =
-    'Extract Moroccan public procurement filters from the user message as compact JSON with keys: ' +
-    'keywords (string[]), sector_codes (subset of btp,it,energie_eau,etudes,fournitures,transport,sante,services), ' +
+    'Extract Moroccan public procurement search intent (user writes mainly in French) as compact JSON only with keys: ' +
+    'keywords (string[], max 5 meaningful content terms — omit source names or stopwords), ' +
+    'references (string[]), ' +
+    'sector_codes (subset of btp,it,energie_eau,etudes,fournitures,transport,sante,services), ' +
     'region_codes (subset of TTA,ORI,FMK,RSK,BMK,CSK,MSF,DTF,SMA,GON,LSH,DOD), ' +
-    'source_codes (subset of pmmp_ao,pmmp_bdc,marsa_maroc,bkam,iam,ram,tangermed,onee,adm,redal,srm_sm,worldbank,ungm,afdb,ebrd). ' +
-    'Return valid JSON only.';
+    'source_codes (subset of pmmp_ao,pmmp_bdc,marsa_maroc,bkam,iam,ram,tangermed,onee,adm,redal,srm_sm,worldbank,ungm,afdb,ebrd), ' +
+    'tender_kinds (subset of ao,bdc), wants_stats (boolean), wants_awards (boolean), wants_profile (boolean).';
 
   try {
-    let rawJson = '';
-    if (env.GEMINI_API_KEY) {
-      const endpoint =
-        env.CF_AI_GATEWAY_URL ||
-        'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent';
-      const resp = await fetch(`${endpoint}?key=${encodeURIComponent(env.GEMINI_API_KEY)}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: `${systemPrompt}\n\nUser: ${message}` }] }],
-          generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 200, temperature: 0 },
-        }),
-      });
-      if (resp.ok) {
-        const data = (await resp.json()) as {
-          candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-        };
-        rawJson = data.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
-      }
-    } else if (env.AI) {
-      const res = (await env.AI.run('@cf/meta/llama-3.1-8b-instruct-fast' as never, {
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: message },
-        ],
-        max_tokens: 200,
-      } as never)) as { response?: string };
-      rawJson = res.response ?? '';
-    }
-
+    const rawJson = await runLLMText(env, systemPrompt, `User: ${message}`, { json: true, maxTokens: 240 });
     const match = rawJson.match(/\{[\s\S]*\}/);
     if (match) {
       const parsed = JSON.parse(match[0]) as Partial<ExtractedIntent>;
       return {
-        keywords: Array.isArray(parsed.keywords) ? parsed.keywords.slice(0, 5) : fallback.keywords,
-        sector_codes: Array.isArray(parsed.sector_codes) && parsed.sector_codes.length ? parsed.sector_codes : fallback.sector_codes,
-        region_codes: Array.isArray(parsed.region_codes) && parsed.region_codes.length ? parsed.region_codes : fallback.region_codes,
+        keywords: Array.isArray(parsed.keywords) && parsed.keywords.length ? parsed.keywords.slice(0, 5) : fallback.keywords,
+        references:
+          Array.isArray(parsed.references) && parsed.references.length ? parsed.references : fallback.references,
+        sector_codes:
+          Array.isArray(parsed.sector_codes) && parsed.sector_codes.length
+            ? parsed.sector_codes
+            : fallback.sector_codes,
+        region_codes:
+          Array.isArray(parsed.region_codes) && parsed.region_codes.length
+            ? parsed.region_codes
+            : fallback.region_codes,
         source_codes: sourceOverride?.length
           ? sourceOverride
           : Array.isArray(parsed.source_codes) && parsed.source_codes.length
           ? parsed.source_codes
           : fallback.source_codes,
+        tender_kinds:
+          Array.isArray(parsed.tender_kinds) && parsed.tender_kinds.length
+            ? (parsed.tender_kinds.filter((k) => k === 'ao' || k === 'bdc') as Array<'ao' | 'bdc'>)
+            : fallback.tender_kinds,
+        wants_stats: Boolean(parsed.wants_stats ?? fallback.wants_stats),
+        wants_awards: Boolean(parsed.wants_awards ?? fallback.wants_awards),
+        wants_profile: Boolean(parsed.wants_profile ?? fallback.wants_profile),
       };
     }
   } catch {
-    // Fall back silently to deterministic extractor
+    // Fall back cleanly to deterministic extractor
   }
   return fallback;
 }
+
+function formatMadSimple(val: unknown): string {
+  const num = Number(val);
+  if (!Number.isFinite(num) || num <= 0) return 'N/C';
+  return `${Math.round(num).toLocaleString('fr-FR')} DH`;
+}
+
+/** GET /api/chat/preferences — load user's AI settings & Normal scan preferences */
+chatRouter.get('/preferences', async (c) => {
+  const userId = c.get('userId')!;
+  const sql = getSql(c.env);
+  const rows = await sql`
+    SELECT company_name, sector_ids, region_ids, source_codes, tender_kinds, min_budget_mad, max_budget_mad, ai_preferences
+    FROM user_profiles
+    WHERE user_id = ${userId}
+    LIMIT 1
+  `;
+  const row = rows[0] as Record<string, unknown> | undefined;
+  return c.json({
+    has_profile: Boolean(row),
+    profile_summary: row
+      ? {
+          company_name: row.company_name ?? null,
+          sector_ids: row.sector_ids ?? [],
+          region_ids: row.region_ids ?? [],
+          source_codes: row.source_codes ?? [],
+        }
+      : null,
+    preferences: mergeAiPrefs(row?.ai_preferences),
+  });
+});
+
+/** PUT /api/chat/preferences — persist dedicated AI preferences page */
+chatRouter.put('/preferences', async (c) => {
+  const userId = c.get('userId')!;
+  const body = await c.req.json().catch(() => null);
+  const parsed = aiPreferencesSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ error: 'Paramètres IA invalides', details: parsed.error.flatten() }, 400);
+  }
+  const prefs = parsed.data;
+  const sql = getSql(c.env);
+  const rows = await sql`
+    INSERT INTO user_profiles (
+      user_id, tender_kinds, min_budget_mad, max_budget_mad, ai_preferences, consent_law_0908, consent_at
+    ) VALUES (
+      ${userId}, ${prefs.include_kinds}, ${prefs.min_budget_mad ?? null}, ${prefs.max_budget_mad ?? null},
+      ${JSON.stringify(prefs)}::jsonb, TRUE, NOW()
+    )
+    ON CONFLICT (user_id) DO UPDATE SET
+      tender_kinds = EXCLUDED.tender_kinds,
+      min_budget_mad = COALESCE(EXCLUDED.min_budget_mad, user_profiles.min_budget_mad),
+      max_budget_mad = COALESCE(EXCLUDED.max_budget_mad, user_profiles.max_budget_mad),
+      ai_preferences = EXCLUDED.ai_preferences,
+      updated_at = NOW()
+    RETURNING ai_preferences
+  `;
+  return c.json({ preferences: mergeAiPrefs(rows[0]?.ai_preferences) });
+});
+
+/** POST /api/chat/normal-scan — "Normal" feature: monthly priority scan over all AO & BDC matching user profile + AI prefs */
+chatRouter.post('/normal-scan', async (c) => {
+  const userId = c.get('userId')!;
+  const sql = getSql(c.env);
+
+  const profileRows = await sql`
+    SELECT company_name, preferred_lang, sector_ids, region_ids, source_codes, tender_kinds,
+           min_budget_mad, max_budget_mad, ai_preferences
+    FROM user_profiles
+    WHERE user_id = ${userId}
+    LIMIT 1
+  `;
+  const profile = profileRows[0] as Record<string, unknown> | undefined;
+  const prefs = mergeAiPrefs(profile?.ai_preferences);
+
+  const body = (await c.req.json().catch(() => ({}))) as { lang?: 'fr' | 'ar' };
+  const lang = body?.lang === 'ar' || profile?.preferred_lang === 'ar' ? 'ar' : 'fr';
+
+  const sectorIds = Array.isArray(profile?.sector_ids) ? (profile.sector_ids as number[]) : [];
+  const regionIds = Array.isArray(profile?.region_ids) ? (profile.region_ids as number[]) : [];
+  const preferredSources =
+    prefs.preferred_source_codes.length > 0
+      ? prefs.preferred_source_codes
+      : Array.isArray(profile?.source_codes)
+      ? (profile.source_codes as string[])
+      : [];
+
+  const minBudget = prefs.min_budget_mad ?? (profile?.min_budget_mad ? Number(profile.min_budget_mad) : null);
+  const maxBudget = prefs.max_budget_mad ?? (profile?.max_budget_mad ? Number(profile.max_budget_mad) : null);
+
+  // Scan up to 250 active AO & BDC tenders closing within the configured monthly horizon
+  const candidates = (await sql.query(
+    `
+    SELECT
+      t.id, t.reference, t.title, t.title_norm, t.tender_kind, t.procedure_type,
+      t.buyer_name, t.location_raw, t.deadline_at, t.estimation_mad, t.caution_mad,
+      t.currency, t.status, t.source_url, t.lots_count, t.region_id,
+      src.code AS primary_source_code, src.name AS primary_source_name, src.overlap_mode,
+      r.code AS region_code, r.name_fr AS region_name_fr, r.name_ar AS region_name_ar,
+      COALESCE(
+        (SELECT array_agg(DISTINCT ts.sector_id) FROM tender_sectors ts WHERE ts.tender_id = t.id),
+        '{}'::int[]
+      ) AS tender_sector_ids,
+      COALESCE(
+        (SELECT json_agg(json_build_object('code', sec.code, 'name_fr', sec.name_fr, 'name_ar', sec.name_ar))
+         FROM tender_sectors ts JOIN sectors sec ON sec.id = ts.sector_id WHERE ts.tender_id = t.id),
+        '[]'::json
+      ) AS sectors,
+      (SELECT COUNT(*)::int FROM tender_documents d WHERE d.tender_id = t.id) AS docs_count
+    FROM tenders t
+    JOIN sources src ON src.id = t.source_id
+    LEFT JOIN regions r ON r.id = t.region_id
+    WHERE t.status != 'cancelled'
+      AND t.tender_kind = ANY($1::text[])
+      AND (
+        t.deadline_at IS NULL
+        OR (
+          t.deadline_at >= NOW() + ($2::int * INTERVAL '1 day')
+          AND t.deadline_at <= NOW() + ($3::int * INTERVAL '1 day')
+        )
+      )
+    ORDER BY (t.deadline_at IS NULL) ASC, t.deadline_at ASC NULLS LAST, t.updated_at DESC
+    LIMIT 250
+    `,
+    [prefs.include_kinds, prefs.min_days_left, prefs.horizon_days]
+  )) as Array<Record<string, unknown>>;
+
+  const excludeNorm = prefs.exclude_keywords.map(normalizeSearchText);
+  const includeNorm = prefs.include_keywords.map(normalizeSearchText);
+  const sectorSet = new Set(sectorIds);
+  const regionSet = new Set(regionIds);
+  const sourceSet = new Set(preferredSources);
+
+  const scored: Array<Record<string, unknown>> = [];
+
+  for (const row of candidates) {
+    const titleNorm = String(row.title_norm || '');
+    if (excludeNorm.some((kw) => kw && titleNorm.includes(kw))) {
+      continue;
+    }
+
+    let score = 20;
+    const reasons: string[] = [];
+    const rowSectors = Array.isArray(row.tender_sector_ids) ? (row.tender_sector_ids as number[]) : [];
+    const matchedSector = sectorSet.size > 0 && rowSectors.some((sid) => sectorSet.has(sid));
+
+    if (matchedSector) {
+      score += 35;
+      reasons.push(lang === 'ar' ? 'يطابق قطاع نشاطك' : 'Secteur compatible');
+    } else if (sectorSet.size === 0) {
+      score += 10;
+    }
+
+    if (regionSet.size > 0 && row.region_id && regionSet.has(Number(row.region_id))) {
+      score += 18;
+      reasons.push(lang === 'ar' ? 'في جهتك المفضلة' : `Région ${row.region_name_fr || ''}`.trim());
+    }
+
+    const srcCode = String(row.primary_source_code || '');
+    if (sourceSet.size > 0 && sourceSet.has(srcCode)) {
+      score += 14;
+      reasons.push(`Portail ${row.primary_source_name}`);
+    }
+
+    if (row.overlap_mode === 'exclusive') {
+      score += prefs.priority_mode === 'exclusive' ? 20 : 6;
+      if (prefs.priority_mode === 'exclusive') reasons.push('Exclusif hors PMMP');
+    }
+
+    const kwHits = includeNorm.filter((kw) => kw && titleNorm.includes(kw));
+    if (kwHits.length) {
+      score += Math.min(20, kwHits.length * 10);
+      reasons.push(`Mots-clés: ${kwHits.join(', ')}`);
+    }
+
+    const est = row.estimation_mad ? Number(row.estimation_mad) : null;
+    if (est !== null && est > 0) {
+      if (minBudget !== null && est < minBudget) score -= 25;
+      else if (maxBudget !== null && est > maxBudget) score -= 25;
+      else if (minBudget !== null || maxBudget !== null) {
+        score += 12;
+        reasons.push('Budget dans votre fourchette');
+      }
+      if (prefs.priority_mode === 'budget' && est >= 500_000) {
+        score += 15;
+      }
+    }
+
+    let daysLeft: number | null = null;
+    if (row.deadline_at) {
+      daysLeft = Math.ceil((new Date(String(row.deadline_at)).getTime() - Date.now()) / 86_400_000);
+      if (daysLeft <= 7) {
+        score += prefs.priority_mode === 'urgency' ? 26 : 16;
+        reasons.push(`Urgence J-${Math.max(0, daysLeft)}`);
+      } else if (daysLeft <= 15) {
+        score += prefs.priority_mode === 'urgency' ? 16 : 9;
+      }
+    }
+
+    // Drop completely irrelevant items if user configured sectors/keywords and neither matched
+    if ((sectorSet.size > 0 || includeNorm.length > 0) && !matchedSector && kwHits.length === 0 && !sourceSet.has(srcCode)) {
+      if (score < 32) continue;
+    }
+
+    const clamped = Math.max(0, Math.min(100, score));
+    const priority_tier = clamped >= 70 ? 'Haute' : clamped >= 45 ? 'Moyenne' : 'Veille';
+
+    scored.push({
+      ...row,
+      priority_score: clamped,
+      priority_tier,
+      days_left: daysLeft,
+      match_reasons: reasons.length ? reasons : [row.tender_kind === 'bdc' ? 'BDC du mois' : 'AO du mois'],
+    });
+  }
+
+  scored.sort((a, b) => Number(b.priority_score) - Number(a.priority_score));
+  const topItems = scored.slice(0, 25);
+
+  const aoCount = topItems.filter((x) => x.tender_kind === 'ao').length;
+  const bdcCount = topItems.filter((x) => x.tender_kind === 'bdc').length;
+
+  let summaryText =
+    lang === 'ar'
+      ? `تم فحص صفقات الشهر (${prefs.horizon_days} يوماً): تم ترتيب ${topItems.length} فرصة ذات أولوية (${aoCount} طلبات عروض و ${bdcCount} سندات طلب).`
+      : `Scan Normal (${prefs.horizon_days} jours) : ${topItems.length} opportunités classées par priorité (${aoCount} AO · ${bdcCount} BDC) selon votre profil et vos paramètres IA.`;
+
+  if (topItems.length > 0 && (c.env.GEMINI_API_KEY || c.env.AI)) {
+    try {
+      const compactTop = topItems.slice(0, 8).map((it) => ({
+        ref: it.reference,
+        kind: it.tender_kind,
+        source: it.primary_source_name,
+        title: it.title,
+        score: it.priority_score,
+        tier: it.priority_tier,
+        deadline: it.deadline_at,
+        estimation_mad: it.estimation_mad,
+        reasons: it.match_reasons,
+      }));
+      const llmBrief = await runLLMText(
+        c.env,
+        lang === 'ar'
+          ? 'أنت مساعد استراتيجي للصفقات العمومية بالمغرب. لخص الأولويات بدقة من المعطيات فقط دون اختلاق أي أرقام.'
+          : "Tu es l'assistant stratégique Marchia. Résume en français (4-5 lignes max) les priorités de ce mois à partir uniquement des données fournies, en respectant les consignes utilisateur.",
+        `Consignes IA utilisateur: ${prefs.custom_instructions || 'Aucune'}\nMode de priorité: ${prefs.priority_mode}\nTop résultats:\n${JSON.stringify(compactTop)}`,
+        { maxTokens: 320 }
+      );
+      if (llmBrief.trim()) {
+        summaryText = llmBrief.trim();
+      }
+    } catch {
+      // keep deterministic summary
+    }
+  }
+
+  return c.json({
+    summary: summaryText,
+    horizon_days: prefs.horizon_days,
+    total_scanned: candidates.length,
+    matched_count: scored.length,
+    ao_count: aoCount,
+    bdc_count: bdcCount,
+    preferences: prefs,
+    items: topItems,
+  });
+});
 
 chatRouter.get('/conversations', async (c) => {
   const userId = c.get('userId')!;
@@ -229,7 +600,7 @@ chatRouter.post('/', async (c) => {
   `;
   const used = (quotaRows[0] as { used: number })?.used ?? 0;
   if (used >= 20) {
-    return c.json({ error: 'Daily AI assistant quota reached (20/24h)' }, 429);
+    return c.json({ error: 'Quota journalier atteint (20 messages / 24h)' }, 429);
   }
 
   let convId = conversation_id;
@@ -247,40 +618,76 @@ chatRouter.post('/', async (c) => {
     VALUES (${convId}::uuid, 'user', ${message})
   `;
 
-  // 1. Extract grounded SQL intent (uses LLM if configured, else deterministic)
+  // Load user profile & AI prefs so personalized questions work seamlessly
+  const profileRows = await sql`
+    SELECT company_name, sector_ids, region_ids, source_codes, ai_preferences
+    FROM user_profiles
+    WHERE user_id = ${userId}
+    LIMIT 1
+  `;
+  const profile = profileRows[0] as Record<string, unknown> | undefined;
+  const aiPrefs = mergeAiPrefs(profile?.ai_preferences);
+
+  // Tool 1: Extract structured query intent (main language = French)
   const intent = await extractIntentWithLLM(c.env, message, source_codes);
 
-  // 2. Run grounded Neon SQL query (never hallucinate tenders)
+  // Tool 2: Grounded SQL search over tenders (including references, description, caution, estimation, lots)
   const params: unknown[] = [];
   const conds: string[] = [`t.status != 'cancelled'`];
 
-  if (intent.source_codes.length) {
-    params.push(intent.source_codes);
-    conds.push(`src.code = ANY($${params.length}::text[])`);
-  }
-  if (intent.region_codes.length) {
-    params.push(intent.region_codes);
-    conds.push(`r.code = ANY($${params.length}::text[])`);
-  }
-  if (intent.sector_codes.length) {
-    params.push(intent.sector_codes);
-    conds.push(`EXISTS (
-      SELECT 1 FROM tender_sectors ts
-      JOIN sectors sec ON sec.id = ts.sector_id
-      LEFT JOIN sectors psec ON psec.id = sec.parent_id
-      WHERE ts.tender_id = t.id AND (sec.code = ANY($${params.length}::text[]) OR psec.code = ANY($${params.length}::text[]))
-    )`);
-  }
-  if (intent.keywords.length && !intent.sector_codes.length) {
-    const kwConds = intent.keywords.map((kw) => {
-      params.push(`%${kw}%`);
-      return `t.title_norm ILIKE $${params.length}`;
-    });
-    conds.push(`(${kwConds.join(' OR ')})`);
+  if (intent.references.length) {
+    params.push(intent.references);
+    conds.push(`t.reference = ANY($${params.length}::text[])`);
+  } else {
+    if (intent.source_codes.length) {
+      params.push(intent.source_codes);
+      conds.push(`src.code = ANY($${params.length}::text[])`);
+    } else if (intent.wants_profile && aiPrefs.preferred_source_codes.length) {
+      params.push(aiPrefs.preferred_source_codes);
+      conds.push(`src.code = ANY($${params.length}::text[])`);
+    }
+
+    if (intent.tender_kinds.length) {
+      params.push(intent.tender_kinds);
+      conds.push(`t.tender_kind = ANY($${params.length}::text[])`);
+    }
+
+    if (intent.region_codes.length) {
+      params.push(intent.region_codes);
+      conds.push(`r.code = ANY($${params.length}::text[])`);
+    } else if (intent.wants_profile && Array.isArray(profile?.region_ids) && (profile.region_ids as number[]).length) {
+      params.push(profile.region_ids);
+      conds.push(`t.region_id = ANY($${params.length}::int[])`);
+    }
+
+    if (intent.sector_codes.length) {
+      params.push(intent.sector_codes);
+      conds.push(`EXISTS (
+        SELECT 1 FROM tender_sectors ts
+        JOIN sectors sec ON sec.id = ts.sector_id
+        LEFT JOIN sectors psec ON psec.id = sec.parent_id
+        WHERE ts.tender_id = t.id AND (sec.code = ANY($${params.length}::text[]) OR psec.code = ANY($${params.length}::text[]))
+      )`);
+    } else if (intent.wants_profile && Array.isArray(profile?.sector_ids) && (profile.sector_ids as number[]).length) {
+      params.push(profile.sector_ids);
+      conds.push(`EXISTS (
+        SELECT 1 FROM tender_sectors ts WHERE ts.tender_id = t.id AND ts.sector_id = ANY($${params.length}::int[])
+      )`);
+    }
+
+    if (intent.keywords.length && !intent.sector_codes.length) {
+      const kwConds = intent.keywords.map((kw) => {
+        params.push(`%${kw}%`);
+        return `(t.title_norm ILIKE $${params.length} OR COALESCE(t.extra_json->>'raw_card_excerpt','') ILIKE $${params.length} OR COALESCE(t.buyer_name,'') ILIKE $${params.length})`;
+      });
+      conds.push(`(${kwConds.join(' OR ')})`);
+    }
   }
 
-  const sqlText = `
-    SELECT t.id, t.reference, t.title, t.buyer_name, t.deadline_at, t.estimation_mad, t.caution_mad,
+  const matchedTenders = (await sql.query(
+    `
+    SELECT t.id, t.reference, t.title, t.tender_kind, t.procedure_type, t.buyer_name, t.location_raw,
+           t.deadline_at, t.estimation_mad, t.caution_mad, t.lots_count, t.extra_json,
            t.currency, t.status, t.source_url, src.code AS primary_source_code, src.name AS primary_source_name,
            src.overlap_mode, r.name_fr AS region_name_fr
     FROM tenders t
@@ -288,19 +695,129 @@ chatRouter.post('/', async (c) => {
     LEFT JOIN regions r ON r.id = t.region_id
     WHERE ${conds.join(' AND ')}
     ORDER BY (t.deadline_at IS NULL) ASC, t.deadline_at ASC NULLS LAST, t.updated_at DESC
-    LIMIT 5
-  `;
-  const matchedTenders = await sql.query(sqlText, params) as Array<Record<string, unknown>>;
+    LIMIT 6
+    `,
+    params
+  )) as Array<Record<string, unknown>>;
+
   const citedIds = matchedTenders.map((t) => String(t.id));
 
-  const replyText =
-    matchedTenders.length > 0
-      ? lang === 'ar'
-        ? `تم العثور على ${matchedTenders.length} طلبات عروض مطابقة في قاعدة بيانات مرشيا الموحدة:`
-        : `Voici ${matchedTenders.length} marchés correspondants extraits directement du catalogue unifié Marchia :`
-      : lang === 'ar'
-      ? 'لم يتم العثور على نتائج مطابقة حالياً بهذه المعايير. جرب توسيع القطاع أو الجهة.'
-      : "Aucun marché actif ne correspond exactement à ces critères. Essayez d'élargir le secteur ou la région.";
+  // Tool 3: Deep context for cited tenders (documents, rectificatifs, awards/PVs) + aggregate stats
+  const [docsRows, offersRows, statsRows] = await Promise.all([
+    citedIds.length
+      ? sql.query(
+          `SELECT tender_id, doc_type, title, source_url FROM tender_documents WHERE tender_id = ANY($1::uuid[]) LIMIT 15`,
+          [citedIds]
+        )
+      : Promise.resolve([]),
+    citedIds.length || intent.wants_awards
+      ? sql.query(
+          `SELECT o.tender_id, t.reference, t.title, o.bidder_name, o.offre_apres_mad, o.is_winner, o.award_date
+           FROM tender_offers o
+           JOIN tenders t ON t.id = o.tender_id
+           ${citedIds.length && !intent.wants_awards ? 'WHERE o.tender_id = ANY($1::uuid[])' : ''}
+           ORDER BY o.award_date DESC NULLS LAST, o.id DESC
+           LIMIT 8`,
+          citedIds.length && !intent.wants_awards ? [citedIds] : []
+        )
+      : Promise.resolve([]),
+    intent.wants_stats
+      ? sql.query(
+          `SELECT COUNT(*)::int AS matching_total,
+                  COUNT(*) FILTER (WHERE t.deadline_at BETWEEN NOW() AND NOW() + INTERVAL '30 days')::int AS closing_30d,
+                  COALESCE(SUM(t.estimation_mad), 0)::numeric AS total_estimation_mad
+           FROM tenders t
+           JOIN sources src ON src.id = t.source_id
+           LEFT JOIN regions r ON r.id = t.region_id
+           WHERE ${conds.join(' AND ')}`,
+          params
+        )
+      : Promise.resolve([]),
+  ]);
+
+  const statsSummary = (statsRows as Array<Record<string, unknown>>)[0] ?? null;
+
+  // Step 4: Grounded synthesis (LLM if available, else rich deterministic French briefing)
+  let replyText = '';
+  if (c.env.GEMINI_API_KEY || c.env.AI) {
+    try {
+      const groundingPayload = {
+        stats: statsSummary,
+        tenders: matchedTenders.map((t) => ({
+          ref: t.reference,
+          kind: t.tender_kind,
+          source: t.primary_source_name,
+          buyer: t.buyer_name,
+          region: t.region_name_fr,
+          title: t.title,
+          excerpt: (t.extra_json as Record<string, unknown> | undefined)?.raw_card_excerpt ?? null,
+          deadline_at: t.deadline_at,
+          estimation_mad: t.estimation_mad,
+          caution_mad: t.caution_mad,
+          lots_count: t.lots_count,
+          status: t.status,
+          url: t.source_url,
+        })),
+        documents: docsRows,
+        awards: offersRows,
+      };
+      const synthPrompt =
+        lang === 'ar'
+          ? 'أنت مساعد مرشيا الخبير في الصفقات العمومية بالمغرب. أجب باللغة العربية اعتماداً فقط على المعطيات الموجودة في JSON أسفله دون أي اختلاق.'
+          : "Tu es l'assistant expert Marchia sur les marchés publics marocains. Réponds en français clair et structuré (avec puces si utile) en utilisant UNIQUEMENT les faits présents dans le JSON ci-dessous : cite les références, acheteurs, dates limites, cautions, estimations, pièces/DCE ou attributions. N'invente jamais aucun chiffre ni marché.";
+      const generated = await runLLMText(
+        c.env,
+        synthPrompt,
+        `Instructions utilisateur: ${aiPrefs.custom_instructions || 'Aucune'}\nQuestion: ${message}\nDonnées vérifiées Neon:\n${JSON.stringify(groundingPayload)}`,
+        { maxTokens: 600 }
+      );
+      if (generated.trim()) {
+        replyText = generated.trim();
+      }
+    } catch {
+      // fall through to rich deterministic summary
+    }
+  }
+
+  if (!replyText) {
+    if (matchedTenders.length > 0) {
+      const lines: string[] = [];
+      if (statsSummary) {
+        lines.push(
+          lang === 'ar'
+            ? `إجمالي الصفقات المطابقة: ${statsSummary.matching_total} (تغلق خلال 30 يوماً: ${statsSummary.closing_30d} · الحجم التقديري: ${formatMadSimple(statsSummary.total_estimation_mad)}).`
+            : `Analyse du catalogue Marchia : **${statsSummary.matching_total} marchés actifs** correspondent à votre requête (dont **${statsSummary.closing_30d}** clôturant sous 30 jours, estimation cumulée : **${formatMadSimple(statsSummary.total_estimation_mad)}**).`
+        );
+      } else {
+        lines.push(
+          lang === 'ar'
+            ? `تم استخراج ${matchedTenders.length} صفقات مطابقة من قاعدة بيانات مرشيا الموحدة:`
+            : `Voici les **${matchedTenders.length} marchés** les plus pertinents extraits de la base unifiée Marchia :`
+        );
+      }
+
+      if ((docsRows as Array<Record<string, unknown>>).length > 0) {
+        lines.push(
+          lang === 'ar'
+            ? `الوثائق المتاحة: ${(docsRows as Array<Record<string, unknown>>).length} ملفات استشارة.`
+            : `Documents/DCE repérés sur ces dossiers : **${(docsRows as Array<Record<string, unknown>>).length} pièce(s)** disponibles via les fiches ci-dessous.`
+        );
+      }
+      if ((offersRows as Array<Record<string, unknown>>).length > 0) {
+        lines.push(
+          lang === 'ar'
+            ? `نتائج الإسناد: ${(offersRows as Array<Record<string, unknown>>).length} عروض مسجلة.`
+            : `Historique / PV d'attribution : **${(offersRows as Array<Record<string, unknown>>).length} offre(s)** trouvées.`
+        );
+      }
+      replyText = lines.join('\n\n');
+    } else {
+      replyText =
+        lang === 'ar'
+          ? 'لم يتم العثور على نتائج مطابقة حالياً بهذه المعايير. جرب توسيع القطاع أو الجهة أو استخدام مسح Normal.'
+          : "Aucun marché actif ne correspond exactement à ces critères. Essayez d'élargir le secteur, la région, ou lancez un scan **Normal** sur votre profil.";
+    }
+  }
 
   await sql`
     INSERT INTO ai_messages (conversation_id, role, content, cited_tender_ids)
@@ -309,7 +826,16 @@ chatRouter.post('/', async (c) => {
   await sql`UPDATE ai_conversations SET updated_at = NOW() WHERE id = ${convId}::uuid`;
 
   return streamSSE(c, async (stream) => {
-    await stream.writeSSE({ data: JSON.stringify({ type: 'meta', conversation_id: convId, intent }) });
+    await stream.writeSSE({
+      data: JSON.stringify({
+        type: 'meta',
+        conversation_id: convId,
+        intent,
+        stats: statsSummary,
+        documents_count: (docsRows as unknown[]).length,
+        awards_count: (offersRows as unknown[]).length,
+      }),
+    });
     await stream.writeSSE({ data: JSON.stringify({ type: 'token', text: replyText }) });
     await stream.writeSSE({ data: JSON.stringify({ type: 'tenders', items: matchedTenders }) });
     await stream.writeSSE({ data: JSON.stringify({ type: 'done' }) });

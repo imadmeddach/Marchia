@@ -6,8 +6,10 @@ import {
   Globe2,
   Home,
   ReceiptText,
+  SlidersHorizontal,
   Sparkles,
   UserCheck,
+  Zap,
 } from 'lucide-react';
 import { COPY } from '../i18n';
 import type { Lang, ViewKey } from '../types';
@@ -25,6 +27,7 @@ export function NavRail({ lang, view, onNavigate, companyName }: NavRailProps) {
   const primaryItems: Array<{ key: ViewKey; label: string; icon: typeof FileText }> = [
     { key: 'ao', label: t.navAo, icon: FileText },
     { key: 'bdc', label: t.navBdc, icon: ReceiptText },
+    { key: 'normal', label: t.navNormal, icon: Zap },
     { key: 'assistant', label: t.navAssistant, icon: Sparkles },
     { key: 'results', label: t.navResults, icon: Gavel },
     { key: 'saved', label: t.navSaved, icon: Bookmark },
@@ -32,6 +35,7 @@ export function NavRail({ lang, view, onNavigate, companyName }: NavRailProps) {
   ];
 
   const manageItems: Array<{ key: ViewKey; label: string; icon: typeof FileText }> = [
+    { key: 'ai-settings', label: t.navAiSettings, icon: SlidersHorizontal },
     { key: 'sources', label: t.navSources, icon: Globe2 },
     { key: 'auth', label: t.navAuth, icon: UserCheck },
     { key: 'home', label: lang === 'ar' ? 'الرئيسية' : 'Accueil', icon: Home },
@@ -39,9 +43,9 @@ export function NavRail({ lang, view, onNavigate, companyName }: NavRailProps) {
 
   const mobileItems: Array<{ key: ViewKey; label: string; icon: typeof FileText }> = [
     { key: 'ao', label: lang === 'ar' ? 'العروض' : 'Appels', icon: FileText },
-    { key: 'bdc', label: lang === 'ar' ? 'السندات' : 'BDC', icon: ReceiptText },
+    { key: 'normal', label: 'Normal', icon: Zap },
     { key: 'assistant', label: lang === 'ar' ? 'المساعد' : 'IA', icon: Sparkles },
-    { key: 'alerts', label: lang === 'ar' ? 'التنبيهات' : 'Alertes', icon: BellRing },
+    { key: 'ai-settings', label: lang === 'ar' ? 'إعدادات IA' : 'Réglages IA', icon: SlidersHorizontal },
   ];
 
   return (

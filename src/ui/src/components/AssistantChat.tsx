@@ -1,4 +1,4 @@
-import { ArrowUp, Plus, Sparkles } from 'lucide-react';
+import { ArrowUp, Plus, SlidersHorizontal, Sparkles, Zap } from 'lucide-react';
 import { useState } from 'react';
 import { formatMad } from '../api';
 import type { Lang, TenderSummary, ViewKey } from '../types';
@@ -13,6 +13,19 @@ interface ChatItem {
   role: 'user' | 'assistant';
   content: string;
   tenders?: TenderSummary[];
+}
+
+function renderRichText(text: string) {
+  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, i) =>
+    part.startsWith('**') && part.endsWith('**') ? (
+      <strong key={i} className="font-semibold text-[#18181B]">
+        {part.slice(2, -2)}
+      </strong>
+    ) : (
+      <span key={i}>{part}</span>
+    )
+  );
 }
 
 export function AssistantChat({ lang, onToggleLang, onNavigate }: AssistantChatProps) {
@@ -138,7 +151,7 @@ export function AssistantChat({ lang, onToggleLang, onNavigate }: AssistantChatP
       </header>
 
       <div className="flex-1 flex min-w-0 px-4 lg:px-9 pb-24 md:pb-8 gap-6">
-        <aside className="hidden xl:flex w-64 shrink-0 rounded-[14px] bg-white border border-[#ECEEF2] p-4 flex-col gap-3 h-fit">
+        <aside className="hidden xl:flex w-64 shrink-0 rounded-[14px] bg-white border border-[#ECEEF2] p-4 flex-col gap-2.5 h-fit">
           <button
             type="button"
             onClick={() => {
@@ -150,6 +163,22 @@ export function AssistantChat({ lang, onToggleLang, onNavigate }: AssistantChatP
             <Plus className="w-4 h-4" />
             <span>Nouvelle recherche IA</span>
           </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('normal')}
+            className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#1A4B84] text-white px-3 py-2 text-[13px] font-medium hover:bg-[#143A66]"
+          >
+            <Zap className="w-4 h-4" />
+            <span>Lancer Scan Normal</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('ai-settings')}
+            className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-white border border-[#ECEEF2] px-3 py-2 text-[13px] font-medium text-[#52525B] hover:text-[#18181B]"
+          >
+            <SlidersHorizontal className="w-4 h-4" />
+            <span>Paramètres IA</span>
+          </button>
         </aside>
 
         <main className="flex-1 min-w-0 flex flex-col justify-between">
@@ -157,8 +186,9 @@ export function AssistantChat({ lang, onToggleLang, onNavigate }: AssistantChatP
             <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
               {[
                 'Marchés BTP ouverts au Maroc',
-                'Appels d’offres Bank Al-Maghrib',
-                'Travaux portuaires Marsa Maroc',
+                'Appels d’offres ADM ou ONEE',
+                'Combien de marchés ouverts ce mois-ci ?',
+                'Derniers résultats & PV attribués',
               ].map((starter) => (
                 <button
                   key={starter}
@@ -184,7 +214,7 @@ export function AssistantChat({ lang, onToggleLang, onNavigate }: AssistantChatP
                     <Sparkles className="w-4 h-4" />
                   </div>
                   <div className="flex-1 min-w-0 flex flex-col gap-3">
-                    <p className="text-[15px] leading-relaxed">{m.content}</p>
+                    <p className="text-[15px] leading-relaxed whitespace-pre-line">{renderRichText(m.content)}</p>
                     {m.tenders?.map((t) => (
                       <div
                         key={t.id}

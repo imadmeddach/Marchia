@@ -177,6 +177,7 @@ CREATE TABLE IF NOT EXISTS user_profiles (
     tender_kinds        TEXT[] NOT NULL DEFAULT '{ao,bdc}',
     min_budget_mad      NUMERIC(15, 2),
     max_budget_mad      NUMERIC(15, 2),
+    ai_preferences      JSONB NOT NULL DEFAULT '{}'::jsonb,
     consent_law_0908    BOOLEAN NOT NULL DEFAULT FALSE,
     consent_at          TIMESTAMPTZ,
     created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -239,3 +240,6 @@ CREATE TABLE IF NOT EXISTS tender_doc_chunks (
     created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE (document_id, chunk_index)
 );
+
+ALTER TABLE user_profiles
+    ADD COLUMN IF NOT EXISTS ai_preferences JSONB NOT NULL DEFAULT '{}'::jsonb;

@@ -4,6 +4,7 @@ import { AssistantChat } from './components/AssistantChat';
 import { AuthOnboarding } from './components/AuthOnboarding';
 import { HomeLanding } from './components/HomeLanding';
 import { NavRail } from './components/NavRail';
+import { AiSettingsView, NormalScanView } from './components/NormalScanView';
 import { AlertsView, PrivacyPage, ResultsView, SavedView, SourcesView } from './components/SecondaryViews';
 import { TendersWorkspace } from './components/TendersWorkspace';
 import type { FacetsResponse, Lang, UserProfile, ViewKey } from './types';
@@ -12,6 +13,8 @@ function resolveInitialView(): ViewKey {
   const p = window.location.pathname;
   if (p === '/confidentialite') return 'privacy';
   if (p === '/suppression-compte') return 'delete-account';
+  if (p === '/normal') return 'normal';
+  if (p === '/ai-settings') return 'ai-settings';
   if (p === '/assistant') return 'assistant';
   if (p === '/login' || p === '/onboarding') return 'auth';
   if (p === '/ao') return 'ao';
@@ -88,6 +91,18 @@ export function App() {
       />
       {view === 'assistant' ? (
         <AssistantChat lang={lang} onToggleLang={setLang} onNavigate={setView} />
+      ) : view === 'normal' ? (
+        <NormalScanView
+          lang={lang}
+          onToggleLang={setLang}
+          onNavigate={setView}
+          onOpenInFeed={(q) => {
+            setSearchSeed({ q });
+            setView('ao');
+          }}
+        />
+      ) : view === 'ai-settings' ? (
+        <AiSettingsView lang={lang} facets={facets} onNavigate={setView} />
       ) : view === 'sources' ? (
         <SourcesView sources={facets.sources} />
       ) : view === 'results' ? (

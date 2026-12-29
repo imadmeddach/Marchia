@@ -12,7 +12,7 @@ on:
       pages:
         description: 'Max pages per source'
         required: false
-        default: '2'
+        default: '5'
 
 jobs:
   sync:

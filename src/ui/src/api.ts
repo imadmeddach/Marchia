@@ -1,4 +1,12 @@
-import type { FacetsResponse, TenderDetailResponse, TenderSummary, UserProfile } from './types';
+import type {
+  AiPreferences,
+  FacetsResponse,
+  Lang,
+  NormalScanResponse,
+  TenderDetailResponse,
+  TenderSummary,
+  UserProfile,
+} from './types';
 
 const API_BASE = import.meta.env.VITE_API_URL || '';
 
@@ -112,6 +120,50 @@ export async function deleteAccountData() {
     headers: getAuthHeaders(),
   });
   if (!r.ok) throw new Error('Failed to delete account');
+  return r.json();
+}
+
+export async function fetchAiPreferences(): Promise<{
+  has_profile: boolean;
+  preferences: AiPreferences;
+}> {
+  const token = localStorage.getItem('marchia_token') || 'dev:preview-user';
+  localStorage.setItem('marchia_token', token);
+  const r = await fetch(`${API_BASE}/api/chat/preferences`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!r.ok) throw new Error(`Erreur API (${r.status})`);
+  return r.json();
+}
+
+export async function saveAiPreferences(prefs: AiPreferences): Promise<AiPreferences> {
+  const token = localStorage.getItem('marchia_token') || 'dev:preview-user';
+  localStorage.setItem('marchia_token', token);
+  const r = await fetch(`${API_BASE}/api/chat/preferences`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify(prefs),
+  });
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({}));
+    throw new Error((err as { error?: string }).error || `Erreur API (${r.status})`);
+  }
+  const data = (await r.json()) as { preferences: AiPreferences };
+  return data.preferences;
+}
+
+export async function runNormalScan(lang: Lang): Promise<NormalScanResponse> {
+  const token = localStorage.getItem('marchia_token') || 'dev:preview-user';
+  localStorage.setItem('marchia_token', token);
+  const r = await fetch(`${API_BASE}/api/chat/normal-scan`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ lang }),
+  });
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({}));
+    throw new Error((err as { error?: string }).error || `Erreur API (${r.status})`);
+  }
   return r.json();
 }
 

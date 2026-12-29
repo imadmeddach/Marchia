@@ -3,7 +3,9 @@ export type ViewKey =
   | 'home'
   | 'ao'
   | 'bdc'
+  | 'normal'
   | 'assistant'
+  | 'ai-settings'
   | 'results'
   | 'saved'
   | 'alerts'
@@ -145,5 +147,38 @@ export interface UserProfile {
   tender_kinds: string[];
   min_budget_mad: number | null;
   max_budget_mad: number | null;
+  ai_preferences?: AiPreferences;
   consent_law_0908: boolean;
+}
+
+export interface AiPreferences {
+  include_kinds: Array<'ao' | 'bdc'>;
+  horizon_days: number;
+  min_days_left: number;
+  min_budget_mad: number | null;
+  max_budget_mad: number | null;
+  priority_mode: 'balanced' | 'urgency' | 'budget' | 'exclusive';
+  include_keywords: string[];
+  exclude_keywords: string[];
+  preferred_source_codes: string[];
+  custom_instructions: string;
+}
+
+export interface NormalScanItem extends TenderSummary {
+  priority_score: number;
+  priority_tier: 'Haute' | 'Moyenne' | 'Veille';
+  days_left: number | null;
+  match_reasons: string[];
+  docs_count?: number;
+}
+
+export interface NormalScanResponse {
+  summary: string;
+  horizon_days: number;
+  total_scanned: number;
+  matched_count: number;
+  ao_count: number;
+  bdc_count: number;
+  preferences: AiPreferences;
+  items: NormalScanItem[];
 }

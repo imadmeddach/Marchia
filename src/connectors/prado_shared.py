@@ -155,35 +155,88 @@ def fetch_prado_listing(
         payload = dict(hidden)
         payload["PRADO_POSTBACK_TARGET"] = "ctl0$CONTENU_PAGE$AdvancedSearch$lancerRecherche"
         payload["PRADO_POSTBACK_PARAMETER"] = ""
-        # Set pageSize if select exists
-        for sel in soup.select("select[name*='pageSize'], select[name*='nbResultats']"):
+        for sel in soup.select("select[name*='pageSize'], select[name*='nbResultats'], select[name*='listePageSize']"):
             if sel.get("name"):
                 payload[sel["name"]] = str(page_size)
 
         post_resp = client.post(form_action, data=payload)
         post_resp.raise_for_status()
-        results.extend(parse_prado_cards(post_resp.text, base_url, source_code, default_org=default_org))
+        current_html = post_resp.text
+
+        # If listePageSizeTop / pageSize selector only renders on result view, switch to page_size=50 now
+        p1_soup = BeautifulSoup(current_html, "lxml")
+        size_sel = p1_soup.select_one("select[name*='listePageSizeTop'], select[name*='pageSize'], select[name*='nbResultats']")
+        if size_sel and size_sel.get("name"):
+            sel_name = size_sel["name"]
+            valid_vals = {opt.get("value") for opt in size_sel.select("option") if opt.get("value")}
+            target_val = str(page_size) if str(page_size) in valid_vals else (max(valid_vals, key=lambda x: int(x) if x.isdigit() else 0) if valid_vals else None)
+            selected_opt = size_sel.select_one("option[selected]")
+            current_val = selected_opt.get("value") if selected_opt else None
+            if target_val and current_val != target_val:
+                sz_payload = extract_prado_hidden_fields(p1_soup)
+                sz_payload[sel_name] = target_val
+                sz_payload["PRADO_POSTBACK_TARGET"] = sel_name
+                sz_payload["PRADO_POSTBACK_PARAMETER"] = ""
+                sz_resp = client.post(form_action, data=sz_payload)
+                if sz_resp.status_code == 200:
+                    current_html = sz_resp.text
+
+        seen_ext: set[str] = set()
+        page1_items = parse_prado_cards(current_html, base_url, source_code, default_org=default_org)
+        for it in page1_items:
+            if it.external_id not in seen_ext:
+                seen_ext.add(it.external_id)
+                results.append(it)
 
         # Additional pages via PRADO pager postback if present
-        current_html = post_resp.text
         for page_idx in range(2, max_pages + 1):
             p_soup = BeautifulSoup(current_html, "lxml")
-            next_btn = p_soup.select_one("a[id*='PagerTop_ctl2'], a[id*='Pager_suivant']")
+            next_btn = p_soup.select_one(
+                "a[id*='PagerTop_ctl2'], a[id*='Pager_suivant'], a[title*='page suivante']"
+            )
+            if not next_btn:
+                img_next = p_soup.select_one("img[alt*='page suivante'], img[title*='page suivante']")
+                next_btn = img_next.find_parent("a") if img_next else None
             if not next_btn:
                 break
-            href = next_btn.get("href", "")
+
+            href = next_btn.get("href", "") or next_btn.get("onclick", "")
+            btn_id = str(next_btn.get("id") or "")
             m_target = re.search(r"__doPostBack\('([^']*)'", href)
-            if not m_target:
+            m_prado = (
+                re.search(
+                    rf"'ID'\s*:\s*['\"]{re.escape(btn_id)}['\"]\s*,\s*'EventTarget'\s*:\s*['\"]([^'\"]+)['\"]",
+                    current_html,
+                )
+                if btn_id
+                else None
+            )
+            if m_prado:
+                target = m_prado.group(1)
+            elif m_target:
+                target = m_target.group(1)
+            elif "javascript:;//" in href:
+                raw_id = href.split("javascript:;//", 1)[1].strip()
+                target = raw_id.replace("CONTENU_PAGE", "CONTENU__PAGE").replace("_", "$").replace("CONTENU$$PAGE", "CONTENU_PAGE")
+            elif btn_id:
+                target = btn_id.replace("CONTENU_PAGE", "CONTENU__PAGE").replace("_", "$").replace("CONTENU$$PAGE", "CONTENU_PAGE")
+            else:
                 break
+
             p_payload = extract_prado_hidden_fields(p_soup)
-            p_payload["PRADO_POSTBACK_TARGET"] = m_target.group(1)
-            p_payload["PRADO_POSTBACK_PARAMETER"] = str(page_idx)
+            if size_sel and size_sel.get("name"):
+                p_payload[size_sel["name"]] = str(page_size)
+            p_payload["PRADO_POSTBACK_TARGET"] = target
+            p_payload["PRADO_POSTBACK_PARAMETER"] = ""
             p_resp = client.post(form_action, data=p_payload)
             p_resp.raise_for_status()
             current_html = p_resp.text
             page_items = parse_prado_cards(current_html, base_url, source_code, default_org=default_org)
-            if not page_items:
+            new_items = [it for it in page_items if it.external_id not in seen_ext]
+            if not new_items:
                 break
-            results.extend(page_items)
+            for it in new_items:
+                seen_ext.add(it.external_id)
+                results.append(it)
 
     return results

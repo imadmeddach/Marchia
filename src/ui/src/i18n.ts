@@ -7,7 +7,9 @@ export const COPY: Record<
     manageGroup: string;
     navAo: string;
     navBdc: string;
+    navNormal: string;
     navAssistant: string;
+    navAiSettings: string;
     navResults: string;
     navSaved: string;
     navAlerts: string;
@@ -42,7 +44,9 @@ export const COPY: Record<
     manageGroup: 'Gestion',
     navAo: "Appels d'offres",
     navBdc: 'Bons de commande',
+    navNormal: 'Scan Normal',
     navAssistant: 'Assistant IA',
+    navAiSettings: 'Paramètres IA',
     navResults: 'Résultats & PV',
     navSaved: 'Mes suivis',
     navAlerts: 'Alertes',
@@ -77,7 +81,9 @@ export const COPY: Record<
     manageGroup: 'الإدارة',
     navAo: 'طلبات العروض',
     navBdc: 'سندات الطلب',
+    navNormal: 'مسح Normal',
     navAssistant: 'المساعد الذكي',
+    navAiSettings: 'إعدادات الذكاء',
     navResults: 'النتائج والمحاضر',
     navSaved: 'المتابعة',
     navAlerts: 'التنبيهات',
