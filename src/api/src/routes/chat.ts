@@ -211,15 +211,18 @@ async function runLLMText(
   }
 
   if (env.AI) {
-    const res = (await env.AI.run('@cf/meta/llama-3.1-8b-instruct-fast' as never, {
+    const model = opts.json
+      ? '@cf/meta/llama-3.1-8b-instruct-fp8'
+      : '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+    const res = await env.AI.run(model, {
       messages: [
         { role: 'system', content: systemPrompt },
         { role: 'user', content: userPrompt },
       ],
       max_tokens: maxTokens,
       temperature: opts.json ? 0 : 0.2,
-    } as never)) as { response?: string };
-    return res.response ?? '';
+    });
+    return (res as { response?: string }).response ?? '';
   }
 
   return '';
