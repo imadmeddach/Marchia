@@ -15,7 +15,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { useState } from 'react';
-import { formatMad, formatShortDate } from '../api';
+import { API_BASE, formatMad, formatShortDate } from '../api';
 import { ensureFreshJwtToken } from '../auth';
 import { LangSwitcher } from './LangSwitcher';
 import type { Lang, TenderSummary, ViewKey } from '../types';
@@ -208,7 +208,7 @@ function ComparativeTenderTable({
           onClick={onOpenFeed}
           className="text-[12.5px] font-medium text-[#1A4B84] hover:underline"
         >
-          Ouvrir dans le flux →
+          Consulter les avis →
         </button>
       </div>
 
@@ -397,9 +397,8 @@ export function AssistantChat({ lang, onToggleLang, onNavigate, onOpenInFeed }: 
     }, 250);
 
     try {
-      const apiBase = import.meta.env.VITE_API_URL || '';
       const callApi = (authTok: string) =>
-        fetch(`${apiBase}/api/chat`, {
+        fetch(`${API_BASE}/api/chat`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',

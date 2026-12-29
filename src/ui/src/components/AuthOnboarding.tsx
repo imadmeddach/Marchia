@@ -157,7 +157,7 @@ export function AuthOnboarding({
               onClick={() => onNavigate('ao')}
               className="text-[13px] font-medium text-[#1A4B84] hover:underline"
             >
-              {lang === 'ar' ? 'العودة إلى الصفقات' : 'Accéder au flux'}
+              {lang === 'ar' ? 'تصفح الإعلانات' : 'Consulter les avis'}
             </button>
           </div>
         </header>

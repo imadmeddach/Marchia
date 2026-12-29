@@ -9,7 +9,9 @@ import type {
   UserProfile,
 } from './types';
 
-const API_BASE = import.meta.env.VITE_API_URL || '';
+export const API_BASE =
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.PROD ? 'https://marchia-api.aiberg-startup.workers.dev' : '');
 
 export async function fetchFacets(): Promise<FacetsResponse> {
   const r = await fetch(`${API_BASE}/api/facets`);
