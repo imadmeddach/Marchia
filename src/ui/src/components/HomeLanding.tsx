@@ -1,14 +1,10 @@
 import {
   ArrowRight,
-  ArrowUp,
   BellRing,
-  Building2,
   ChevronDown,
-  Cpu,
   FileSearch,
   Globe2,
   HardHat,
-  Layers,
   Scale,
   ShieldCheck,
   Sparkles,
@@ -40,8 +36,8 @@ const HERO_TYPEWRITER_SCENES: Array<{
   {
     prompt: 'Les marchés de construction de cette semaine...',
     sector: 'btp',
-    tag: 'BTP & Génie civil',
-    sampleTitle: "Travaux d'aménagement et extension des réseaux d'assainissement",
+    tag: 'BTP · Construction',
+    sampleTitle: "Travaux d'aménagement et extension des réseaux",
     samplePortal: 'PMMP · SRM',
     sampleEst: '46 062 984 DH',
     sampleCaution: '691 000 DH',
@@ -49,8 +45,8 @@ const HERO_TYPEWRITER_SCENES: Array<{
   {
     prompt: "Appels d'offres cybersécurité et réseaux ADM ou BAM...",
     sector: 'it',
-    tag: 'IT & Télécoms',
-    sampleTitle: "Maintenance évolutive de la solution BI & infrastructure réseau",
+    tag: 'IT · Télécoms',
+    sampleTitle: "Maintenance évolutive solution BI & réseaux",
     samplePortal: 'Autoroutes du Maroc',
     sampleEst: 'À consulter',
     sampleCaution: '15 000 DH',
@@ -58,8 +54,8 @@ const HERO_TYPEWRITER_SCENES: Array<{
   {
     prompt: 'Travaux portuaires et équipements Marsa Maroc...',
     sector: 'btp',
-    tag: 'Ports & Maritime',
-    sampleTitle: "Réalisation et équipement d'un magasin technique à Nador West Med",
+    tag: 'Ports · Maritime',
+    sampleTitle: "Magasin technique au port de Nador West Med",
     samplePortal: 'Marsa Maroc',
     sampleEst: 'À consulter',
     sampleCaution: '5 000 DH',
@@ -67,191 +63,60 @@ const HERO_TYPEWRITER_SCENES: Array<{
   {
     prompt: "Centrales solaires et adduction d'eau ONEE ce mois-ci...",
     sector: 'energie_eau',
-    tag: 'Énergie & Eau',
-    sampleTitle: "Alimentation en eau potable et stations de pompage — Branche Eau",
+    tag: 'Énergie · Eau',
+    sampleTitle: "Renforcement AEP et stations de pompage",
     samplePortal: 'ONEE · PMMP',
     sampleEst: '1 500 000 DH',
     sampleCaution: '15 000 DH',
   },
 ];
 
-const INSTITUTION_LOGOS: Array<{
+const INSTITUTION_GRID: Array<{
   code: string;
   name: string;
+  caption: string;
   logo: string;
-  darkBg?: boolean;
 }> = [
-  { code: 'pmmp_ao', name: 'PMMP · Maroc', logo: '/logos/pmmp.svg' },
-  { code: 'onee', name: 'ONEE', logo: '/logos/onee.png' },
-  { code: 'marsa_maroc', name: 'Marsa Maroc', logo: '/logos/marsa_maroc.png' },
-  { code: 'adm', name: 'Autoroutes du Maroc', logo: '/logos/adm.png' },
-  { code: 'bkam', name: 'Bank Al-Maghrib', logo: '/logos/bkam.png' },
-  { code: 'tangermed', name: 'Tanger Med', logo: '/logos/tangermed.png', darkBg: true },
-  { code: 'iam', name: 'Maroc Telecom', logo: '/logos/iam.svg' },
-  { code: 'ram', name: 'Royal Air Maroc', logo: '/logos/ram.svg' },
-  { code: 'oncf', name: 'ONCF', logo: '/logos/oncf.png' },
-  { code: 'ocp', name: 'OCP Group', logo: '/logos/ocp.svg' },
-  { code: 'worldbank', name: 'Banque Mondiale', logo: '/logos/worldbank.svg' },
-  { code: 'ebrd', name: 'BERD / EBRD', logo: '/logos/ebrd.png', darkBg: true },
-  { code: 'ungm', name: 'Nations Unies · UNGM', logo: '/logos/ungm.png' },
+  { code: 'pmmp_ao', name: 'PMMP · Maroc', caption: "Centralise les AO & BDC de l'État", logo: '/logos/pmmp.svg' },
+  { code: 'adm', name: 'Autoroutes du Maroc', caption: 'Autoroutes, génie civil & IT', logo: '/logos/adm.png' },
+  { code: 'marsa_maroc', name: 'Marsa Maroc', caption: 'Travaux & équipements portuaires', logo: '/logos/marsa_maroc.png' },
+  { code: 'onee', name: 'ONEE', caption: 'Énergie, barrages & eau potable', logo: '/logos/onee.png' },
+  { code: 'bkam', name: 'Bank Al-Maghrib', caption: 'Systèmes, sécurité & conseil', logo: '/logos/bkam.png' },
+  { code: 'iam', name: 'Maroc Telecom', caption: 'Fibre, télécoms & cybersécurité', logo: '/logos/iam.svg' },
+  { code: 'oncf', name: 'ONCF', caption: 'Rail, gares & infrastructures', logo: '/logos/oncf.png' },
+  { code: 'worldbank', name: 'Banque Mondiale', caption: 'Grands projets financés au Maroc', logo: '/logos/worldbank.svg' },
 ];
 
-/** Continuous animated multi-industry vector reel playing behind the AI Hero card */
-function IndustryBackdropReel() {
-  const cards = [
-    {
-      label: 'BTP · Terrassement',
-      color: '#1A4B84',
-      svg: (
-        <svg viewBox="0 0 180 110" className="w-40 h-24">
-          {/* Hydraulic Excavator */}
-          <rect x="20" y="76" width="66" height="16" rx="8" fill="#1E293B" opacity="0.22" />
-          <circle cx="32" cy="84" r="5" fill="#1A4B84" opacity="0.45" />
-          <circle cx="53" cy="84" r="5" fill="#1A4B84" opacity="0.45" />
-          <circle cx="74" cy="84" r="5" fill="#1A4B84" opacity="0.45" />
-          <rect x="30" y="54" width="44" height="22" rx="4" fill="#D97706" opacity="0.35" />
-          <rect x="48" y="42" width="22" height="14" rx="2" fill="#1A4B84" opacity="0.28" />
-          <g className="animate-crane-bob">
-            <path d="M72 60 L112 28 L138 56" fill="none" stroke="#D97706" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" opacity="0.48" />
-            <path d="M134 54 L148 66 L132 72 Z" fill="#1E293B" opacity="0.35" />
-          </g>
-        </svg>
-      ),
-    },
-    {
-      label: 'Construction · Grue',
-      color: '#0369A1',
-      svg: (
-        <svg viewBox="0 0 180 110" className="w-40 h-24">
-          {/* Tower Crane & Building Structure */}
-          <rect x="92" y="48" width="52" height="44" rx="2" fill="#1A4B84" opacity="0.14" stroke="#1A4B84" strokeOpacity="0.25" />
-          <line x1="108" y1="48" x2="108" y2="92" stroke="#1A4B84" strokeOpacity="0.2" />
-          <line x1="126" y1="48" x2="126" y2="92" stroke="#1A4B84" strokeOpacity="0.2" />
-          <line x1="48" y1="20" x2="48" y2="92" stroke="#D97706" strokeWidth="5" opacity="0.4" />
-          <line x1="22" y1="26" x2="144" y2="26" stroke="#D97706" strokeWidth="4" opacity="0.45" />
-          <g className="animate-crane-bob">
-            <line x1="118" y1="26" x2="118" y2="44" stroke="#1E293B" strokeWidth="1.5" opacity="0.45" />
-            <rect x="110" y="40" width="16" height="8" rx="1.5" fill="#1A4B84" opacity="0.35" />
-          </g>
-        </svg>
-      ),
-    },
-    {
-      label: 'Ports · Marsa & Tanger',
-      color: '#0F766E',
-      svg: (
-        <svg viewBox="0 0 180 110" className="w-40 h-24">
-          {/* Port Gantry Crane & Containers */}
-          <path d="M24 90 L38 24 L62 24 L76 90" fill="none" stroke="#0F766E" strokeWidth="4" opacity="0.38" />
-          <line x1="16" y1="30" x2="152" y2="30" stroke="#0F766E" strokeWidth="4" opacity="0.45" />
-          <rect x="92" y="64" width="24" height="14" rx="2" fill="#1A4B84" opacity="0.3" />
-          <rect x="118" y="64" width="24" height="14" rx="2" fill="#D97706" opacity="0.3" />
-          <rect x="104" y="48" width="24" height="14" rx="2" fill="#0F766E" opacity="0.32" />
-          <path d="M18 92 Q90 86 162 92" fill="none" stroke="#0284C7" strokeWidth="2.5" opacity="0.3" />
-        </svg>
-      ),
-    },
-    {
-      label: 'Énergie & Eau · ONEE',
-      color: '#059669',
-      svg: (
-        <svg viewBox="0 0 180 110" className="w-40 h-24">
-          {/* Wind Turbine + Solar Panels */}
-          <line x1="54" y1="42" x2="54" y2="92" stroke="#059669" strokeWidth="3.5" opacity="0.4" />
-          <circle cx="54" cy="42" r="4" fill="#059669" opacity="0.55" />
-          <path d="M54 42 L34 22 M54 42 L78 30 M54 42 L48 68" stroke="#059669" strokeWidth="3" strokeLinecap="round" opacity="0.45" />
-          <polygon points="94,88 112,62 154,62 138,88" fill="#1A4B84" opacity="0.25" stroke="#1A4B84" strokeOpacity="0.4" />
-          <line x1="124" y1="62" x2="108" y2="88" stroke="#FFFFFF" strokeOpacity="0.55" />
-        </svg>
-      ),
-    },
-    {
-      label: 'IT, Cloud & Réseaux',
-      color: '#2563EB',
-      svg: (
-        <svg viewBox="0 0 180 110" className="w-40 h-24">
-          {/* Server Racks & Signal */}
-          <rect x="40" y="34" width="38" height="56" rx="4" fill="#1E293B" opacity="0.22" />
-          <rect x="46" y="42" width="26" height="6" rx="2" fill="#2563EB" opacity="0.45" />
-          <rect x="46" y="54" width="26" height="6" rx="2" fill="#059669" opacity="0.45" />
-          <rect x="46" y="66" width="26" height="6" rx="2" fill="#2563EB" opacity="0.45" />
-          <path d="M108 58 A18 18 0 0 1 134 58 M100 48 A28 28 0 0 1 142 48" fill="none" stroke="#2563EB" strokeWidth="3" strokeLinecap="round" opacity="0.4" />
-          <circle cx="121" cy="70" r="5" fill="#2563EB" opacity="0.48" />
-        </svg>
-      ),
-    },
-    {
-      label: 'Routes & Rail · ADM / ONCF',
-      color: '#4338CA',
-      svg: (
-        <svg viewBox="0 0 180 110" className="w-40 h-24">
-          {/* Viaduct / Bridge & High-Speed Train */}
-          <path d="M16 74 L164 74" stroke="#1E293B" strokeWidth="4" opacity="0.32" />
-          <path d="M40 74 Q60 54 80 74 M98 74 Q118 54 138 74" fill="none" stroke="#1A4B84" strokeWidth="3" opacity="0.32" />
-          <rect x="42" y="56" width="84" height="14" rx="7" fill="#EA580C" opacity="0.34" />
-          <circle cx="62" cy="70" r="3" fill="#1E293B" opacity="0.4" />
-          <circle cx="106" cy="70" r="3" fill="#1E293B" opacity="0.4" />
-        </svg>
-      ),
-    },
-  ];
+/** Optional AI-generated video wrapper with crisp fallback stage until the .mp4 file is added */
+function HeroVideoPanel({
+  src,
+  fallback,
+  className = '',
+}: {
+  src: string;
+  fallback: React.ReactNode;
+  className?: string;
+}) {
+  const [videoReady, setVideoReady] = useState(false);
+  const [videoFailed, setVideoFailed] = useState(false);
 
   return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-0 overflow-hidden select-none [mask-image:radial-gradient(ellipse_at_center,black_45%,transparent_88%)]"
-    >
-      {/* Subtle architectural drafting grid */}
-      <div
-        className="absolute inset-0 opacity-45"
-        style={{
-          backgroundImage:
-            'linear-gradient(to right, rgba(148,163,184,0.14) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.14) 1px, transparent 1px)',
-          backgroundSize: '48px 48px',
-        }}
-      />
-
-      {/* Row 1 scrolling left */}
-      <div className="absolute top-12 inset-x-0 opacity-80">
-        <div className="animate-hero-stream flex gap-6">
-          {[0, 1].map((dup) => (
-            <div key={dup} className="flex gap-6 shrink-0 pr-6">
-              {cards.map((c) => (
-                <div
-                  key={`${dup}-r1-${c.label}`}
-                  className="rounded-2xl bg-white/75 border border-slate-200/70 px-4 py-3 flex flex-col items-center gap-1 shadow-[0_2px_10px_rgba(15,23,42,0.03)]"
-                >
-                  {c.svg}
-                  <span className="text-[10.5px] font-medium text-slate-500 tracking-wide uppercase">
-                    {c.label}
-                  </span>
-                </div>
-              ))}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Row 2 scrolling right */}
-      <div className="hidden sm:block absolute bottom-24 inset-x-0 opacity-75">
-        <div className="animate-hero-stream-reverse flex gap-6">
-          {[0, 1].map((dup) => (
-            <div key={dup} className="flex gap-6 shrink-0 pr-6">
-              {[...cards].reverse().map((c) => (
-                <div
-                  key={`${dup}-r2-${c.label}`}
-                  className="rounded-2xl bg-white/70 border border-slate-200/70 px-4 py-3 flex flex-col items-center gap-1 shadow-[0_2px_10px_rgba(15,23,42,0.03)]"
-                >
-                  {c.svg}
-                  <span className="text-[10.5px] font-medium text-slate-500 tracking-wide uppercase">
-                    {c.label}
-                  </span>
-                </div>
-              ))}
-            </div>
-          ))}
-        </div>
-      </div>
+    <div className={`relative overflow-hidden ${className}`}>
+      {!videoFailed && (
+        <video
+          src={src}
+          autoPlay
+          loop
+          muted
+          playsInline
+          onLoadedData={() => setVideoReady(true)}
+          onError={() => setVideoFailed(true)}
+          className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ${
+            videoReady ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+      )}
+      {!videoReady && fallback}
     </div>
   );
 }
@@ -422,68 +287,66 @@ export function HomeLanding({ lang, onToggleLang, onNavigate, onSearch, sources 
 
   return (
     <div className="min-h-screen bg-white text-slate-900 overflow-x-hidden">
-      {/* 1. Sticky Adaptive Navbar */}
-      <header
-        className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 border-b ${
-          scrolledDark
-            ? 'bg-slate-900/95 backdrop-blur-xl border-slate-800 text-white'
-            : 'bg-white/90 backdrop-blur-md border-slate-200/80 text-slate-900'
-        }`}
-      >
-        <div className="max-w-7xl mx-auto h-16 lg:h-20 px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4">
+      {/* 1. Floating Centered Pill Navbar (Motionstash proportion) */}
+      <header className="fixed top-3 sm:top-4 inset-x-0 z-50 px-3 sm:px-6 pointer-events-none">
+        <div
+          className={`pointer-events-auto max-w-4xl mx-auto rounded-full border transition-all duration-300 px-3.5 sm:px-4 py-2 flex items-center justify-between gap-2 sm:gap-4 shadow-[0_8px_30px_rgba(15,23,42,0.06)] ${
+            scrolledDark
+              ? 'bg-slate-900/95 backdrop-blur-xl border-slate-800 text-white'
+              : 'bg-white/95 backdrop-blur-md border-slate-200/90 text-slate-900'
+          }`}
+        >
           <button
             type="button"
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className="flex items-center gap-2.5 shrink-0"
+            className="flex items-center gap-2 shrink-0"
           >
-            <div className="w-8 h-8 rounded-lg bg-[#1A4B84] flex items-center justify-center text-white font-semibold text-sm">
+            <div className="w-7 h-7 rounded-full bg-[#111111] flex items-center justify-center text-white font-semibold text-xs">
               M
             </div>
-            <span className="font-semibold text-[18px] tracking-tight">marchia</span>
+            <span className="font-semibold text-[15px] tracking-tight">Marchia</span>
+            <span
+              className={`hidden sm:inline-flex rounded-md border px-1.5 py-0.5 text-[10.5px] font-medium ${
+                scrolledDark
+                  ? 'border-slate-700 text-slate-300'
+                  : 'border-slate-200 text-slate-500'
+              }`}
+            >
+              IA
+            </span>
           </button>
 
-          <nav className="hidden md:flex items-center gap-7 text-[14px] font-medium">
-            <button type="button" onClick={() => onNavigate('ao')} className="hover:opacity-75 transition-opacity">
+          <nav className="hidden md:flex items-center gap-6 text-[13px] font-medium">
+            <button type="button" onClick={() => onNavigate('ao')} className="hover:opacity-70 transition-opacity">
               {lang === 'ar' ? 'طلبات العروض' : "Appels d'offres"}
             </button>
-            <button type="button" onClick={() => onNavigate('bdc')} className="hover:opacity-75 transition-opacity">
-              {lang === 'ar' ? 'سندات الطلب' : 'Bons de commande'}
+            <button type="button" onClick={() => onNavigate('normal')} className="hover:opacity-70 transition-opacity">
+              Scan Normal
             </button>
-            <button type="button" onClick={() => onNavigate('normal')} className="inline-flex items-center gap-1 hover:opacity-75">
-              <Zap className="w-3.5 h-3.5 text-sky-500" />
-              <span>Normal</span>
-            </button>
-            <button type="button" onClick={() => onNavigate('assistant')} className="hover:opacity-75 transition-opacity">
+            <button type="button" onClick={() => onNavigate('assistant')} className="hover:opacity-70 transition-opacity">
               {lang === 'ar' ? 'المساعد الذكي' : 'Assistant IA'}
             </button>
-            <a href="#portails" className="hover:opacity-75 transition-opacity">
+            <a href="#portails" className="hover:opacity-70 transition-opacity">
               {lang === 'ar' ? 'البوابات' : 'Portails'}
             </a>
           </nav>
 
-          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <LangSwitcher lang={lang} onToggleLang={onToggleLang} dark={scrolledDark} />
-
-            <button
-              type="button"
-              onClick={() => onNavigate('auth')}
-              className="hidden sm:inline-flex px-3 py-2 text-[14px] font-medium hover:opacity-75"
-            >
-              {lang === 'ar' ? 'دخول' : 'Connexion'}
-            </button>
             <button
               type="button"
               onClick={() => onNavigate('ao')}
-              className="inline-flex items-center rounded-lg bg-gradient-to-br from-[#1A4B84] to-[#2563EB] text-white px-3 sm:px-4 py-1.5 sm:py-2 text-[12px] sm:text-[14px] font-semibold shadow-sm hover:opacity-95 whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#111111] text-white px-3.5 sm:px-4 py-1.5 text-[12px] sm:text-[13px] font-medium hover:bg-slate-800 whitespace-nowrap shrink-0 transition-colors"
             >
-              {lang === 'ar' ? 'ابدأ الآن' : 'Accéder au flux'}
+              <span>{lang === 'ar' ? 'ابدأ الآن' : 'Accéder au flux'}</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
       </header>
 
-      {/* Mobile quick-nav ribbon below sticky header */}
-      <div className="md:hidden pt-16 bg-white border-b border-slate-200 px-3 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar text-[13px]">
+      {/* Mobile quick-nav ribbon */}
+      <div className="md:hidden pt-16 bg-white border-b border-slate-100 px-3 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar text-[12.5px]">
         <button type="button" onClick={() => onNavigate('ao')} className="rounded-full bg-slate-50 border border-slate-200 px-3 py-1 font-medium whitespace-nowrap shrink-0">
           Appels d&apos;offres
         </button>
@@ -498,95 +361,41 @@ export function HomeLanding({ lang, onToggleLang, onNavigate, onSearch, sources 
         </button>
       </div>
 
-      {/* 2. AI Chatbot Hero with Multi-Industry Animated Backdrop */}
-      <section className="relative pt-12 md:pt-28 pb-14 lg:pb-20 bg-[#FAF9F7] overflow-hidden">
-        <IndustryBackdropReel />
-
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-12">
-          {/* Top Centered Hero Copy */}
-          <div className="max-w-3xl mx-auto text-center flex flex-col items-center gap-5">
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              {[
-                { icon: Globe2, text: `${sources.length || 17} Portails unifiés` },
-                { icon: Scale, text: 'Décret n° 2-22-431' },
-                { icon: ShieldCheck, text: 'Loi n° 09-08' },
-              ].map((b) => (
-                <span
-                  key={b.text}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/90 bg-white/85 backdrop-blur-sm px-3 py-1 text-[12px] font-medium text-slate-700 shadow-sm"
-                >
-                  <b.icon className="w-3.5 h-3.5 text-[#1A4B84]" />
-                  <span>{b.text}</span>
-                </span>
-              ))}
-            </div>
-
-            <h1 className="text-3xl sm:text-5xl lg:text-[54px] font-bold tracking-tight leading-[1.08] text-slate-900">
+      {/* 2. Hero Section — Pure White Canvas, Centered Headline + Single Pill Input + 3-Panel Perspective Showcase */}
+      <section className="relative pt-14 md:pt-32 pb-16 lg:pb-24 bg-white overflow-hidden">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col items-center gap-8">
+          {/* Headline + 1-line Subtitle (Image 2 exact typography proportions) */}
+          <div className="max-w-2xl mx-auto text-center flex flex-col items-center gap-3.5">
+            <h1 className="text-[36px] sm:text-[50px] lg:text-[56px] font-semibold tracking-tight leading-[1.06] text-[#111111] whitespace-pre-line">
               {lang === 'ar'
-                ? 'اسأل الذكاء الاصطناعي عن كل الصفقات العمومية بالمغرب'
-                : "L'IA pour les Marchés Publics au Maroc"}
+                ? 'الذكاء الاصطناعي للصفقات العمومية بالمغرب'
+                : "L'IA qui trouve vos\nmarchés publics au Maroc."}
             </h1>
-
-            <p className="text-[16px] sm:text-[17px] leading-relaxed text-slate-600 max-w-2xl">
+            <p className="text-[15px] sm:text-[16px] text-[#71717A] max-w-lg">
               {lang === 'ar'
-                ? 'بحث فوري في طلبات العروض وسندات الطلب من كل البوابات الوطنية والمؤسسات العمومية والمانحين.'
-                : 'Interrogez en langage naturel les appels d’offres, BDC, cautions provisoires et PV d’attribution sur PMMP et les grands établissements publics.'}
+                ? 'ابحث في كل البوابات الوطنية والمؤسسات العمومية والمانحين بسؤال واحد.'
+                : 'Interrogez PMMP, les grands établissements publics et les bailleurs en français.'}
             </p>
           </div>
 
-          {/* Centerpiece: Live AI Chatbot Interface Showcase */}
-          <div className="w-full max-w-[780px] mx-auto rounded-[28px] bg-white/95 backdrop-blur-md border border-[#E5E7EB] shadow-[0_24px_70px_-18px_rgba(15,23,42,0.14)] p-4 sm:p-6 flex flex-col gap-5">
-            {/* Window Top Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#ECEEF2]">
-              <div className="flex items-center gap-2">
-                <div className="w-6 h-6 rounded-md bg-[#1A4B84] text-white flex items-center justify-center text-[11px] font-semibold">
-                  M
-                </div>
-                <span className="text-[13px] font-semibold text-[#18181B]">Assistant IA Marchia</span>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  {totalIndexed > 0 ? `${totalIndexed.toLocaleString('fr-FR')} indexés` : 'Temps réel'}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => onNavigate('normal')}
-                  className="inline-flex items-center gap-1 rounded-full bg-[#FAF9F7] border border-[#ECEEF2] px-2.5 py-1 text-[11.5px] font-medium text-[#52525B] hover:text-[#18181B]"
-                >
-                  <Zap className="w-3 h-3 text-[#1A4B84]" />
-                  <span>Scan Normal</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('assistant')}
-                  className="inline-flex items-center gap-1 rounded-full bg-[#EFF4FA] px-2.5 py-1 text-[11.5px] font-medium text-[#1A4B84] hover:bg-[#E1ECFA]"
-                >
-                  <span>Plein écran</span>
-                  <ArrowRight className="w-3 h-3" />
-                </button>
-              </div>
-            </div>
-
-            {/* Typewriter Prompt Bar */}
+          {/* Single Centered Pill Input Bar (Image 2 exact proportions + Live Typewriter) */}
+          <div className="w-full max-w-[540px] flex flex-col items-center gap-2.5">
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 const finalQ = query.trim() || activeScene.prompt.replace(/\.\.\.$/, '');
                 onSearch(finalQ, query.trim() ? undefined : activeScene.sector);
               }}
-              className="rounded-[24px] bg-[#FAF9F7] border border-[#E5E7EB] px-4 py-2.5 flex items-center gap-3 focus-within:bg-white focus-within:border-[#1A4B84] transition-colors shadow-[0_1px_4px_rgba(0,0,0,0.03)]"
+              className="w-full rounded-full bg-white border border-[#E5E7EB] p-1.5 ps-5 flex items-center gap-2 shadow-[0_8px_30px_rgba(15,23,42,0.06)] focus-within:border-[#111111] transition-colors"
             >
-              <Sparkles className="w-4 h-4 text-[#1A4B84] shrink-0" />
               <div className="relative flex-1 min-w-0 flex items-center">
                 {!query && !inputFocused && (
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-y-0 start-0 flex items-center text-[14px] text-[#18181B] truncate max-w-full"
+                    className="pointer-events-none absolute inset-y-0 start-0 flex items-center text-[13.5px] sm:text-[14px] text-[#71717A] truncate max-w-full"
                   >
                     <span>{typedText}</span>
-                    <span className="inline-block w-[2px] h-4 bg-[#1A4B84] ms-0.5 animate-cursor-blink" />
+                    <span className="inline-block w-[1.5px] h-4 bg-[#111111] ms-0.5 animate-cursor-blink" />
                   </span>
                 )}
                 <input
@@ -595,147 +404,164 @@ export function HomeLanding({ lang, onToggleLang, onNavigate, onSearch, sources 
                   onFocus={() => setInputFocused(true)}
                   onBlur={() => setInputFocused(false)}
                   onChange={(e) => setQuery(e.target.value)}
-                  aria-label="Posez une question à l'Assistant IA Marchia"
-                  placeholder={inputFocused ? 'Tapez votre recherche ou secteur...' : ''}
-                  className="w-full bg-transparent py-1 text-[14px] text-[#18181B] placeholder:text-[#9CA3AF] focus:outline-none"
+                  aria-label="Rechercher un marché public au Maroc"
+                  placeholder={inputFocused ? 'Les marchés de construction de cette semaine...' : ''}
+                  className="w-full bg-transparent py-2 text-[13.5px] sm:text-[14px] text-[#111111] placeholder:text-[#9CA3AF] focus:outline-none"
                 />
               </div>
               <button
                 type="submit"
-                aria-label="Lancer la recherche"
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#1A4B84] text-white px-4 py-1.5 text-[13px] font-medium hover:bg-[#143A66] shrink-0 transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#111111] text-white px-4 sm:px-5 py-2.5 text-[12.5px] sm:text-[13px] font-medium hover:bg-slate-800 whitespace-nowrap shrink-0 transition-colors"
               >
-                <span className="hidden sm:inline">Explorer</span>
-                <ArrowUp className="w-4 h-4" />
+                <span>{lang === 'ar' ? 'ابحث الآن' : 'Explorer'}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </form>
 
-            {/* Synced Multi-Industry Quick Filter Pills */}
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
-              <div className="flex flex-wrap items-center gap-1.5">
-                {[
-                  { icon: HardHat, label: 'BTP & Construction', idx: 0 },
-                  { icon: Cpu, label: 'IT & Réseaux', idx: 1 },
-                  { icon: Layers, label: 'Ports & Maritime', idx: 2 },
-                  { icon: Wind, label: 'Énergie & Eau', idx: 3 },
-                ].map(({ icon: Icon, label, idx }) => (
-                  <button
-                    key={label}
-                    type="button"
-                    onClick={() => {
-                      setSceneIdx(idx);
-                      setTypedLen(HERO_TYPEWRITER_SCENES[idx].prompt.length);
-                      setDeleting(false);
-                    }}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-medium border transition-colors ${
-                      sceneIdx === idx
-                        ? 'bg-[#EFF4FA] border-[#1A4B84]/40 text-[#1A4B84]'
-                        : 'bg-white border-[#ECEEF2] text-[#52525B] hover:border-[#D4D8E0]'
-                    }`}
-                  >
-                    <Icon className="w-3.5 h-3.5" />
-                    <span>{label}</span>
-                  </button>
-                ))}
-              </div>
-              <span className="text-[#71717A] tabular-nums hidden sm:inline">
-                12 Régions · 64 Secteurs
-              </span>
-            </div>
+            <span className="inline-flex items-center rounded-full bg-[#F8F9FB] border border-slate-200/70 px-3.5 py-1 text-[11.5px] text-[#71717A] tabular-nums">
+              {totalIndexed > 0 ? `${totalIndexed.toLocaleString('fr-FR')}+ marchés actifs` : '2 800+ marchés actifs'} · {sources.length || 17} portails · Scan Normal gratuit
+            </span>
+          </div>
 
-            {/* Live AI Preview Row synced to current Typewriter Industry */}
-            <div className="rounded-2xl bg-[#FAF9F7] border border-[#ECEEF2] p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex flex-col gap-1 min-w-0">
-                <div className="flex items-center gap-2 text-[11.5px]">
-                  <span className="rounded-full bg-white border border-[#ECEEF2] px-2 py-0.5 font-medium text-[#1A4B84]">
-                    {activeScene.tag}
-                  </span>
-                  <span className="text-[#71717A]">{activeScene.samplePortal}</span>
-                </div>
-                <p className="text-[13.5px] font-medium text-[#18181B] truncate">
-                  {activeScene.sampleTitle}
-                </p>
+          {/* 3-Panel Perspective Stage (supports your AI-generated .mp4 videos in /videos/hero-*.mp4 with crisp fallback UI) */}
+          <div className="relative w-full max-w-6xl mx-auto pt-4 [mask-image:linear-gradient(to_right,transparent,black_7%,black_93%,transparent)]">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-center">
+              {/* Left Perspective Video Panel (Construction & BTP Excavator) */}
+              <div className="hidden lg:block lg:col-span-4 [transform:perspective(1200px)_rotateY(10deg)_scale(0.96)] origin-right">
+                <HeroVideoPanel
+                  src="/videos/hero-left.mp4"
+                  className="h-[250px] rounded-2xl border border-slate-200 bg-gradient-to-br from-[#FAF9F7] to-[#EFF4FA] shadow-lg"
+                  fallback={
+                    <div className="h-full p-5 flex flex-col justify-between">
+                      <div className="flex items-center justify-between text-[11px] font-medium text-[#1A4B84]">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 border border-slate-200">
+                          <HardHat className="w-3 h-3" /> BTP &amp; Génie civil
+                        </span>
+                        <span className="tabular-nums text-slate-500">1 255 actifs</span>
+                      </div>
+                      {/* Subtle animated excavator vector while custom video loads */}
+                      <div className="flex items-center justify-center py-2">
+                        <svg viewBox="0 0 220 110" className="w-48 h-24" aria-hidden="true">
+                          <rect x="28" y="76" width="76" height="16" rx="8" fill="#1E293B" opacity="0.82" />
+                          <rect x="38" y="50" width="52" height="26" rx="4" fill="#D97706" />
+                          <rect x="58" y="34" width="26" height="18" rx="3" fill="#0F172A" opacity="0.85" />
+                          <g className="animate-crane-bob">
+                            <path d="M86 58 L134 22 L166 56" fill="none" stroke="#D97706" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+                            <path d="M162 54 L182 68 L162 76 Z" fill="#1E293B" />
+                          </g>
+                        </svg>
+                      </div>
+                      <div className="rounded-xl bg-white/90 border border-slate-200/80 px-3 py-2 text-[12px]">
+                        <div className="font-semibold text-slate-900 truncate">Route &amp; Assainissement · SRM / ADM</div>
+                        <div className="text-slate-500 text-[11px] tabular-nums">Est. 46 062 984 DH · Caution 691 000 DH</div>
+                      </div>
+                    </div>
+                  }
+                />
               </div>
-              <div className="flex items-center gap-4 shrink-0 text-[12px] tabular-nums" dir="ltr">
-                <div className="flex flex-col">
-                  <span className="text-[#71717A] text-[11px]">Est. TTC</span>
-                  <span className="font-semibold text-[#18181B]">{activeScene.sampleEst}</span>
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-[#71717A] text-[11px]">Caution</span>
-                  <span className="font-semibold text-[#18181B]">{activeScene.sampleCaution}</span>
-                </div>
-              </div>
-            </div>
 
-            {/* Secondary Hero Actions */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-[13px]">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => onNavigate('assistant')}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#1A4B84] text-white px-4 py-2 font-medium hover:bg-[#143A66]"
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>Ouvrir l&apos;Assistant IA</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('auth')}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-white border border-[#ECEEF2] px-4 py-2 font-medium text-[#18181B] hover:bg-[#F8F9FB]"
-                >
-                  <span>Créer mon profil veille</span>
-                </button>
+              {/* Center Featured AI Chatbot / Video Stage */}
+              <div className="lg:col-span-4">
+                <HeroVideoPanel
+                  src="/videos/hero-center.mp4"
+                  className="h-[270px] sm:h-[290px] rounded-2xl border border-slate-200/90 bg-gradient-to-b from-sky-50 via-white to-[#FAF9F7] shadow-[0_24px_60px_-15px_rgba(15,23,42,0.16)]"
+                  fallback={
+                    <div
+                      onClick={() => onNavigate('assistant')}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') onNavigate('assistant');
+                      }}
+                      className="h-full p-5 flex flex-col justify-between cursor-pointer group"
+                    >
+                      <div className="flex items-center justify-between text-[11.5px]">
+                        <span className="inline-flex items-center gap-1.5 font-semibold text-[#111111]">
+                          <span className="w-5 h-5 rounded bg-[#1A4B84] text-white flex items-center justify-center text-[10px]">M</span>
+                          Assistant IA
+                        </span>
+                        <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10.5px] font-medium text-emerald-700">
+                          Temps réel
+                        </span>
+                      </div>
+
+                      <div className="rounded-xl bg-white border border-slate-200/80 p-3.5 shadow-sm flex flex-col gap-2">
+                        <span className="text-[11px] text-[#1A4B84] font-medium">{activeScene.tag}</span>
+                        <p className="text-[13px] font-semibold text-slate-900 line-clamp-2 leading-snug">
+                          {activeScene.sampleTitle}
+                        </p>
+                        <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-[11.5px] tabular-nums" dir="ltr">
+                          <span className="text-slate-500">Est. <strong className="text-slate-900">{activeScene.sampleEst}</strong></span>
+                          <span className="text-slate-500">Caut. <strong className="text-slate-900">{activeScene.sampleCaution}</strong></span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between text-[12px] text-[#1A4B84] font-medium group-hover:underline">
+                        <span>Ouvrir l&apos;Assistant IA</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </div>
+                    </div>
+                  }
+                />
               </div>
-              <div className="flex items-center gap-4 text-[12.5px] text-[#71717A] tabular-nums" dir="ltr">
-                <span>{totalIndexed > 0 ? `${totalIndexed.toLocaleString('fr-FR')}+ marchés` : '2 100+ marchés'}</span>
-                <span>·</span>
-                <span>{sources.length || 17} portails</span>
+
+              {/* Right Dark Perspective Video Panel (Ports, Énergie & IT) */}
+              <div className="hidden lg:block lg:col-span-4 [transform:perspective(1200px)_rotateY(-10deg)_scale(0.96)] origin-left">
+                <HeroVideoPanel
+                  src="/videos/hero-right.mp4"
+                  className="h-[250px] rounded-2xl border border-slate-800 bg-gradient-to-br from-slate-950 via-slate-900 to-[#111827] text-white shadow-xl"
+                  fallback={
+                    <div className="h-full p-5 flex flex-col justify-between">
+                      <div className="flex items-center justify-between text-[11px] text-slate-300">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-sky-300">
+                          <Wind className="w-3 h-3" /> Ports &amp; Énergie
+                        </span>
+                        <span className="tabular-nums text-emerald-300">100% Hors PMMP</span>
+                      </div>
+                      <div className="flex items-center justify-center py-2">
+                        <div className="flex items-center gap-3">
+                          <span className="w-9 h-9 rounded-full bg-emerald-400/80 animate-pulse" />
+                          <span className="w-10 h-10 rounded-xl bg-sky-400/80 rotate-12" />
+                          <span className="w-9 h-9 rounded-full bg-amber-400/80" />
+                          <span className="w-10 h-10 rounded-2xl bg-indigo-400/80 -rotate-12" />
+                        </div>
+                      </div>
+                      <div className="rounded-xl bg-white/5 border border-white/10 px-3 py-2 text-[12px]">
+                        <div className="font-medium text-white truncate">ONEE · Marsa Maroc · Tanger Med</div>
+                        <div className="text-slate-400 text-[11px]">Veille directe hors portail central</div>
+                      </div>
+                    </div>
+                  }
+                />
               </div>
             </div>
           </div>
 
-          {/* Continuous Rolling Real Official Institutional Logos Marquee */}
-          <div id="portails" className="flex flex-col items-center gap-4 pt-2 w-full">
-            <span className="text-[13px] font-medium text-slate-600">
-              {lang === 'ar'
-                ? 'البوابات الرسمية والمؤسسات العمومية المراقبة باستمرار'
-                : 'Portails officiels & établissements publics surveillés en continu'}
-            </span>
-            <div className="relative w-full overflow-hidden py-2 [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
-              <div className="animate-marquee flex items-center gap-5">
-                {[0, 1].map((dupIdx) => (
-                  <div key={dupIdx} className="flex items-center gap-5 shrink-0 pr-5" aria-hidden={dupIdx === 1}>
-                    {INSTITUTION_LOGOS.map((inst) => (
-                      <button
-                        key={`${dupIdx}-${inst.code}`}
-                        type="button"
-                        onClick={() => onNavigate('ao')}
-                        title={inst.name}
-                        className={`group inline-flex items-center gap-3 rounded-xl border px-4 py-2.5 shadow-[0_1px_3px_rgba(0,0,0,0.04)] transition-all shrink-0 ${
-                          inst.darkBg
-                            ? 'bg-slate-900 border-slate-800 hover:border-[#1A4B84]'
-                            : 'bg-white border-slate-200/80 hover:border-[#1A4B84]/40'
-                        }`}
-                      >
-                        <img
-                          src={inst.logo}
-                          alt={inst.name}
-                          loading="lazy"
-                          className="h-7 w-auto max-w-[116px] object-contain shrink-0"
-                        />
-                        <span
-                          className={`text-[12px] font-medium whitespace-nowrap ${
-                            inst.darkBg ? 'text-slate-200' : 'text-slate-600'
-                          }`}
-                        >
-                          {inst.name}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                ))}
-              </div>
+          {/* Minimalist Monochrome 4x2 Official Institutions Grid (Exact match to Image 1) */}
+          <div id="portails" className="w-full pt-8">
+            <div className="grid grid-cols-2 lg:grid-cols-4 border-t border-b border-slate-100 divide-y lg:divide-y-0">
+              {INSTITUTION_GRID.map((inst, idx) => (
+                <button
+                  key={inst.code}
+                  type="button"
+                  onClick={() => onNavigate('ao')}
+                  className={`group text-start px-5 sm:px-7 py-7 flex flex-col justify-between gap-6 bg-white hover:bg-[#FAF9F7] transition-colors ${
+                    idx % 4 !== 3 ? 'lg:border-e lg:border-slate-100' : ''
+                  } ${idx < 4 ? 'lg:border-b lg:border-slate-100' : ''} ${
+                    idx % 2 === 0 ? 'border-e border-slate-100 lg:border-e-0' : ''
+                  }`}
+                >
+                  <img
+                    src={inst.logo}
+                    alt={inst.name}
+                    loading="lazy"
+                    className="h-7 w-auto max-w-[124px] object-contain object-left grayscale opacity-60 group-hover:grayscale-0 group-hover:opacity-100 transition-all"
+                  />
+                  <span className="text-[13px] text-[#71717A] group-hover:text-[#18181B] transition-colors leading-snug">
+                    {inst.caption}
+                  </span>
+                </button>
+              ))}
             </div>
           </div>
 
