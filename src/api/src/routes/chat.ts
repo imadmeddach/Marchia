@@ -55,6 +55,7 @@ interface ExtractedIntent {
   wants_stats: boolean;
   wants_awards: boolean;
   wants_profile: boolean;
+  wants_expired: boolean;
 }
 
 const SECTOR_HINTS: Record<string, string[]> = {
@@ -152,6 +153,9 @@ function fallbackExtractIntent(message: string, sourceOverride?: string[]): Extr
   const wants_profile = /\b(mon profil|mes secteurs|pour moi|normal|qui me correspond|mes criteres|ce mois)\b/i.test(
     norm
   );
+  const wants_expired = /\b(expire|cloture|clotures|passe|passes|ancien|anciens|historique|archive|2024|2025)\b/i.test(
+    norm
+  );
 
   const sourceTokens = new Set(Object.values(SOURCE_HINTS).flatMap((arr) => arr.flatMap((x) => x.split(/\s+/))));
   const stop = new Set([
@@ -177,6 +181,7 @@ function fallbackExtractIntent(message: string, sourceOverride?: string[]): Extr
     wants_stats,
     wants_awards,
     wants_profile,
+    wants_expired,
   };
 }
 
@@ -283,6 +288,7 @@ async function extractIntentWithLLM(
         wants_stats: Boolean(parsed.wants_stats ?? fallback.wants_stats),
         wants_awards: Boolean(parsed.wants_awards ?? fallback.wants_awards),
         wants_profile: Boolean(parsed.wants_profile ?? fallback.wants_profile),
+        wants_expired: fallback.wants_expired,
       };
     }
   } catch {
@@ -402,16 +408,12 @@ chatRouter.post('/normal-scan', async (c) => {
     FROM tenders t
     JOIN sources src ON src.id = t.source_id
     LEFT JOIN regions r ON r.id = t.region_id
-    WHERE t.status != 'cancelled'
+    WHERE t.status = 'open'
       AND t.tender_kind = ANY($1::text[])
-      AND (
-        t.deadline_at IS NULL
-        OR (
-          t.deadline_at >= NOW() + ($2::int * INTERVAL '1 day')
-          AND t.deadline_at <= NOW() + ($3::int * INTERVAL '1 day')
-        )
-      )
-    ORDER BY (t.deadline_at IS NULL) ASC, t.deadline_at ASC NULLS LAST, t.updated_at DESC
+      AND t.deadline_at IS NOT NULL
+      AND t.deadline_at >= GREATEST(NOW(), NOW() + ($2::int * INTERVAL '1 day'))
+      AND t.deadline_at <= NOW() + ($3::int * INTERVAL '1 day')
+    ORDER BY ((t.estimation_mad IS NOT NULL OR t.caution_mad IS NOT NULL)::int) DESC, t.deadline_at ASC, t.updated_at DESC
     LIMIT 250
     `,
     [prefs.include_kinds, prefs.min_days_left, prefs.horizon_days]
@@ -729,9 +731,25 @@ chatRouter.post('/', async (c) => {
       'Interrogation des marchés ouverts, BDC, cautions et attributions...'
     );
 
+    const NO_DEADLINE_PORTALS = new Set(['onee', 'tangermed', 'srm_sm', 'afdb']);
+    const targetsUndatedPortal = intent.source_codes.some((sc) => NO_DEADLINE_PORTALS.has(sc));
+    const allowPast = intent.wants_awards || intent.wants_expired || intent.references.length > 0;
+
     const buildQuery = (withProfileScope: boolean) => {
       const params: unknown[] = [];
       const conds: string[] = [`t.status != 'cancelled'`];
+
+      if (!allowPast) {
+        conds.push(`t.status = 'open'`);
+        if (targetsUndatedPortal) {
+          conds.push(
+            `(t.deadline_at >= NOW() OR (t.deadline_at IS NULL AND t.title_norm NOT LIKE '%annulation%' AND (t.published_at IS NULL OR t.published_at >= NOW() - INTERVAL '45 days')))`
+          );
+        } else {
+          // Strict freshness rule: never return tenders whose deadline is before the prompt moment
+          conds.push(`t.deadline_at IS NOT NULL AND t.deadline_at >= NOW()`);
+        }
+      }
 
       if (intent.references.length) {
         params.push(intent.references);
@@ -799,6 +817,13 @@ chatRouter.post('/', async (c) => {
 
     let broadenedFromProfile = false;
     let { params, conds } = buildQuery(applyProfile);
+    const bdcOnly = intent.tender_kinds.length === 1 && intent.tender_kinds[0] === 'bdc';
+    const orderExpr = allowPast
+      ? `${intent.wants_awards ? "(t.status = 'awarded') DESC," : ''} (t.deadline_at IS NULL) ASC, t.deadline_at DESC NULLS LAST, t.updated_at DESC`
+      : bdcOnly || targetsUndatedPortal
+      ? `(t.deadline_at IS NULL) ASC, t.deadline_at ASC NULLS LAST, t.updated_at DESC`
+      : `((t.estimation_mad IS NOT NULL OR t.caution_mad IS NOT NULL)::int) DESC, t.deadline_at ASC, t.updated_at DESC`;
+
     const runSearch = async (p: unknown[], cnd: string[]) =>
       (await sql.query(
         `
@@ -810,7 +835,7 @@ chatRouter.post('/', async (c) => {
         JOIN sources src ON src.id = t.source_id
         LEFT JOIN regions r ON r.id = t.region_id
         WHERE ${cnd.join(' AND ')}
-        ORDER BY ${intent.wants_awards ? "(t.status = 'awarded') DESC," : ''} (t.deadline_at IS NULL) ASC, t.deadline_at ASC NULLS LAST, t.updated_at DESC
+        ORDER BY ${orderExpr}
         LIMIT 6
         `,
         p
@@ -876,56 +901,13 @@ chatRouter.post('/', async (c) => {
     let replyText = '';
     let modelUsed = 'Analyse SQL';
 
-    if (c.env.GEMINI_API_KEY || c.env.AI) {
-      try {
-        const groundingPayload = {
-          profile_applied: applyProfile && !broadenedFromProfile,
-          broadened_to_global_catalog: broadenedFromProfile,
-          stats: statsSummary,
-          tenders: matchedTenders.map((t) => ({
-            ref: t.reference,
-            kind: t.tender_kind,
-            source: t.primary_source_name,
-            buyer: t.buyer_name,
-            region: t.region_name_fr,
-            title: t.title,
-            excerpt: (t.extra_json as Record<string, unknown> | undefined)?.raw_card_excerpt ?? null,
-            deadline_at: t.deadline_at,
-            estimation_mad: t.estimation_mad,
-            caution_mad: t.caution_mad,
-            lots_count: t.lots_count,
-            status: t.status,
-            url: t.source_url,
-          })),
-          documents: docsRows,
-          awards: offersRows,
-        };
-        const synthPrompt =
-          lang === 'ar'
-            ? 'أنت مساعد مرشيا الخبير في الصفقات العمومية بالمغرب. اكتب ملخصاً تنفيذياً موجزاً (3 أسطر كحد أقصى: الحجم، الاستعجال، التوصية) باللغة العربية اعتماداً فقط على JSON دون تكرار الجدول.'
-            : "Tu es l'assistant expert Marchia sur les marchés publics marocains. Rédige UNIQUEMENT un court Résumé exécutif en français (3 lignes max avec puces courtes : **Volume**, **Urgence**, **Recommandation**) à partir des faits vérifiés du JSON ci-dessous. Ne génère pas de tableau markdown (l'interface affiche déjà le tableau comparatif structuré). N'invente aucun chiffre.";
-        const llmRes = await runLLMText(
-          c.env,
-          synthPrompt,
-          `Entreprise: ${profile?.company_name || 'Non renseignée'}\nInstructions utilisateur: ${aiPrefs.custom_instructions || 'Aucune'}\nQuestion: ${message}\nDonnées vérifiées Neon:\n${JSON.stringify(groundingPayload)}`,
-          { maxTokens: 320 }
-        );
-        if (llmRes.text.trim()) {
-          replyText = llmRes.text.trim();
-          modelUsed = llmRes.model;
-        }
-      } catch {
-        // fall through cleanly
-      }
-    }
-
-    // Compute deterministic priority score + vigilance + contextual follow-ups (matching Claude-grade UX)
+    // Compute deterministic priority score + financial aggregates first so both LLM and fallback use exact numbers
     const enrichedTenders: Array<Record<string, unknown> & { priority_score: number; days_left: number | null }> =
       matchedTenders.map((t, index) => {
       const dl = t.deadline_at ? new Date(String(t.deadline_at)) : null;
-      const daysLeft = dl && !Number.isNaN(dl.getTime()) ? Math.ceil((dl.getTime() - Date.now()) / 86_400_000) : null;
+      const daysLeft = dl && !Number.isNaN(dl.getTime()) ? Math.max(0, Math.ceil((dl.getTime() - Date.now()) / 86_400_000)) : null;
       let score = 74 - index * 5;
-      if (daysLeft !== null && daysLeft <= 7 && daysLeft >= 0) score += 14;
+      if (daysLeft !== null && daysLeft <= 7) score += 14;
       else if (daysLeft !== null && daysLeft <= 15 && daysLeft > 7) score += 8;
       if (t.estimation_mad) score += 6;
       if (t.caution_mad) score += 4;
@@ -936,8 +918,91 @@ chatRouter.post('/', async (c) => {
 
     const totalCautions = enrichedTenders.reduce((acc, t) => acc + (t.caution_mad ? Number(t.caution_mad) : 0), 0);
     const totalEstTop = enrichedTenders.reduce((acc, t) => acc + (t.estimation_mad ? Number(t.estimation_mad) : 0), 0);
-    const urgent7 = enrichedTenders.filter((t) => t.days_left !== null && t.days_left <= 7 && t.days_left >= 0);
+    const itemsWithBothFinancials = enrichedTenders.filter(
+      (t) => t.estimation_mad && Number(t.estimation_mad) > 0 && t.caution_mad && Number(t.caution_mad) > 0
+    );
+    const itemsWithFinancials = enrichedTenders.filter(
+      (t) => (t.estimation_mad && Number(t.estimation_mad) > 0) || (t.caution_mad && Number(t.caution_mad) > 0)
+    );
+    const highlightFinancials = (itemsWithBothFinancials.length ? itemsWithBothFinancials : itemsWithFinancials).slice(0, 3);
+    const urgent7 = enrichedTenders.filter((t) => t.days_left !== null && t.days_left <= 7);
     const multiLots = enrichedTenders.filter((t) => Number(t.lots_count || 1) > 1);
+
+    if (c.env.GEMINI_API_KEY || c.env.AI) {
+      try {
+        const groundingPayload = {
+          now_iso: new Date().toISOString(),
+          profile_applied: applyProfile && !broadenedFromProfile,
+          broadened_to_global_catalog: broadenedFromProfile,
+          stats: statsSummary,
+          financials_overview: {
+            selection_total_estimation: totalEstTop > 0 ? formatMadSimple(totalEstTop) : 'Non publiée',
+            selection_total_caution: totalCautions > 0 ? formatMadSimple(totalCautions) : 'Non publiée',
+            with_financials_count: itemsWithFinancials.length,
+          },
+          tenders: enrichedTenders.map((t) => ({
+            ref: t.reference,
+            kind: t.tender_kind,
+            source: t.primary_source_name,
+            buyer: t.buyer_name,
+            region: t.region_name_fr,
+            title: t.title,
+            excerpt: (t.extra_json as Record<string, unknown> | undefined)?.raw_card_excerpt ?? null,
+            deadline_at: t.deadline_at,
+            estimation: t.estimation_mad ? formatMadSimple(t.estimation_mad) : 'Non publiée par le portail',
+            caution: t.caution_mad ? formatMadSimple(t.caution_mad) : 'Non publiée par le portail',
+            lots_count: t.lots_count,
+            status: t.status,
+            url: t.source_url,
+          })),
+          documents: docsRows,
+          awards: offersRows,
+        };
+        const synthPrompt =
+          lang === 'ar'
+            ? 'أنت مساعد مرشيا الخبير في الصفقات العمومية بالمغرب. اكتب ملخصاً تنفيذياً موجزاً (4 أسطر كحد أقصى بدون نجوم * : الحجم، التقديرات والضمانات المؤقتة، الاستعجال، التوصية) باللغة العربية اعتماداً فقط على JSON دون تكرار الجدول.'
+            : "Tu es l'assistant expert Marchia sur les marchés publics marocains. Rédige UNIQUEMENT un court Résumé exécutif en français (4 lignes max, chaque ligne commençant par **Volume :**, **Estimations & Cautions :**, **Urgence :**, **Recommandation :** — N'UTILISE JAMAIS de puce `* ` ou `- `) à partir des faits vérifiés du JSON ci-dessous. Cite obligatoirement les montants exacts d'Estimation TTC et de Caution provisoire (ou indique explicitement s'ils ne sont pas publiés par le portail source). Tous les marchés sélectionnés ont une date limite >= now_iso. Ne génère pas de tableau markdown.";
+        const llmRes = await runLLMText(
+          c.env,
+          synthPrompt,
+          `Entreprise: ${profile?.company_name || 'Non renseignée'}\nInstructions utilisateur: ${aiPrefs.custom_instructions || 'Aucune'}\nQuestion: ${message}\nDonnées vérifiées Neon:\n${JSON.stringify(groundingPayload)}`,
+          { maxTokens: 380 }
+        );
+        if (llmRes.text.trim()) {
+          // Strip stray markdown list markers (* or -) that render awkwardly
+          replyText = llmRes.text
+            .trim()
+            .split('\n')
+            .map((line) => line.replace(/^\s*[-*•]\s+/, '').trim())
+            .filter(Boolean)
+            .join('\n');
+          modelUsed = llmRes.model;
+        }
+      } catch {
+        // fall through cleanly
+      }
+    }
+
+    // Ensure Estimation & Caution values are explicitly present in the AI answer prose
+    if (replyText && enrichedTenders.length > 0) {
+      const hasEstMention = /(estimation|est\.|montant)/i.test(replyText);
+      const hasCautMention = /caution/i.test(replyText);
+      const hasMadValue = /\d[\d\s\u00a0]*DH/i.test(replyText);
+      if (!hasEstMention || !hasCautMention || (itemsWithFinancials.length > 0 && !hasMadValue)) {
+        const finLine =
+          highlightFinancials.length > 0
+            ? `**Estimations & Cautions :** ${highlightFinancials
+                .map(
+                  (x) =>
+                    `\`${String(x.reference || x.primary_source_name)}\` (Est. **${
+                      x.estimation_mad ? formatMadSimple(x.estimation_mad) : 'Non pub.'
+                    }** · Caution **${x.caution_mad ? formatMadSimple(x.caution_mad) : 'Non pub.'}**)`
+                )
+                .join(' · ')}.`
+            : `**Estimations & Cautions :** non publiées sur les avis sources de cette sélection (consultez les pièces DCE officielles ou filtrez les AO PMMP/ADM pour obtenir les montants chiffrés).`;
+        replyText = `${replyText}\n${finLine}`;
+      }
+    }
 
     if (!replyText) {
       if (enrichedTenders.length > 0) {
@@ -946,27 +1011,39 @@ chatRouter.post('/', async (c) => {
           lines.push(
             lang === 'ar'
               ? 'تم توسيع البحث إلى كل البوابات لعدم وجود نتائج مطابقة تماماً في قطاعات ملفك:'
-              : '*Recherche élargie au catalogue global (aucune correspondance stricte dans vos secteurs enregistrés).* '
+              : '*Recherche élargie au catalogue global (aucune correspondance stricte dans vos secteurs enregistrés).*'
           );
         }
         const totalMatch = statsSummary?.matching_total ?? enrichedTenders.length;
         const estSum = statsSummary?.total_estimation_mad ? formatMadSimple(statsSummary.total_estimation_mad) : formatMadSimple(totalEstTop);
         const topPick = enrichedTenders[0];
-        lines.push(`**Volume :** **${totalMatch} marchés actifs** trouvés (sélection top ${enrichedTenders.length} ci-dessous · estimation cumulée catalogue : **${estSum}**).`);
+        lines.push(`**Volume :** **${totalMatch} marchés actifs** (échéance >= aujourd'hui · top ${enrichedTenders.length} ci-dessous · estimation cumulée catalogue : **${estSum}**).`);
+        lines.push(
+          highlightFinancials.length > 0
+            ? `**Estimations & Cautions :** ${highlightFinancials
+                .map(
+                  (x) =>
+                    `\`${String(x.reference || x.primary_source_name)}\` (Est. **${
+                      x.estimation_mad ? formatMadSimple(x.estimation_mad) : 'Non pub.'
+                    }** · Caution **${x.caution_mad ? formatMadSimple(x.caution_mad) : 'Non pub.'}**)`
+                )
+                .join(' · ')}.`
+            : `**Estimations & Cautions :** non publiées sur les avis sources pour cette sélection (consultez le DCE officiel).`
+        );
         lines.push(
           urgent7.length > 0
             ? `**Urgence :** **${urgent7.length} dossier(s)** clôturent sous 7 jours (dont \`${topPick.reference || topPick.primary_source_name}\` à J-${urgent7[0].days_left}).`
             : `**Échéances :** **${statsSummary?.closing_30d ?? enrichedTenders.length} marché(s)** clôturent dans les 30 prochains jours.`
         );
         lines.push(
-          `**Recommandation :** priorisez **${String(topPick.reference || String(topPick.title || '').slice(0, 42))}** (${String(topPick.primary_source_name || '')}) et vérifiez les pièces DCE officielles avant retrait.`
+          `**Recommandation :** priorisez **${String(topPick.reference || String(topPick.title || '').slice(0, 42))}** (${String(topPick.primary_source_name || '')}) — Est. **${topPick.estimation_mad ? formatMadSimple(topPick.estimation_mad) : 'Non pub.'}** · Caution **${topPick.caution_mad ? formatMadSimple(topPick.caution_mad) : 'Non pub.'}**.`
         );
         replyText = lines.join('\n');
       } else {
         replyText =
           lang === 'ar'
-            ? 'لم يتم العثور على نتائج مطابقة حالياً بهذه المعايير. جرب توسيع القطاع أو استخدام مسح Normal.'
-            : "Aucun marché actif ne correspond exactement à ces critères. Essayez d'élargir le secteur, la région, ou lancez un scan **Normal** sur votre profil.";
+            ? 'لم يتم العثور على نتائج مفتوحة حالياً بهذه المعايير. جرب توسيع القطاع أو استخدام مسح Normal.'
+            : "Aucun marché actif (échéance à venir) ne correspond à ces critères. Essayez d'élargir le secteur, la région, ou lancez un scan **Normal** sur votre profil.";
       }
     }
 

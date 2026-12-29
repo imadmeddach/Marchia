@@ -58,7 +58,7 @@ const INITIAL_STEPS: ThinkingStep[] = [
   { id: 'synth', status: 'pending', title: 'Rédaction & contrôle des données' },
 ];
 
-function renderRichText(text: string) {
+function renderInlineRich(text: string) {
   const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
   return parts.map((part, i) => {
     if (part.startsWith('**') && part.endsWith('**')) {
@@ -77,6 +77,26 @@ function renderRichText(text: string) {
     }
     return <span key={i}>{part}</span>;
   });
+}
+
+function renderRichText(text: string) {
+  const lines = text
+    .split('\n')
+    .map((l) => l.replace(/^\s*[-*•]\s+/, '').trim())
+    .filter(Boolean);
+  if (lines.length <= 1) {
+    return <span>{renderInlineRich(lines[0] ?? text)}</span>;
+  }
+  return (
+    <div className="flex flex-col gap-1.5">
+      {lines.map((line, i) => (
+        <div key={i} className="flex items-start gap-2 leading-relaxed">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#1A4B84] shrink-0 mt-2" aria-hidden="true" />
+          <span className="min-w-0">{renderInlineRich(line)}</span>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 function PriorityDot({ score }: { score: number }) {
@@ -242,10 +262,22 @@ function ComparativeTenderTable({
                   )}
                 </td>
                 <td className="py-2.5 px-2.5 text-right whitespace-nowrap tabular-nums font-medium text-[#18181B]" dir="ltr">
-                  {formatMad(t.estimation_mad, t.currency)}
+                  {t.estimation_mad ? (
+                    formatMad(t.estimation_mad, t.currency)
+                  ) : (
+                    <span className="text-[11.5px] font-normal text-[#9CA3AF]" title="Non publiée par le portail source">
+                      Non pub.
+                    </span>
+                  )}
                 </td>
                 <td className="py-2.5 px-2.5 text-right whitespace-nowrap tabular-nums text-[#52525B]" dir="ltr">
-                  {formatMad(t.caution_mad, t.currency)}
+                  {t.caution_mad ? (
+                    formatMad(t.caution_mad, t.currency)
+                  ) : (
+                    <span className="text-[11.5px] font-normal text-[#9CA3AF]" title="Caution non publiée sur la fiche">
+                      Non pub.
+                    </span>
+                  )}
                 </td>
                 <td className="py-2.5 px-2.5 text-right whitespace-nowrap">
                   <PriorityDot score={t.priority_score ?? 70} />
@@ -279,8 +311,8 @@ function ComparativeTenderTable({
             </h4>
             <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#52525B] tabular-nums" dir="ltr">
               <span>{formatShortDate(t.deadline_at)}</span>
-              <span>Est: {formatMad(t.estimation_mad, t.currency)}</span>
-              <span>Caut: {formatMad(t.caution_mad, t.currency)}</span>
+              <span>Est: {t.estimation_mad ? formatMad(t.estimation_mad, t.currency) : 'Non pub.'}</span>
+              <span>Caut: {t.caution_mad ? formatMad(t.caution_mad, t.currency) : 'Non pub.'}</span>
             </div>
             <a
               href={t.source_url}
@@ -638,9 +670,9 @@ export function AssistantChat({ lang, onToggleLang, onNavigate }: AssistantChatP
                             Données réelles extraites en direct du catalogue Marchia — vérifiez systématiquement les DCE officiels.
                           </div>
                         )}
-                        <p className="text-[14.5px] leading-relaxed text-[#18181B] whitespace-pre-line">
+                        <div className="text-[14.5px] leading-relaxed text-[#18181B]">
                           {renderRichText(m.content)}
-                        </p>
+                        </div>
                       </div>
                     )}
 
