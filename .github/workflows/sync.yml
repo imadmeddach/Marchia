@@ -1,0 +1,32 @@
+name: Marchia Hourly Portal Sync
+
+on:
+  schedule:
+    - cron: '15 * * * *'
+  workflow_dispatch:
+    inputs:
+      source:
+        description: 'Source code or all'
+        required: false
+        default: 'all'
+      pages:
+        description: 'Max pages per source'
+        required: false
+        default: '2'
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: 'pip'
+      - run: pip install -r requirements.txt
+      - name: Run idempotent portal sync into Neon
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          python scripts/sync.py --source "${{ github.event.inputs.source || 'all' }}" --pages "${{ github.event.inputs.pages || '2' }}"

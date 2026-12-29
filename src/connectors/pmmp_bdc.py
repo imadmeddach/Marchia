@@ -1,0 +1,95 @@
+"""Tier 1 Connector: PMMP Bons de commande (Symfony GET /bdc/entreprise/consultation/)."""
+
+from __future__ import annotations
+
+import re
+from urllib.parse import urljoin
+from bs4 import BeautifulSoup
+import httpx
+
+from src.connectors.base import BaseSourceConnector, NormalizedDocument, NormalizedTender
+from src.connectors.prado_shared import DEFAULT_HEADERS
+from src.core.parsing import parse_fr_datetime
+
+
+class PmmpBdcConnector(BaseSourceConnector):
+    source_code = "pmmp_bdc"
+    base_url = "https://www.marchespublics.gov.ma"
+    list_url = "https://www.marchespublics.gov.ma/bdc/entreprise/consultation/"
+
+    def discover(self, max_pages: int = 2) -> list[NormalizedTender]:
+        items: list[NormalizedTender] = []
+        with httpx.Client(headers=DEFAULT_HEADERS, timeout=25.0, follow_redirects=True) as client:
+            for page in range(1, max_pages + 1):
+                resp = client.get(
+                    self.list_url,
+                    params={"page": page, "search_consultation_entreprise[pageSize]": 50},
+                )
+                resp.raise_for_status()
+                soup = BeautifulSoup(resp.text, "lxml")
+                cards = soup.select("article.bdc-card, div.bdc-card")
+                if not cards:
+                    break
+
+                for card in cards:
+                    link = card.select_one("a[href*='/bdc/entreprise/consultation/show/']")
+                    if not link:
+                        continue
+                    href = link.get("href", "")
+                    m_id = re.search(r"/show/(\d+)", href)
+                    ext_id = m_id.group(1) if m_id else href
+                    title = " ".join(link.get_text(" ", strip=True).split())
+                    card_text = " ".join(card.get_text(" ", strip=True).split())
+
+                    is_cancelled = bool(re.search(r"\bannul[ée]\b", card_text, re.I))
+                    m_ref = re.search(r"\b(\d{1,5}/\d{4})\b", card_text)
+                    ref = m_ref.group(1) if m_ref else None
+
+                    m_date = re.search(r"(\d{1,2}\s+[a-zéû.]+\s+\d{4}(?:\s+[àa]\s*\d{1,2}:\d{2})?)", card_text, re.I)
+                    deadline = parse_fr_datetime(m_date.group(1)) if m_date else None
+
+                    # Extract buyer & location metadata spans
+                    meta_spans = [
+                        " ".join(sp.get_text(" ", strip=True).split())
+                        for sp in card.select("div.bdc-card-meta span, ul li, p")
+                        if sp.get_text(strip=True)
+                    ]
+                    buyer_name = meta_spans[0] if meta_spans else None
+                    location_raw = meta_spans[1] if len(meta_spans) > 1 else None
+
+                    items.append(
+                        NormalizedTender(
+                            source_code=self.source_code,
+                            external_id=ext_id,
+                            title=title,
+                            source_url=urljoin(self.base_url, href),
+                            tender_kind="bdc",
+                            procedure_type="bdc",
+                            reference=ref,
+                            buyer_name=buyer_name,
+                            location_raw=location_raw,
+                            deadline_at=deadline,
+                            status="cancelled" if is_cancelled else "open",
+                            extra_json={"raw_card_excerpt": card_text[:400]},
+                        )
+                    )
+        return items
+
+    def fetch_detail(self, tender: NormalizedTender) -> NormalizedTender:
+        with httpx.Client(headers=DEFAULT_HEADERS, timeout=25.0, follow_redirects=True) as client:
+            resp = client.get(tender.source_url)
+            resp.raise_for_status()
+            soup = BeautifulSoup(resp.text, "lxml")
+
+            for a in soup.select("a[href*='/download/']"):
+                doc_url = urljoin(self.base_url, a.get("href", ""))
+                doc_title = " ".join(a.get_text(" ", strip=True).split()) or "Pièce BDC"
+                tender.documents.append(
+                    NormalizedDocument(doc_type="dce", title=doc_title, source_url=doc_url)
+                )
+
+            text = " ".join(soup.get_text(" ", strip=True).split())
+            m_nat = re.search(r"Nature\s+de\s+prestation\s*:\s*(.+?)(?=(?:Cat[ée]gorie|Date|Lieu|Articles|$))", text, re.I)
+            if m_nat:
+                tender.domain_raw = m_nat.group(1).strip()
+        return tender

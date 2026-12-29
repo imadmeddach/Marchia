@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "marchia-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-29",
+  "compatibility_flags": ["nodejs_compat"],
+  "placement": {
+    "mode": "smart"
+  },
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "ai": {
+    "binding": "AI"
+  },
+  "vars": {
+    "APP_ENV": "production",
+    "ALLOWED_ORIGIN": "https://marchia-web.aiberg-startup.workers.dev,https://marchia-web.pages.dev,http://localhost:5173"
+  }
+  // Uncomment after creating bucket `marchia-dce` in Cloudflare R2:
+  // ,"r2_buckets": [{ "binding": "DCE_BUCKET", "bucket_name": "marchia-dce" }]
+}

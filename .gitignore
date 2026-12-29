@@ -1,0 +1,19 @@
+# Environment secrets (never commit)
+.env
+.env.*
+!.env.example
+.dev.vars
+.neon
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Node / Cloudflare
+node_modules/
+dist/
+.wrangler/
+.open-next/
