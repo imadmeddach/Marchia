@@ -902,13 +902,13 @@ chatRouter.post('/', async (c) => {
         };
         const synthPrompt =
           lang === 'ar'
-            ? 'أنت مساعد مرشيا الخبير في الصفقات العمومية بالمغرب. أجب باللغة العربية اعتماداً فقط على المعطيات الموجودة في JSON أسفله دون أي اختلاق.'
-            : "Tu es l'assistant expert Marchia sur les marchés publics marocains. Réponds en français clair et structuré (avec puces si utile) en utilisant UNIQUEMENT les faits présents dans le JSON ci-dessous : cite les références, acheteurs, dates limites, cautions, estimations, pièces/DCE ou attributions. N'invente jamais aucun chiffre ni marché.";
+            ? 'أنت مساعد مرشيا الخبير في الصفقات العمومية بالمغرب. اكتب ملخصاً تنفيذياً موجزاً (3 أسطر كحد أقصى: الحجم، الاستعجال، التوصية) باللغة العربية اعتماداً فقط على JSON دون تكرار الجدول.'
+            : "Tu es l'assistant expert Marchia sur les marchés publics marocains. Rédige UNIQUEMENT un court Résumé exécutif en français (3 lignes max avec puces courtes : **Volume**, **Urgence**, **Recommandation**) à partir des faits vérifiés du JSON ci-dessous. Ne génère pas de tableau markdown (l'interface affiche déjà le tableau comparatif structuré). N'invente aucun chiffre.";
         const llmRes = await runLLMText(
           c.env,
           synthPrompt,
           `Entreprise: ${profile?.company_name || 'Non renseignée'}\nInstructions utilisateur: ${aiPrefs.custom_instructions || 'Aucune'}\nQuestion: ${message}\nDonnées vérifiées Neon:\n${JSON.stringify(groundingPayload)}`,
-          { maxTokens: 650 }
+          { maxTokens: 320 }
         );
         if (llmRes.text.trim()) {
           replyText = llmRes.text.trim();
@@ -919,30 +919,49 @@ chatRouter.post('/', async (c) => {
       }
     }
 
+    // Compute deterministic priority score + vigilance + contextual follow-ups (matching Claude-grade UX)
+    const enrichedTenders: Array<Record<string, unknown> & { priority_score: number; days_left: number | null }> =
+      matchedTenders.map((t, index) => {
+      const dl = t.deadline_at ? new Date(String(t.deadline_at)) : null;
+      const daysLeft = dl && !Number.isNaN(dl.getTime()) ? Math.ceil((dl.getTime() - Date.now()) / 86_400_000) : null;
+      let score = 74 - index * 5;
+      if (daysLeft !== null && daysLeft <= 7 && daysLeft >= 0) score += 14;
+      else if (daysLeft !== null && daysLeft <= 15 && daysLeft > 7) score += 8;
+      if (t.estimation_mad) score += 6;
+      if (t.caution_mad) score += 4;
+      if (t.overlap_mode === 'exclusive') score += 5;
+      const priority_score = Math.max(40, Math.min(98, score));
+      return { ...t, priority_score, days_left: daysLeft };
+    });
+
+    const totalCautions = enrichedTenders.reduce((acc, t) => acc + (t.caution_mad ? Number(t.caution_mad) : 0), 0);
+    const totalEstTop = enrichedTenders.reduce((acc, t) => acc + (t.estimation_mad ? Number(t.estimation_mad) : 0), 0);
+    const urgent7 = enrichedTenders.filter((t) => t.days_left !== null && t.days_left <= 7 && t.days_left >= 0);
+    const multiLots = enrichedTenders.filter((t) => Number(t.lots_count || 1) > 1);
+
     if (!replyText) {
-      if (matchedTenders.length > 0) {
+      if (enrichedTenders.length > 0) {
         const lines: string[] = [];
         if (broadenedFromProfile) {
           lines.push(
             lang === 'ar'
-              ? 'لم يتم العثور على نتائج داخل قطاعات ملفك، فتم توسيع البحث إلى كل البوابات:'
-              : 'Aucun résultat strict dans vos secteurs/régions enregistrés ; recherche élargie au catalogue global :'
+              ? 'تم توسيع البحث إلى كل البوابات لعدم وجود نتائج مطابقة تماماً في قطاعات ملفك:'
+              : '*Recherche élargie au catalogue global (aucune correspondance stricte dans vos secteurs enregistrés).* '
           );
         }
-        if (statsSummary) {
-          lines.push(
-            lang === 'ar'
-              ? `إجمالي الصفقات المطابقة: ${statsSummary.matching_total} (تغلق خلال 30 يوماً: ${statsSummary.closing_30d} · الحجم التقديري: ${formatMadSimple(statsSummary.total_estimation_mad)}).`
-              : `Analyse du catalogue Marchia : **${statsSummary.matching_total} marchés actifs** correspondent à votre requête (dont **${statsSummary.closing_30d}** clôturant sous 30 jours, estimation cumulée : **${formatMadSimple(statsSummary.total_estimation_mad)}**).`
-          );
-        }
-        if ((docsRows as Array<Record<string, unknown>>).length > 0) {
-          lines.push(`Documents/DCE repérés : **${(docsRows as Array<Record<string, unknown>>).length} pièce(s)** disponibles.`);
-        }
-        if ((offersRows as Array<Record<string, unknown>>).length > 0) {
-          lines.push(`Attributions / PV récents : **${(offersRows as Array<Record<string, unknown>>).length} résultat(s)** trouvés.`);
-        }
-        replyText = lines.join('\n\n');
+        const totalMatch = statsSummary?.matching_total ?? enrichedTenders.length;
+        const estSum = statsSummary?.total_estimation_mad ? formatMadSimple(statsSummary.total_estimation_mad) : formatMadSimple(totalEstTop);
+        const topPick = enrichedTenders[0];
+        lines.push(`**Volume :** **${totalMatch} marchés actifs** trouvés (sélection top ${enrichedTenders.length} ci-dessous · estimation cumulée catalogue : **${estSum}**).`);
+        lines.push(
+          urgent7.length > 0
+            ? `**Urgence :** **${urgent7.length} dossier(s)** clôturent sous 7 jours (dont \`${topPick.reference || topPick.primary_source_name}\` à J-${urgent7[0].days_left}).`
+            : `**Échéances :** **${statsSummary?.closing_30d ?? enrichedTenders.length} marché(s)** clôturent dans les 30 prochains jours.`
+        );
+        lines.push(
+          `**Recommandation :** priorisez **${String(topPick.reference || String(topPick.title || '').slice(0, 42))}** (${String(topPick.primary_source_name || '')}) et vérifiez les pièces DCE officielles avant retrait.`
+        );
+        replyText = lines.join('\n');
       } else {
         replyText =
           lang === 'ar'
@@ -950,6 +969,54 @@ chatRouter.post('/', async (c) => {
             : "Aucun marché actif ne correspond exactement à ces critères. Essayez d'élargir le secteur, la région, ou lancez un scan **Normal** sur votre profil.";
       }
     }
+
+    const vigilance: Array<{ label: string; detail: string }> = [];
+    if (enrichedTenders.length > 0) {
+      if (urgent7.length > 0) {
+        vigilance.push({
+          label: 'Délais critiques',
+          detail: `${urgent7.length} dossier(s) à échéance ≤ 7 jours — préparez les pièces administratives et la caution électronique en priorité.`,
+        });
+      }
+      if (totalCautions > 0) {
+        vigilance.push({
+          label: 'Trésorerie cautions',
+          detail: `Les cautions provisoires cumulées sur cette sélection atteignent ${formatMadSimple(totalCautions)}.`,
+        });
+      }
+      if (multiLots.length > 0) {
+        vigilance.push({
+          label: 'Marchés allotis',
+          detail: `${multiLots.length} consultation(s) comportent plusieurs lots — vérifiez le détail par lot sur la fiche officielle.`,
+        });
+      }
+      if ((docsRows as unknown[]).length > 0) {
+        vigilance.push({
+          label: 'Dossiers & DCE',
+          detail: `${(docsRows as unknown[]).length} pièce(s) indexée(s) prêtes à consulter sur le portail source.`,
+        });
+      }
+      if ((offersRows as unknown[]).length > 0) {
+        vigilance.push({
+          label: 'Références & PV',
+          detail: `${(offersRows as unknown[]).length} attribution(s) trouvée(s) pour calibrer votre offre de prix (repère P25–P75).`,
+        });
+      }
+    }
+
+    const topRef = enrichedTenders[0]?.reference ? String(enrichedTenders[0].reference) : null;
+    const followups: string[] = enrichedTenders.length
+      ? [
+          topRef
+            ? `Analyser en détail le dossier ${topRef} (caution, estimation et pièces)`
+            : 'Comparer les cautions provisoires et estimations de ces marchés',
+          'Quels sont les derniers résultats et PV attribués sur ce secteur ?',
+          'Lancer mon classement Normal du mois selon mes paramètres IA',
+        ]
+      : [
+          'Quels marchés ouverts ce mois-ci sur PMMP ou ADM ?',
+          'Lancer mon classement Normal du mois selon mes paramètres IA',
+        ];
 
     await emitStep('synth', 'done', 'Rédaction & contrôle des données', `Modèle actif : ${modelUsed}`);
 
@@ -966,7 +1033,15 @@ chatRouter.post('/', async (c) => {
         data: JSON.stringify({ type: 'token', text: words.slice(i, i + 6).join('') }),
       });
     }
-    await stream.writeSSE({ data: JSON.stringify({ type: 'tenders', items: matchedTenders }) });
+    await stream.writeSSE({
+      data: JSON.stringify({
+        type: 'structured',
+        vigilance,
+        followups,
+        tenders: enrichedTenders,
+      }),
+    });
+    await stream.writeSSE({ data: JSON.stringify({ type: 'tenders', items: enrichedTenders }) });
     await stream.writeSSE({ data: JSON.stringify({ type: 'done', model: modelUsed }) });
   });
 });
