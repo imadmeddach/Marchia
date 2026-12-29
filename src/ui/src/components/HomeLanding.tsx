@@ -11,15 +11,12 @@ import {
   Zap,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { LangSwitcher } from './LangSwitcher';
 import { MarchiaLogo } from './MarchiaLogo';
-import type { FacetSource, Lang, ViewKey } from '../types';
+import type { FacetSource, ViewKey } from '../types';
 
 interface HomeLandingProps {
-  lang: Lang;
-  onToggleLang: (lang: Lang) => void;
   onNavigate: (view: ViewKey) => void;
-  onSearch: (query: string, sectorCode?: string) => void;
+  onSearch: (query: string) => void;
   sources: FacetSource[];
 }
 
@@ -86,7 +83,7 @@ const INSTITUTION_GRID: Array<{
   { code: 'worldbank', name: 'Banque Mondiale', caption: 'Grands projets financés au Maroc', logo: '/logos/worldbank.svg' },
 ];
 
-export function HomeLanding({ lang, onToggleLang, onNavigate, onSearch, sources }: HomeLandingProps) {
+export function HomeLanding({ onNavigate, onSearch, sources }: HomeLandingProps) {
   const [query, setQuery] = useState('');
   const [inputFocused, setInputFocused] = useState(false);
   const [sceneIdx, setSceneIdx] = useState(0);
@@ -136,62 +133,50 @@ export function HomeLanding({ lang, onToggleLang, onNavigate, onSearch, sources 
   const features = [
     {
       icon: Globe2,
-      title: lang === 'ar' ? 'اكتشاف موحد عبر البوابات' : 'Découverte Multi-Portails',
+      title: 'Découverte Multi-Portails',
       desc:
-        lang === 'ar'
-          ? 'تجميع PMMP والمؤسسات العمومية المستقلة والمانحين الدوليين مع إزالة التكرار تلقائياً.'
-          : 'Agrégez marchespublics.gov.ma, les EEPs hors PMMP (ONEE, Marsa Maroc, BKAM, ADM, IAM) et les bailleurs sans doublons.',
-      linkLabel: lang === 'ar' ? 'تصفح طلبات العروض ←' : "Explorer les appels d'offres →",
+        'Agrégez marchespublics.gov.ma, les EEPs hors PMMP (ONEE, Marsa Maroc, BKAM, ADM, IAM) et les bailleurs sans doublons.',
+      linkLabel: "Explorer les appels d'offres →",
       view: 'ao' as ViewKey,
     },
     {
       icon: Zap,
-      title: lang === 'ar' ? 'مسح Normal الشهري بالذكاء الاصطناعي' : 'Scan Normal Mensuel par Priorité',
+      title: 'Scan Normal Mensuel par Priorité',
       desc:
-        lang === 'ar'
-          ? 'بنقرة واحدة يبحث الذكاء الاصطناعي في صفقات وسندات الطلب للشهر ويرتبها حسب قطاعك وميزانيتك.'
-          : 'En un clic, votre IA analyse tous les AO et BDC du mois et les classe selon vos secteurs, budgets et délais.',
-      linkLabel: lang === 'ar' ? 'تشغيل مسح Normal ←' : 'Lancer mon scan Normal →',
+        'En un clic, votre IA analyse tous les AO et BDC du mois et les classe selon vos secteurs, budgets et délais.',
+      linkLabel: 'Lancer mon scan Normal →',
       view: 'normal' as ViewKey,
     },
     {
       icon: TrendingUp,
-      title: lang === 'ar' ? 'ذكاء السوق والمؤشر P25–P75' : 'Intelligence Marché & Repères P25–P75',
+      title: 'Intelligence Marché & Repères P25–P75',
       desc:
-        lang === 'ar'
-          ? 'تحليل محاضر الإسناد التاريخية وحساب السعر المرجعي وفق مرسوم الصفقات العمومية.'
-          : 'Exploitez les PV d’attribution et les fourchettes P25–P75 par secteur pour calibrer vos offres (Décret 2-22-431).',
-      linkLabel: lang === 'ar' ? 'عرض النتائج والمحاضر ←' : 'Consulter les résultats & PV →',
+        'Exploitez les PV d’attribution et les fourchettes P25–P75 par secteur pour calibrer vos offres (Décret 2-22-431).',
+      linkLabel: 'Consulter les résultats & PV →',
       view: 'results' as ViewKey,
     },
     {
       icon: BellRing,
-      title: lang === 'ar' ? 'مراقبة ذكية وتنبيهات فورية' : 'Veille Automatisée & Alertes',
+      title: 'Veille Automatisée & Alertes',
       desc:
-        lang === 'ar'
-          ? 'تتبع التعديلات وتأجيلات المواعيد وتوصل بتنبيهات فورية فور نشر أي صفقة جديدة.'
-          : 'Détectez automatiquement les rectificatifs, reports et nouvelles parutions sans surveiller 17 portails à la main.',
-      linkLabel: lang === 'ar' ? 'تفعيل التنبيهات ←' : 'Configurer mes alertes →',
+        'Détectez automatiquement les rectificatifs, reports et nouvelles parutions sans surveiller 17 portails à la main.',
+      linkLabel: 'Configurer mes alertes →',
       view: 'alerts' as ViewKey,
     },
     {
       icon: Sparkles,
-      title: lang === 'ar' ? 'مساعد الذكاء الاصطناعي المحادثي' : 'Assistant IA Marchia',
+      title: 'Assistant IA Marchia',
       desc:
-        lang === 'ar'
-          ? 'اطرح أي سؤال بالعربية أو الفرنسية واحصل على إجابات موثقة مباشرة من قاعدة البيانات.'
-          : 'Interrogez le catalogue en français naturel : cautions, acheteurs, estimations, BDC et statistiques temps réel.',
-      linkLabel: lang === 'ar' ? 'تحدث مع المساعد ←' : "Interroger l'Assistant IA →",
+        'Interrogez le catalogue en français naturel : cautions, acheteurs, estimations, BDC et statistiques temps réel.',
+      linkLabel: "Interroger l'Assistant IA →",
       view: 'assistant' as ViewKey,
     },
     {
       icon: FileSearch,
-      title: lang === 'ar' ? 'الوصول السريع إلى DCE و BDC' : 'Accès Direct DCE & Bons de Commande',
+      title: 'Accès Direct DCE & Bons de Commande',
       desc:
-        lang === 'ar'
-          ? 'تصفح ملفات الاستشارة وسندات الطلب المصنفة حسب طبيعة الخدمة.'
-          : 'Accédez aux dossiers de consultation, avis et ~340 natures de prestation BDC depuis une seule interface.',
-      linkLabel: lang === 'ar' ? 'استكشاف سندات الطلب ←' : 'Voir les bons de commande →',
+        'Accédez aux dossiers de consultation, avis et ~340 natures de prestation BDC depuis une seule interface.',
+      linkLabel: 'Voir les bons de commande →',
       view: 'bdc' as ViewKey,
     },
   ];
@@ -266,48 +251,51 @@ export function HomeLanding({ lang, onToggleLang, onNavigate, onSearch, sources 
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
             className="flex items-center shrink-0"
           >
-            <MarchiaLogo compact darkSurface={scrolledDark} />
+            <MarchiaLogo variant={scrolledDark ? 'dark' : 'light'} compact />
           </button>
 
           <nav className="hidden md:flex items-center gap-6 text-[13px] font-medium">
+            <button type="button" onClick={() => onNavigate('assistant')} className="hover:opacity-70 transition-opacity">
+              Assistant IA
+            </button>
             <button type="button" onClick={() => onNavigate('ao')} className="hover:opacity-70 transition-opacity">
-              {lang === 'ar' ? 'طلبات العروض' : "Appels d'offres"}
+              Appels d&apos;offres
             </button>
             <button type="button" onClick={() => onNavigate('normal')} className="hover:opacity-70 transition-opacity">
               Scan Normal
             </button>
-            <button type="button" onClick={() => onNavigate('assistant')} className="hover:opacity-70 transition-opacity">
-              {lang === 'ar' ? 'المساعد الذكي' : 'Assistant IA'}
-            </button>
             <a href="#portails" className="hover:opacity-70 transition-opacity">
-              {lang === 'ar' ? 'البوابات' : 'Portails'}
+              Portails
             </a>
           </nav>
 
-          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-            <LangSwitcher lang={lang} onToggleLang={onToggleLang} dark={scrolledDark} />
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => onNavigate('ao')}
-              className="inline-flex items-center gap-1 sm:gap-1.5 rounded-full bg-[#111111] text-white px-2.5 sm:px-4 py-1.5 text-[11px] sm:text-[13px] font-medium hover:bg-slate-800 whitespace-nowrap shrink-0 transition-colors"
+              onClick={() => onNavigate('assistant')}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 sm:px-4 py-1.5 text-[11.5px] sm:text-[13px] font-medium whitespace-nowrap shrink-0 transition-colors ${
+                scrolledDark
+                  ? 'bg-white text-[#111111] hover:bg-slate-100'
+                  : 'bg-[#111111] text-white hover:bg-slate-800'
+              }`}
             >
-              <span>{lang === 'ar' ? 'تصفح الإعلانات' : 'Consulter les avis'}</span>
-              <ArrowRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
+              <span>Consulter les avis</span>
+              <ArrowRight className="w-3.5 h-3.5 shrink-0" />
             </button>
           </div>
         </div>
       </header>
 
       {/* Mobile quick-nav ribbon */}
-      <div className="md:hidden pt-[62px] bg-[#EFECE4]/95 backdrop-blur-sm border-b border-black/5 px-2.5 pb-2 flex items-center justify-center gap-1.5 overflow-x-auto no-scrollbar text-[11.5px]">
-        <button type="button" onClick={() => onNavigate('ao')} className="rounded-full bg-white/90 border border-black/10 px-2.5 py-1 font-medium text-[#111111] whitespace-nowrap shrink-0">
-          {lang === 'ar' ? 'الإعلانات الجارية' : 'Avis en cours'}
+      <div className="md:hidden pt-[60px] bg-[#EFECE4]/95 backdrop-blur-sm border-b border-black/5 px-2.5 pb-2 flex items-center justify-center gap-1.5 overflow-x-auto no-scrollbar text-[11.5px]">
+        <button type="button" onClick={() => onNavigate('assistant')} className="rounded-full bg-[#16171A] text-white px-2.5 py-1 font-medium whitespace-nowrap shrink-0">
+          Assistant IA
         </button>
-        <button type="button" onClick={() => onNavigate('normal')} className="rounded-full bg-blue-50/95 border border-blue-200 text-[#1A4B84] px-2.5 py-1 font-medium whitespace-nowrap shrink-0">
+        <button type="button" onClick={() => onNavigate('normal')} className="rounded-full bg-white/90 border border-black/10 text-[#1A4B84] px-2.5 py-1 font-medium whitespace-nowrap shrink-0">
           Scan Normal
         </button>
-        <button type="button" onClick={() => onNavigate('assistant')} className="rounded-full bg-white/90 border border-black/10 px-2.5 py-1 font-medium text-[#111111] whitespace-nowrap shrink-0">
-          Assistant IA
+        <button type="button" onClick={() => onNavigate('ao')} className="rounded-full bg-white/90 border border-black/10 px-2.5 py-1 font-medium text-[#111111] whitespace-nowrap shrink-0">
+          Avis en cours
         </button>
         <button type="button" onClick={() => onNavigate('bdc')} className="rounded-full bg-white/90 border border-black/10 px-2.5 py-1 font-medium text-[#111111] whitespace-nowrap shrink-0">
           BDC
@@ -344,24 +332,20 @@ export function HomeLanding({ lang, onToggleLang, onNavigate, onSearch, sources 
               className="pointer-events-none absolute inset-0 bg-[linear-gradient(125deg,rgba(255,255,255,0.65)_0%,rgba(255,255,255,0.05)_48%,rgba(255,255,255,0.35)_100%)]"
             />
             <h1 className="relative text-[31px] min-[390px]:text-[35px] sm:text-[50px] lg:text-[58px] font-semibold tracking-tight leading-[1.06] text-[#111111] drop-shadow-[0_1px_0_rgba(255,255,255,0.9)]">
-              {lang === 'ar'
-                ? 'ChatGPT للمقاولات الصغرى والمتوسطة.'
-                : 'CHATGPT pour les PME.'}
+              CHATGPT pour les PME.
             </h1>
             <p className="relative text-[13.5px] sm:text-[16px] text-[#3F3F46] max-w-xl leading-snug">
-              {lang === 'ar'
-                ? 'اسأل بالفرنسية أو العربية عن كل الصفقات العمومية بالمغرب (PMMP والمؤسسات العمومية والمانحين).'
-                : 'Tous les marchés publics du Maroc — PMMP, grands établissements publics et bailleurs — en français naturel.'}
+              Tous les marchés publics du Maroc — PMMP, grands établissements publics et bailleurs — en français naturel.
             </p>
           </div>
 
-          {/* Single Centered Pill Input Bar + Live Typewriter */}
+          {/* Single Centered Pill Input Bar + Live Typewriter -> Lands directly on Assistant IA */}
           <div className="w-full max-w-[560px] flex flex-col items-center gap-2.5">
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 const finalQ = query.trim() || activeScene.prompt.replace(/\.\.\.$/, '');
-                onSearch(finalQ, query.trim() ? undefined : activeScene.sector);
+                onSearch(finalQ);
               }}
               className="w-full rounded-full bg-white/95 backdrop-blur-md border border-black/10 p-1 sm:p-1.5 ps-4 sm:ps-5 flex items-center gap-1.5 sm:gap-2 shadow-[0_12px_32px_rgba(15,23,42,0.12)] focus-within:border-[#111111] transition-colors"
             >
@@ -390,7 +374,7 @@ export function HomeLanding({ lang, onToggleLang, onNavigate, onSearch, sources 
                 type="submit"
                 className="inline-flex items-center gap-1.5 rounded-full bg-[#111111] text-white px-3.5 sm:px-5 py-2 sm:py-2.5 text-[12px] sm:text-[13px] font-medium hover:bg-slate-800 whitespace-nowrap shrink-0 transition-colors"
               >
-                <span>{lang === 'ar' ? 'ابحث' : 'Explorer'}</span>
+                <span>Explorer</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </form>
@@ -605,7 +589,7 @@ export function HomeLanding({ lang, onToggleLang, onNavigate, onSearch, sources 
             <span className="hidden sm:inline text-slate-600">|</span>
             <span>Sync horaire automatique</span>
             <span className="hidden sm:inline text-slate-600">|</span>
-            <span>FR &amp; العربية RTL</span>
+            <span>Assistant IA &amp; Scan Normal</span>
           </div>
         </div>
       </section>
@@ -658,10 +642,10 @@ export function HomeLanding({ lang, onToggleLang, onNavigate, onSearch, sources 
           <div className="flex flex-wrap items-center justify-center gap-3">
             <button
               type="button"
-              onClick={() => onNavigate('ao')}
+              onClick={() => onNavigate('assistant')}
               className="rounded-lg bg-gradient-to-br from-[#1A4B84] to-[#2563EB] text-white px-7 py-3.5 text-[15px] font-semibold hover:opacity-95"
             >
-              Consulter les avis en cours →
+              Consulter les avis avec l&apos;IA →
             </button>
             <button
               type="button"
@@ -680,7 +664,7 @@ export function HomeLanding({ lang, onToggleLang, onNavigate, onSearch, sources 
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
             <div className="flex flex-col gap-3">
               <div className="self-start">
-                <MarchiaLogo />
+                <MarchiaLogo variant="light" />
               </div>
               <p className="text-[13px] leading-relaxed">
                 Plateforme d&apos;agrégation et d&apos;intelligence sur les marchés publics marocains (PMMP, EEPs et bailleurs).

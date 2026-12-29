@@ -22,18 +22,14 @@ import {
   saveTenderItem,
 } from '../api';
 import { COPY } from '../i18n';
-import { LangSwitcher } from './LangSwitcher';
 import type {
   FacetsResponse,
-  Lang,
   TenderDetailResponse,
   TenderSummary,
   UserProfile,
 } from '../types';
 
 interface TendersWorkspaceProps {
-  lang: Lang;
-  onToggleLang: (lang: Lang) => void;
   kind: 'ao' | 'bdc';
   facets: FacetsResponse;
   profile: UserProfile | null;
@@ -44,8 +40,6 @@ interface TendersWorkspaceProps {
 }
 
 export function TendersWorkspace({
-  lang,
-  onToggleLang,
   kind,
   facets,
   profile,
@@ -54,7 +48,7 @@ export function TendersWorkspace({
   initialSources = [],
   seedVersion = 0,
 }: TendersWorkspaceProps) {
-  const t = COPY[lang];
+  const t = COPY.fr;
 
   const [searchText, setSearchText] = useState(initialQuery);
   const [debouncedQ, setDebouncedQ] = useState(initialQuery);
@@ -175,7 +169,7 @@ export function TendersWorkspace({
   async function handleFollow(id: string) {
     try {
       await saveTenderItem(id);
-      setActionToast(lang === 'ar' ? 'تمت الإضافة للمتابعة' : 'Ajouté à « Mes suivis »');
+      setActionToast('Ajouté à « Mes suivis »');
     } catch (e) {
       setActionToast(e instanceof Error ? e.message : 'Erreur');
     }
@@ -189,7 +183,7 @@ export function TendersWorkspace({
         query_text: tender.reference || undefined,
         source_codes: [tender.primary_source_code],
       });
-      setActionToast(lang === 'ar' ? 'تم إنشاء التنبيه' : 'Alerte créée');
+      setActionToast('Alerte créée');
     } catch (e) {
       setActionToast(e instanceof Error ? e.message : 'Erreur');
     }
@@ -224,8 +218,6 @@ export function TendersWorkspace({
               className="w-full rounded-lg bg-white border border-[#ECEEF2] ps-9 pe-3 py-2 text-[13px] text-[#18181B] placeholder:text-[#9CA3AF] focus:border-[#1A4B84] focus:outline-none"
             />
           </div>
-
-          <LangSwitcher lang={lang} onToggleLang={onToggleLang} />
         </div>
       </header>
 
@@ -303,9 +295,7 @@ export function TendersWorkspace({
               }`}
             >
               <span>
-                {selectedSources.length === 0
-                  ? lang === 'ar' ? 'المصدر: الكل' : 'Source: Toutes'
-                  : lang === 'ar' ? `المصادر (${selectedSources.length})` : `Sources (${selectedSources.length})`}
+                {selectedSources.length === 0 ? 'Source: Toutes' : `Sources (${selectedSources.length})`}
               </span>
               <ChevronDown className="w-3.5 h-3.5 text-[#71717A]" />
             </button>
@@ -320,9 +310,7 @@ export function TendersWorkspace({
               }`}
             >
               <span>
-                {selectedSectors.length === 0
-                  ? lang === 'ar' ? 'قطاع النشاط' : "Secteur d'activité"
-                  : lang === 'ar' ? `القطاعات (${selectedSectors.length})` : `Secteurs (${selectedSectors.length})`}
+                {selectedSectors.length === 0 ? "Secteur d'activité" : `Secteurs (${selectedSectors.length})`}
               </span>
               <ChevronDown className="w-3.5 h-3.5 text-[#71717A]" />
             </button>
@@ -337,9 +325,7 @@ export function TendersWorkspace({
               }`}
             >
               <span>
-                {selectedRegions.length === 0
-                  ? lang === 'ar' ? 'الجهة: 12 جهة' : 'Région: 12 régions'
-                  : lang === 'ar' ? `الجهات (${selectedRegions.length})` : `Régions (${selectedRegions.length})`}
+                {selectedRegions.length === 0 ? 'Région: 12 régions' : `Régions (${selectedRegions.length})`}
               </span>
               <ChevronDown className="w-3.5 h-3.5 text-[#71717A]" />
             </button>
@@ -375,16 +361,16 @@ export function TendersWorkspace({
 
           <div className="flex items-center justify-between lg:justify-end gap-3 shrink-0">
             <span className="text-[13px] text-[#71717A] tabular-nums" dir="ltr">
-              {total.toLocaleString('fr-FR')} {lang === 'ar' ? 'صفقة' : 'marchés'}
+              {total.toLocaleString('fr-FR')} marchés
             </span>
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as typeof sort)}
               className="rounded-full bg-white border border-[#ECEEF2] px-3.5 py-1.5 text-[13px] font-medium text-[#18181B]"
             >
-              <option value="deadline_asc">{lang === 'ar' ? 'الأقرب إغلاقاً' : 'Clôture proche'}</option>
-              <option value="recent">{lang === 'ar' ? 'الأحدث تحديثاً' : 'Récemment mis à jour'}</option>
-              <option value="budget_desc">{lang === 'ar' ? 'الأعلى تقديراً' : 'Montant décroissant'}</option>
+              <option value="deadline_asc">Clôture proche</option>
+              <option value="recent">Récemment mis à jour</option>
+              <option value="budget_desc">Montant décroissant</option>
             </select>
           </div>
         </div>
@@ -483,7 +469,7 @@ export function TendersWorkspace({
                           onChange={() => toggleCsv(selectedSectors, s.code, setSelectedSectors)}
                         />
                         <span className={`${!s.parent_id ? 'font-medium' : 'ps-2 text-[#52525B]'} truncate`}>
-                          {lang === 'ar' && s.name_ar ? s.name_ar : s.name_fr}
+                          {s.name_fr}
                         </span>
                       </span>
                       <span className="text-[12px] text-[#71717A] tabular-nums">{s.tender_count}</span>
@@ -518,7 +504,7 @@ export function TendersWorkspace({
                         checked={checked}
                         onChange={() => toggleCsv(selectedRegions, r.code, setSelectedRegions)}
                       />
-                      <span className="truncate">{lang === 'ar' ? r.name_ar : r.name_fr}</span>
+                      <span className="truncate">{r.name_fr}</span>
                     </span>
                     <span className="text-[12px] text-[#71717A] tabular-nums">{r.tender_count}</span>
                   </label>
@@ -604,10 +590,10 @@ export function TendersWorkspace({
                         />
                         <span>
                           {item.status === 'cancelled'
-                            ? lang === 'ar' ? 'ملغى' : 'Annulé'
+                            ? 'Annulé'
                             : item.status === 'modified'
-                            ? lang === 'ar' ? 'تعديل' : 'Rectificatif'
-                            : lang === 'ar' ? 'جاري' : 'En cours'}
+                            ? 'Rectificatif'
+                            : 'En cours'}
                         </span>
                       </span>
                     </div>
@@ -624,7 +610,7 @@ export function TendersWorkspace({
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
                     <span className="text-[13px] text-[#52525B]" dir="auto">
                       {item.buyer_name || item.primary_source_name}
-                      {item.region_name_fr ? ` · ${lang === 'ar' && item.region_name_ar ? item.region_name_ar : item.region_name_fr}` : ''}
+                      {item.region_name_fr ? ` · ${item.region_name_fr}` : ''}
                     </span>
                     <div className="flex items-center gap-2 shrink-0 text-[13px] tabular-nums" dir="ltr">
                       {item.estimation_mad ? (
@@ -679,7 +665,7 @@ export function TendersWorkspace({
               className="lg:hidden self-start inline-flex items-center gap-1.5 rounded-lg bg-white border border-[#ECEEF2] px-3 py-1.5 text-[13px] font-medium"
             >
               <X className="w-4 h-4" />
-              <span>{lang === 'ar' ? 'العودة إلى النتائج' : 'Retour aux résultats'}</span>
+              <span>Retour aux résultats</span>
             </button>
           )}
           {!activeTender ? (

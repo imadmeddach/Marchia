@@ -22,19 +22,16 @@ import {
   runNormalScan,
   saveAiPreferences,
 } from '../api';
-import { LangSwitcher } from './LangSwitcher';
-import type { AiPreferences, FacetsResponse, Lang, NormalScanResponse, ViewKey } from '../types';
+import type { AiPreferences, FacetsResponse, NormalScanResponse, ViewKey } from '../types';
 
 interface NormalScanViewProps {
-  lang: Lang;
-  onToggleLang: (lang: Lang) => void;
   onNavigate: (view: ViewKey) => void;
   onOpenInFeed: (q: string) => void;
 }
 
 type NormalFilterTab = 'all' | 'Haute' | 'ao' | 'bdc';
 
-export function NormalScanView({ lang, onToggleLang, onNavigate, onOpenInFeed }: NormalScanViewProps) {
+export function NormalScanView({ onNavigate, onOpenInFeed }: NormalScanViewProps) {
   const [data, setData] = useState<NormalScanResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -44,7 +41,7 @@ export function NormalScanView({ lang, onToggleLang, onNavigate, onOpenInFeed }:
     setLoading(true);
     setError(null);
     try {
-      const res = await runNormalScan(lang);
+      const res = await runNormalScan('fr');
       setData(res);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Impossible de lancer le scan Normal');
@@ -55,7 +52,7 @@ export function NormalScanView({ lang, onToggleLang, onNavigate, onOpenInFeed }:
 
   useEffect(() => {
     void triggerScan();
-  }, [lang]);
+  }, []);
 
   const items = data?.items ?? [];
   const filteredItems = items.filter((it) => {
@@ -72,24 +69,21 @@ export function NormalScanView({ lang, onToggleLang, onNavigate, onOpenInFeed }:
       <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-[22px] font-semibold tracking-tight text-[#18181B]">
-            {lang === 'ar' ? 'مسح Normal · أولويات الشهر' : 'Scan Normal'}
+            Scan Normal
           </h1>
           <p className="text-[13px] text-[#71717A]">
-            {lang === 'ar'
-              ? 'الفرص المفتوحة هذا الشهر مرتبة حسب الأولوية'
-              : 'Opportunités actives classées par pertinence sur votre profil'}
+            Opportunités actives classées par pertinence sur votre profil
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <LangSwitcher lang={lang} onToggleLang={onToggleLang} />
           <button
             type="button"
             onClick={() => onNavigate('ai-settings')}
             className="inline-flex items-center gap-1.5 rounded-lg bg-white border border-[#ECEEF2] px-3 py-1.5 text-[13px] font-medium text-[#52525B] hover:text-[#18181B]"
           >
             <SlidersHorizontal className="w-3.5 h-3.5 text-[#1A4B84]" />
-            <span>{lang === 'ar' ? 'الإعدادات' : 'Réglages IA'}</span>
+            <span>Réglages IA</span>
           </button>
           <button
             type="button"
@@ -98,7 +92,7 @@ export function NormalScanView({ lang, onToggleLang, onNavigate, onOpenInFeed }:
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#1A4B84] text-white px-3.5 py-1.5 text-[13px] font-medium hover:bg-[#143A66] disabled:opacity-60"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span>{lang === 'ar' ? 'تحديث' : 'Actualiser'}</span>
+            <span>Actualiser</span>
           </button>
         </div>
       </header>
@@ -293,8 +287,6 @@ export function NormalScanView({ lang, onToggleLang, onNavigate, onOpenInFeed }:
 }
 
 interface AiSettingsViewProps {
-  lang: Lang;
-  onToggleLang: (lang: Lang) => void;
   facets: FacetsResponse;
   onNavigate: (view: ViewKey) => void;
 }
@@ -314,7 +306,7 @@ const DEFAULT_PREFS: AiPreferences = {
 
 type SettingsSection = 'general' | 'budget' | 'sources' | 'keywords' | 'instructions';
 
-export function AiSettingsView({ lang, onToggleLang, facets, onNavigate }: AiSettingsViewProps) {
+export function AiSettingsView({ facets, onNavigate }: AiSettingsViewProps) {
   const [prefs, setPrefs] = useState<AiPreferences>(DEFAULT_PREFS);
   const [includeText, setIncludeText] = useState('');
   const [excludeText, setExcludeText] = useState('');
@@ -354,7 +346,7 @@ export function AiSettingsView({ lang, onToggleLang, facets, onNavigate }: AiSet
       };
       const saved = await saveAiPreferences(payload);
       setPrefs(saved);
-      setToast(lang === 'ar' ? 'تم حفظ الإعدادات' : 'Modifications enregistrées');
+      setToast('Modifications enregistrées');
       if (runAfter) onNavigate('normal');
     } catch (e) {
       setToast(e instanceof Error ? e.message : 'Erreur de sauvegarde');
@@ -396,11 +388,10 @@ export function AiSettingsView({ lang, onToggleLang, facets, onNavigate }: AiSet
     <div className="flex-1 px-4 py-6 lg:px-10 lg:py-8 pb-24 md:pb-10 max-w-[1040px] w-full mx-auto flex flex-col gap-6 min-w-0">
       <header className="flex items-center justify-between gap-4 border-b border-[#ECEEF2] pb-4">
         <h1 className="text-[20px] font-semibold tracking-tight text-[#18181B]">
-          {lang === 'ar' ? 'الإعدادات' : 'Paramètres'}
+          Paramètres
         </h1>
         <div className="flex items-center gap-2">
           {toast && <span className="text-[12.5px] font-medium text-[#1A4B84]">{toast}</span>}
-          <LangSwitcher lang={lang} onToggleLang={onToggleLang} />
           <button
             type="button"
             onClick={() => handleSave(false)}

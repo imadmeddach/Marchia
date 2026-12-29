@@ -7,10 +7,9 @@ import {
   formatMad,
   formatShortDate,
 } from '../api';
-import { LangSwitcher } from './LangSwitcher';
-import type { Lang, ViewKey } from '../types';
+import type { ViewKey } from '../types';
 
-export function ResultsView({ lang, onToggleLang }: { lang: Lang; onToggleLang: (lang: Lang) => void }) {
+export function ResultsView() {
   const [items, setItems] = useState<Array<Record<string, unknown>>>([]);
   useEffect(() => {
     fetchResults().then((r) => setItems(r.items)).catch(() => {});
@@ -21,13 +20,12 @@ export function ResultsView({ lang, onToggleLang }: { lang: Lang; onToggleLang: 
       <div className="flex items-center justify-between gap-4">
         <div>
           <h1 className="text-[22px] font-semibold">
-            {lang === 'ar' ? 'النتائج ومحاضر الإسناد' : 'Résultats, PV & Attributions'}
+            Résultats, PV &amp; Attributions
           </h1>
           <p className="text-[13px] text-[#71717A]">
             Historique des marchés attribués, montants retenus et extraits de PV.
           </p>
         </div>
-        <LangSwitcher lang={lang} onToggleLang={onToggleLang} />
       </div>
       <div className="flex flex-col gap-3">
         {items.length === 0 ? (
@@ -97,12 +95,8 @@ export function ResultsView({ lang, onToggleLang }: { lang: Lang; onToggleLang: 
 }
 
 export function SavedView({
-  lang,
-  onToggleLang,
   onNavigate,
 }: {
-  lang: Lang;
-  onToggleLang: (lang: Lang) => void;
   onNavigate: (v: ViewKey) => void;
 }) {
   const [items, setItems] = useState<Array<Record<string, unknown>>>([]);
@@ -120,13 +114,12 @@ export function SavedView({
     <div className="flex-1 px-4 py-6 lg:px-9 lg:py-8 pb-24 max-w-6xl w-full mx-auto flex flex-col gap-6">
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-[22px] font-semibold">
-          {lang === 'ar' ? 'الصفقات المتابعة' : 'Mes suivis'}
+          Mes suivis
         </h1>
         <div className="flex items-center gap-3">
           <button type="button" onClick={() => onNavigate('ao')} className="text-[13px] font-medium text-[#1A4B84] hover:underline">
             Parcourir les marchés
           </button>
-          <LangSwitcher lang={lang} onToggleLang={onToggleLang} />
         </div>
       </div>
       {needsAuth ? (
@@ -164,12 +157,8 @@ export function SavedView({
 }
 
 export function AlertsView({
-  lang,
-  onToggleLang,
   onNavigate,
 }: {
-  lang: Lang;
-  onToggleLang: (lang: Lang) => void;
   onNavigate: (v: ViewKey) => void;
 }) {
   const [items, setItems] = useState<Array<Record<string, unknown>>>([]);
@@ -188,12 +177,11 @@ export function AlertsView({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-[22px] font-semibold">
-            {lang === 'ar' ? 'التنبيهات الفورية' : 'Alertes temps réel'}
+            Alertes temps réel
           </h1>
           <p className="text-[13px] text-[#71717A]">Règles configurées via votre profil d&apos;entreprise ou vos fiches.</p>
         </div>
         <div className="flex items-center gap-2.5">
-          <LangSwitcher lang={lang} onToggleLang={onToggleLang} />
           <button
             type="button"
             onClick={() => onNavigate('auth')}
@@ -237,7 +225,7 @@ export function AlertsView({
   );
 }
 
-export function PrivacyPage({ mode, lang, onNavigate }: { mode: 'privacy' | 'delete'; lang: Lang; onNavigate: (v: ViewKey) => void }) {
+export function PrivacyPage({ mode, onNavigate }: { mode: 'privacy' | 'delete'; onNavigate: (v: ViewKey) => void }) {
   const [deleted, setDeleted] = useState(false);
 
   async function handleDelete() {
@@ -249,7 +237,7 @@ export function PrivacyPage({ mode, lang, onNavigate }: { mode: 'privacy' | 'del
   return (
     <div className="min-h-screen bg-[#FCFCFD] px-4 py-10 max-w-3xl mx-auto flex flex-col gap-6">
       <button type="button" onClick={() => onNavigate('home')} className="text-[13px] font-medium text-[#1A4B84] w-fit">
-        ← {lang === 'ar' ? 'العودة' : "Retour à l'accueil"}
+        ← Retour à l&apos;accueil
       </button>
       {mode === 'privacy' ? (
         <article className="rounded-2xl bg-white border border-[#ECEEF2] p-6 lg:p-8 flex flex-col gap-4">

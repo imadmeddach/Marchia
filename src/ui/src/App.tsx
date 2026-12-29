@@ -7,7 +7,7 @@ import { NavRail } from './components/NavRail';
 import { AiSettingsView, NormalScanView } from './components/NormalScanView';
 import { AlertsView, PrivacyPage, ResultsView, SavedView } from './components/SecondaryViews';
 import { TendersWorkspace } from './components/TendersWorkspace';
-import type { FacetsResponse, Lang, UserProfile, ViewKey } from './types';
+import type { FacetsResponse, UserProfile, ViewKey } from './types';
 
 const VIEW_ROUTES: Record<ViewKey, string> = {
   home: '/',
@@ -56,7 +56,6 @@ function resolveViewFromPath(pathname: string): ViewKey {
 }
 
 export function App() {
-  const [lang, setLang] = useState<Lang>('fr');
   const [view, setView] = useState<ViewKey>(() => resolveViewFromPath(window.location.pathname));
   const [facets, setFacets] = useState<FacetsResponse>({
     sources: [],
@@ -71,6 +70,10 @@ export function App() {
     sources?: string[];
     seedVersion: number;
   }>({ q: '', seedVersion: 0 });
+  const [assistantSeed, setAssistantSeed] = useState<{ prompt: string; seedVersion: number }>({
+    prompt: '',
+    seedVersion: 0,
+  });
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   function navigateTo(nextView: ViewKey, preserveSeed = false) {
@@ -98,9 +101,9 @@ export function App() {
   }, [view]);
 
   useEffect(() => {
-    document.documentElement.lang = lang;
-    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-  }, [lang]);
+    document.documentElement.lang = 'fr';
+    document.documentElement.dir = 'ltr';
+  }, []);
 
   useEffect(() => {
     fetchFacets().then(setFacets).catch(() => {});
@@ -110,13 +113,11 @@ export function App() {
   if (view === 'home') {
     return (
       <HomeLanding
-        lang={lang}
-        onToggleLang={setLang}
         onNavigate={navigateTo}
         sources={facets.sources}
-        onSearch={(q, sectorCode) => {
-          setSearchSeed((prev) => ({ q, sector: sectorCode, seedVersion: prev.seedVersion + 1 }));
-          navigateTo('ao', true);
+        onSearch={(q) => {
+          setAssistantSeed((prev) => ({ prompt: q, seedVersion: prev.seedVersion + 1 }));
+          navigateTo('assistant', true);
         }}
       />
     );
@@ -125,8 +126,6 @@ export function App() {
   if (view === 'auth' && !profile) {
     return (
       <AuthOnboarding
-        lang={lang}
-        onToggleLang={setLang}
         facets={facets}
         existingProfile={profile}
         onProfileSaved={setProfile}
@@ -139,7 +138,6 @@ export function App() {
     return (
       <PrivacyPage
         mode={view === 'privacy' ? 'privacy' : 'delete'}
-        lang={lang}
         onNavigate={navigateTo}
       />
     );
@@ -148,18 +146,15 @@ export function App() {
   return (
     <div className="min-h-screen flex bg-[#FCFCFD] text-[#18181B] w-full max-w-full overflow-x-hidden">
       <NavRail
-        lang={lang}
         view={view}
         onNavigate={navigateTo}
         companyName={profile?.company_name}
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed((v) => !v)}
       />
-      <div className={`flex-1 min-w-0 flex flex-col ${sidebarCollapsed ? 'md:ps-12' : ''}`}>
+      <div className="flex-1 min-w-0 flex flex-col">
       {view === 'auth' ? (
         <AuthOnboarding
-          lang={lang}
-          onToggleLang={setLang}
           facets={facets}
           existingProfile={profile}
           onProfileSaved={setProfile}
@@ -168,8 +163,8 @@ export function App() {
         />
       ) : view === 'assistant' ? (
         <AssistantChat
-          lang={lang}
-          onToggleLang={setLang}
+          initialPrompt={assistantSeed.prompt}
+          seedVersion={assistantSeed.seedVersion}
           onNavigate={navigateTo}
           onOpenInFeed={({ kind, q, sources }) => {
             setSearchSeed((prev) => ({ q: q || '', sources, seedVersion: prev.seedVersion + 1 }));
@@ -178,8 +173,6 @@ export function App() {
         />
       ) : view === 'normal' ? (
         <NormalScanView
-          lang={lang}
-          onToggleLang={setLang}
           onNavigate={navigateTo}
           onOpenInFeed={(q) => {
             setSearchSeed((prev) => ({ q, seedVersion: prev.seedVersion + 1 }));
@@ -187,17 +180,15 @@ export function App() {
           }}
         />
       ) : view === 'ai-settings' ? (
-        <AiSettingsView lang={lang} onToggleLang={setLang} facets={facets} onNavigate={navigateTo} />
+        <AiSettingsView facets={facets} onNavigate={navigateTo} />
       ) : view === 'results' ? (
-        <ResultsView lang={lang} onToggleLang={setLang} />
+        <ResultsView />
       ) : view === 'saved' ? (
-        <SavedView lang={lang} onToggleLang={setLang} onNavigate={navigateTo} />
+        <SavedView onNavigate={navigateTo} />
       ) : view === 'alerts' ? (
-        <AlertsView lang={lang} onToggleLang={setLang} onNavigate={navigateTo} />
+        <AlertsView onNavigate={navigateTo} />
       ) : (
         <TendersWorkspace
-          lang={lang}
-          onToggleLang={setLang}
           kind={view === 'bdc' ? 'bdc' : 'ao'}
           facets={facets}
           profile={profile}

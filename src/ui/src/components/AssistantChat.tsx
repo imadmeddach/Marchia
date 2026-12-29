@@ -14,15 +14,14 @@ import {
   UserCheck,
   Zap,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { API_BASE, formatMad, formatShortDate } from '../api';
 import { ensureFreshJwtToken } from '../auth';
-import { LangSwitcher } from './LangSwitcher';
-import type { Lang, TenderSummary, ViewKey } from '../types';
+import type { TenderSummary, ViewKey } from '../types';
 
 interface AssistantChatProps {
-  lang: Lang;
-  onToggleLang: (lang: Lang) => void;
+  initialPrompt?: string;
+  seedVersion?: number;
   onNavigate: (view: ViewKey) => void;
   onOpenInFeed: (opts: { kind: 'ao' | 'bdc'; q?: string; sources?: string[] }) => void;
 }
@@ -328,12 +327,22 @@ function ComparativeTenderTable({
   );
 }
 
-export function AssistantChat({ lang, onToggleLang, onNavigate, onOpenInFeed }: AssistantChatProps) {
+export function AssistantChat({ initialPrompt = '', seedVersion = 0, onNavigate, onOpenInFeed }: AssistantChatProps) {
   const [messages, setMessages] = useState<ChatItem[]>([]);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [useProfile, setUseProfile] = useState(true);
   const [conversationId, setConversationId] = useState<string | undefined>(undefined);
+  const lastSeedRef = useRef<number>(0);
+
+  useEffect(() => {
+    const trimmedSeed = initialPrompt.trim();
+    if (trimmedSeed && seedVersion > 0 && seedVersion !== lastSeedRef.current) {
+      lastSeedRef.current = seedVersion;
+      setInput(trimmedSeed);
+      void sendPrompt(trimmedSeed);
+    }
+  }, [initialPrompt, seedVersion]);
 
   const starterActions = [
     {
@@ -408,7 +417,7 @@ export function AssistantChat({ lang, onToggleLang, onNavigate, onOpenInFeed }: 
             conversation_id: conversationId,
             message: trimmed,
             use_profile: useProfile,
-            lang,
+            lang: 'fr',
           }),
         });
 
@@ -566,11 +575,7 @@ export function AssistantChat({ lang, onToggleLang, onNavigate, onOpenInFeed }: 
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder={
-            lang === 'ar'
-              ? 'اسأل عن صفقة، ضمانة، أو قطاع...'
-              : 'Posez une question sur un AO, une caution, un secteur...'
-          }
+          placeholder="Posez une question sur un AO, une caution, un secteur..."
           className="flex-1 min-w-0 border-0 bg-transparent px-1.5 py-1.5 text-[14px] text-[#18181B] placeholder:text-[#9CA3AF] focus:outline-none"
         />
 
@@ -621,16 +626,13 @@ export function AssistantChat({ lang, onToggleLang, onNavigate, onOpenInFeed }: 
           <Zap className="w-3.5 h-3.5 text-[#1A4B84]" />
           <span>Normal</span>
         </button>
-        <LangSwitcher lang={lang} onToggleLang={onToggleLang} />
       </header>
 
       {isEmpty ? (
         <main className="flex-1 flex flex-col items-center justify-center px-4 pb-24 md:pb-14">
           <div className="w-full max-w-[660px] flex flex-col items-center gap-6">
             <h1 className="text-[24px] sm:text-[28px] font-medium tracking-tight text-[#18181B] text-center">
-              {lang === 'ar'
-                ? 'ما الصفقة التي تبحث عنها اليوم؟'
-                : 'Quel marché voulez-vous analyser aujourd’hui ?'}
+              Quel marché voulez-vous analyser aujourd’hui ?
             </h1>
 
             {pillComposer}

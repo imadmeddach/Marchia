@@ -1,22 +1,25 @@
 import {
   BellRing,
   Bookmark,
+  ChevronDown,
   FileText,
   Gavel,
   Home,
   PanelLeftClose,
   PanelLeftOpen,
+  Plus,
   ReceiptText,
   SlidersHorizontal,
   Sparkles,
   UserCheck,
   Zap,
 } from 'lucide-react';
+import { useState } from 'react';
 import { COPY } from '../i18n';
-import type { Lang, ViewKey } from '../types';
+import { MarchiaLogo } from './MarchiaLogo';
+import type { ViewKey } from '../types';
 
 interface NavRailProps {
-  lang: Lang;
   view: ViewKey;
   onNavigate: (view: ViewKey) => void;
   companyName?: string | null;
@@ -25,37 +28,47 @@ interface NavRailProps {
 }
 
 export function NavRail({
-  lang,
   view,
   onNavigate,
   companyName,
   collapsed = false,
   onToggleCollapse,
 }: NavRailProps) {
-  const t = COPY[lang];
+  const t = COPY.fr;
+  const [watchOpen, setWatchOpen] = useState(true);
+  const [manageOpen, setManageOpen] = useState(true);
 
-  const primaryItems: Array<{ key: ViewKey; label: string; icon: typeof FileText }> = [
+  const catalogItems: Array<{ key: ViewKey; label: string; badge?: string; icon: typeof FileText }> = [
     { key: 'ao', label: t.navAo, icon: FileText },
+    { key: 'normal', label: t.navNormal, badge: 'Mensuel', icon: Zap },
     { key: 'bdc', label: t.navBdc, icon: ReceiptText },
-    { key: 'normal', label: t.navNormal, icon: Zap },
-    { key: 'assistant', label: t.navAssistant, icon: Sparkles },
     { key: 'results', label: t.navResults, icon: Gavel },
-    { key: 'saved', label: t.navSaved, icon: Bookmark },
-    { key: 'alerts', label: t.navAlerts, icon: BellRing },
+  ];
+
+  const watchItems: Array<{ key: ViewKey; label: string; accent: string; icon: typeof Bookmark }> = [
+    { key: 'saved', label: t.navSaved, accent: 'text-[#FACC15]', icon: Bookmark },
+    { key: 'alerts', label: t.navAlerts, accent: 'text-sky-400', icon: BellRing },
   ];
 
   const manageItems: Array<{ key: ViewKey; label: string; icon: typeof FileText }> = [
     { key: 'ai-settings', label: t.navAiSettings, icon: SlidersHorizontal },
     { key: 'auth', label: t.navAuth, icon: UserCheck },
-    { key: 'home', label: lang === 'ar' ? 'الرئيسية' : 'Accueil', icon: Home },
+    { key: 'home', label: 'Accueil', icon: Home },
   ];
 
   const mobileItems: Array<{ key: ViewKey; label: string; icon: typeof FileText }> = [
-    { key: 'ao', label: lang === 'ar' ? 'العروض' : 'Appels', icon: FileText },
+    { key: 'assistant', label: 'IA', icon: Sparkles },
+    { key: 'ao', label: 'Appels', icon: FileText },
     { key: 'normal', label: 'Normal', icon: Zap },
-    { key: 'assistant', label: lang === 'ar' ? 'المساعد' : 'IA', icon: Sparkles },
-    { key: 'ai-settings', label: lang === 'ar' ? 'إعدادات IA' : 'Réglages IA', icon: SlidersHorizontal },
+    { key: 'ai-settings', label: 'Réglages', icon: SlidersHorizontal },
   ];
+
+  const itemClass = (active: boolean) =>
+    `flex items-center justify-center lg:justify-between gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[13.5px] border transition-colors ${
+      active
+        ? 'bg-[#25272C] border-white/[0.15] text-white font-medium shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+        : 'border-transparent text-[#A1A1AA] hover:bg-white/[0.05] hover:text-white'
+    }`;
 
   return (
     <>
@@ -65,7 +78,7 @@ export function NavRail({
           onClick={onToggleCollapse}
           aria-label="Afficher le menu"
           title="Afficher le menu"
-          className="hidden md:inline-flex fixed top-4 start-4 z-30 items-center justify-center w-9 h-9 rounded-lg bg-white border border-[#ECEEF2] text-[#52525B] hover:text-[#18181B] hover:border-[#D4D8E0] shadow-[0_1px_3px_rgba(0,0,0,0.04)] transition-colors"
+          className="hidden md:inline-flex fixed top-4 start-4 z-30 items-center justify-center w-9 h-9 rounded-lg bg-[#16171A] border border-white/15 text-[#E4E4E7] hover:text-white hover:border-white/30 shadow-md transition-colors"
         >
           <PanelLeftOpen className="w-4 h-4" />
         </button>
@@ -73,21 +86,23 @@ export function NavRail({
 
       <aside
         className={`${
-          collapsed ? 'hidden' : 'hidden md:flex md:w-[72px] lg:w-[232px]'
-        } shrink-0 min-h-screen bg-[#FAF9F7] border-e border-[#ECEEF2] flex-col justify-between p-4 lg:p-5 transition-all`}
+          collapsed ? 'hidden' : 'hidden md:flex md:w-[68px] lg:w-[244px]'
+        } shrink-0 min-h-screen bg-[#16171A] text-[#E4E4E7] border-e border-black flex-col justify-between p-3 lg:p-3.5 select-none`}
       >
-        <div className="flex flex-col gap-6">
-          <div className="flex items-center justify-between gap-2 px-1 pt-1">
+        <div className="flex flex-col gap-4">
+          {/* Top Hard-Edge Header (Claude Desktop chrome feel) */}
+          <div className="flex items-center justify-between gap-2 px-1.5 pt-1 pb-2 border-b border-white/[0.08]">
             <button
               type="button"
               onClick={() => onNavigate('home')}
-              className="flex items-center justify-center lg:justify-start gap-2.5 text-start min-w-0"
+              className="flex items-center justify-center lg:justify-start min-w-0"
+              title="Accueil Marchia"
             >
-              <div className="w-8 h-8 rounded-lg bg-[#1A4B84] flex items-center justify-center shrink-0">
-                <span className="text-white font-semibold text-sm">M</span>
-              </div>
-              <span className="hidden lg:inline font-semibold text-[17px] text-[#18181B] tracking-tight">
-                Marchia
+              <span className="lg:hidden font-extrabold text-[14px] text-white">
+                M<span className="text-[#FACC15]">|</span>I
+              </span>
+              <span className="hidden lg:inline-flex">
+                <MarchiaLogo variant="dark" compact />
               </span>
             </button>
             {onToggleCollapse && (
@@ -96,91 +111,143 @@ export function NavRail({
                 onClick={onToggleCollapse}
                 aria-label="Masquer le menu"
                 title="Masquer le menu"
-                className="hidden lg:inline-flex items-center justify-center w-7 h-7 rounded-md text-[#71717A] hover:text-[#18181B] hover:bg-black/5 transition-colors shrink-0"
+                className="hidden lg:inline-flex items-center justify-center w-7 h-7 rounded-md border border-white/[0.08] text-[#A1A1AA] hover:text-white hover:bg-white/[0.07] hover:border-white/[0.18] transition-colors shrink-0"
               >
-                <PanelLeftClose className="w-4 h-4" />
+                <PanelLeftClose className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
 
-          <div className="flex flex-col gap-2">
-            <span className="hidden lg:block px-3 text-[11px] font-medium uppercase tracking-wider text-[#9CA3AF]">
-              {t.workspaceGroup}
-            </span>
-            <nav className="flex flex-col gap-1">
-              {primaryItems.map(({ key, label, icon: Icon }) => {
-                const active = view === key;
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => onNavigate(key)}
-                    className={`flex items-center justify-center lg:justify-start gap-3 rounded-lg px-2.5 lg:px-3 py-2.5 text-[14px] transition-colors ${
-                      active
-                        ? 'bg-[#FFFFFF] border border-[#ECEEF2] text-[#18181B] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.03)]'
-                        : 'text-[#52525B] hover:bg-[#FFFFFF]/70 hover:text-[#18181B]'
-                    }`}
-                  >
-                    <Icon className={`w-[18px] h-[18px] shrink-0 ${active ? 'text-[#1A4B84]' : 'text-[#71717A]'}`} />
-                    <span className="hidden lg:inline whitespace-nowrap">{label}</span>
-                  </button>
-                );
-              })}
-            </nav>
+          {/* Primary Action Button (Assistant IA) */}
+          <button
+            type="button"
+            onClick={() => onNavigate('assistant')}
+            className={`flex items-center justify-center lg:justify-start gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[13.5px] font-medium border transition-colors ${
+              view === 'assistant'
+                ? 'bg-[#26282E] border-[#FACC15]/50 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
+                : 'bg-[#1E2025] border-white/[0.12] text-white hover:bg-[#26282E] hover:border-white/[0.22]'
+            }`}
+          >
+            <Plus className="w-4 h-4 text-[#FACC15] shrink-0" />
+            <span className="hidden lg:inline whitespace-nowrap">{t.navAssistant}</span>
+          </button>
+
+          {/* Core Search & Tendering Navigation */}
+          <nav className="flex flex-col gap-0.5">
+            {catalogItems.map(({ key, label, badge, icon: Icon }) => {
+              const active = view === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => onNavigate(key)}
+                  className={itemClass(active)}
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#FACC15]' : 'text-[#8E8E98]'}`} />
+                    <span className="hidden lg:inline truncate">{label}</span>
+                  </span>
+                  {badge && (
+                    <span className="hidden lg:inline-flex rounded bg-white/[0.08] border border-white/[0.1] px-1.5 py-0.5 text-[10px] font-medium text-[#D4D4D8]">
+                      {badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Collapsible Section 1: Veille & Suivi */}
+          <div className="flex flex-col gap-1 pt-2 border-t border-white/[0.08]">
+            <button
+              type="button"
+              onClick={() => setWatchOpen((v) => !v)}
+              className="hidden lg:flex items-center justify-between px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#71717A] hover:text-[#A1A1AA] transition-colors"
+            >
+              <span>Veille &amp; Suivi</span>
+              <ChevronDown className={`w-3.5 h-3.5 transition-transform ${watchOpen ? '' : '-rotate-90'}`} />
+            </button>
+            {watchOpen && (
+              <div className="flex flex-col gap-0.5">
+                {watchItems.map(({ key, label, accent, icon: Icon }) => {
+                  const active = view === key;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => onNavigate(key)}
+                      className={itemClass(active)}
+                    >
+                      <span className="flex items-center gap-2.5 min-w-0">
+                        <Icon className={`w-4 h-4 shrink-0 ${active ? accent : 'text-[#8E8E98]'}`} />
+                        <span className="hidden lg:inline truncate">{label}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
-          <div className="flex flex-col gap-2">
-            <span className="hidden lg:block px-3 text-[11px] font-medium uppercase tracking-wider text-[#9CA3AF]">
-              {t.manageGroup}
-            </span>
-            <div className="flex flex-col gap-1">
-              {manageItems.map(({ key, label, icon: Icon }) => {
-                const active = view === key;
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => onNavigate(key)}
-                    className={`flex items-center justify-center lg:justify-start gap-3 rounded-lg px-2.5 lg:px-3 py-2.5 text-[14px] transition-colors ${
-                      active
-                        ? 'bg-[#FFFFFF] border border-[#ECEEF2] text-[#18181B] font-medium'
-                        : 'text-[#52525B] hover:bg-[#FFFFFF]/70 hover:text-[#18181B]'
-                    }`}
-                  >
-                    <Icon className={`w-[18px] h-[18px] shrink-0 ${active ? 'text-[#1A4B84]' : 'text-[#71717A]'}`} />
-                    <span className="hidden lg:inline whitespace-nowrap">{label}</span>
-                  </button>
-                );
-              })}
-            </div>
+          {/* Collapsible Section 2: Entreprise */}
+          <div className="flex flex-col gap-1 pt-2 border-t border-white/[0.08]">
+            <button
+              type="button"
+              onClick={() => setManageOpen((v) => !v)}
+              className="hidden lg:flex items-center justify-between px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#71717A] hover:text-[#A1A1AA] transition-colors"
+            >
+              <span>Entreprise</span>
+              <ChevronDown className={`w-3.5 h-3.5 transition-transform ${manageOpen ? '' : '-rotate-90'}`} />
+            </button>
+            {manageOpen && (
+              <div className="flex flex-col gap-0.5">
+                {manageItems.map(({ key, label, icon: Icon }) => {
+                  const active = view === key;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => onNavigate(key)}
+                      className={itemClass(active)}
+                    >
+                      <span className="flex items-center gap-2.5 min-w-0">
+                        <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#FACC15]' : 'text-[#8E8E98]'}`} />
+                        <span className="hidden lg:inline truncate">{label}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
 
-        <div className="pt-4 border-t border-[#ECEEF2]">
+        {/* Bottom Profile Bar */}
+        <div className="pt-3 border-t border-white/[0.08]">
           <button
             type="button"
             onClick={() => onNavigate('auth')}
-            className="w-full flex items-center justify-center lg:justify-start gap-2.5 rounded-lg px-1.5 py-1.5 hover:bg-[#FFFFFF]/80 transition-colors"
+            className="w-full flex items-center justify-center lg:justify-start gap-2.5 rounded-lg border border-white/[0.08] bg-[#1D1F23] px-2 py-2 hover:bg-[#25272C] hover:border-white/[0.16] transition-colors"
           >
-            <span className="w-8 h-8 rounded-full bg-[#EFF4FA] text-[#1A4B84] flex items-center justify-center text-[12px] font-semibold shrink-0">
+            <span className="w-7 h-7 rounded-md bg-[#2A2D34] border border-white/10 text-[#FACC15] flex items-center justify-center text-[11.5px] font-bold shrink-0">
               {(companyName || 'M').slice(0, 2).toUpperCase()}
             </span>
             <div className="hidden lg:flex flex-col text-start min-w-0">
-              <span className="text-[13px] font-medium text-[#18181B] truncate">
-                {companyName || (lang === 'ar' ? 'تسجيل الدخول' : 'Mon entreprise')}
+              <span className="text-[12.5px] font-medium text-white truncate">
+                {companyName || 'Mon entreprise'}
               </span>
-              <span className="text-[12px] text-[#71717A] truncate">
-                {lang === 'ar' ? 'إعدادات القطاعات' : 'Profil & Secteurs'}
+              <span className="text-[11px] text-[#8E8E98] truncate">
+                Profil &amp; Secteurs
               </span>
             </div>
           </button>
         </div>
       </aside>
 
-      {/* M3 Compact Bottom Navigation Bar (<768px) */}
+      {/* Dark Hard-Edged Mobile Bottom Bar (<768px) */}
       <nav
         aria-label="Navigation mobile"
-        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#FFFFFF] border-t border-[#ECEEF2] px-2 py-1 grid grid-cols-4 gap-1"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#16171A] border-t border-black px-2 py-1.5 grid grid-cols-4 gap-1"
       >
         {mobileItems.map(({ key, label, icon: Icon }) => {
           const active = view === key;
@@ -189,11 +256,13 @@ export function NavRail({
               key={key}
               type="button"
               onClick={() => onNavigate(key)}
-              className={`flex flex-col items-center justify-center gap-0.5 rounded-lg py-1.5 text-[12px] font-medium ${
-                active ? 'bg-[#EFF4FA] text-[#1A4B84]' : 'text-[#52525B]'
+              className={`flex flex-col items-center justify-center gap-0.5 rounded-lg py-1.5 text-[11.5px] font-medium border ${
+                active
+                  ? 'bg-[#25272C] border-white/15 text-white'
+                  : 'border-transparent text-[#A1A1AA]'
               }`}
             >
-              <Icon className="w-[18px] h-[18px]" />
+              <Icon className={`w-[17px] h-[17px] ${active ? 'text-[#FACC15]' : ''}`} />
               <span>{label}</span>
             </button>
           );

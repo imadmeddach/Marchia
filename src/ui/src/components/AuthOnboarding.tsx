@@ -12,13 +12,10 @@ import {
 import { useState } from 'react';
 import { saveProfile } from '../api';
 import { signInWithNeonAuth, signOutNeonAuth, signUpWithNeonAuth } from '../auth';
-import { LangSwitcher } from './LangSwitcher';
 import { MarchiaLogo } from './MarchiaLogo';
-import type { FacetsResponse, Lang, UserProfile, ViewKey } from '../types';
+import type { FacetsResponse, UserProfile, ViewKey } from '../types';
 
 interface AuthOnboardingProps {
-  lang: Lang;
-  onToggleLang: (lang: Lang) => void;
   facets: FacetsResponse;
   existingProfile: UserProfile | null;
   onProfileSaved: (profile: UserProfile | null) => void;
@@ -29,8 +26,6 @@ interface AuthOnboardingProps {
 type ProfileSection = 'identity' | 'sectors' | 'regions' | 'sources' | 'security';
 
 export function AuthOnboarding({
-  lang,
-  onToggleLang,
   facets,
   existingProfile,
   onProfileSaved,
@@ -71,7 +66,7 @@ export function AuthOnboarding({
 
   async function handleSubmit(redirectToNormal = false) {
     if (!consent) {
-      setStatusMsg(lang === 'ar' ? 'يرجى الموافقة على سياسة الخصوصية.' : 'Veuillez accepter la politique Loi n° 09-08.');
+      setStatusMsg('Veuillez accepter la politique Loi n° 09-08.');
       return;
     }
     setSaving(true);
@@ -105,7 +100,7 @@ export function AuthOnboarding({
       const profile = await saveProfile({
         company_name: companyName || existingProfile?.company_name || 'Mon Entreprise',
         phone: phone.trim() || undefined,
-        preferred_lang: lang,
+        preferred_lang: 'fr',
         sector_ids: selectedSectors,
         region_ids: selectedRegions,
         source_codes: selectedSources,
@@ -115,7 +110,7 @@ export function AuthOnboarding({
       });
       onProfileSaved(profile);
       setSavedOk(true);
-      setStatusMsg(lang === 'ar' ? 'تم حفظ الملف' : 'Modifications enregistrées');
+      setStatusMsg('Modifications enregistrées');
       if (redirectToNormal) onNavigate('normal');
     } catch (err) {
       setStatusMsg(err instanceof Error ? err.message : 'Erreur lors de la sauvegarde');
@@ -146,16 +141,15 @@ export function AuthOnboarding({
       {!inShell && (
         <header className="h-16 bg-[#FCFCFD] border-b border-[#ECEEF2] px-4 lg:px-9 flex items-center justify-between">
           <button type="button" onClick={() => onNavigate('home')} className="flex items-center">
-            <MarchiaLogo />
+            <MarchiaLogo variant="light" />
           </button>
           <div className="flex items-center gap-3">
-            <LangSwitcher lang={lang} onToggleLang={onToggleLang} />
             <button
               type="button"
-              onClick={() => onNavigate('ao')}
+              onClick={() => onNavigate('assistant')}
               className="text-[13px] font-medium text-[#1A4B84] hover:underline"
             >
-              {lang === 'ar' ? 'تصفح الإعلانات' : 'Consulter les avis'}
+              Assistant IA
             </button>
           </div>
         </header>
@@ -164,7 +158,7 @@ export function AuthOnboarding({
       <div className="flex-1 px-4 py-6 lg:px-10 lg:py-8 pb-24 md:pb-10 max-w-[1040px] w-full mx-auto flex flex-col gap-6 min-w-0">
         <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#ECEEF2] pb-4">
           <h1 className="text-[20px] font-semibold tracking-tight text-[#18181B]">
-            {lang === 'ar' ? 'الحساب والملف المهني' : 'Compte & Profil'}
+            Compte &amp; Profil
           </h1>
           <div className="flex flex-wrap items-center gap-2">
             {statusMsg && (
@@ -172,7 +166,6 @@ export function AuthOnboarding({
                 {statusMsg}
               </span>
             )}
-            {inShell && <LangSwitcher lang={lang} onToggleLang={onToggleLang} />}
             <button
               type="button"
               disabled={saving}
@@ -379,7 +372,7 @@ export function AuthOnboarding({
                       >
                         <div className="flex flex-col">
                           <span className="text-[14px] text-[#18181B]">
-                            {lang === 'ar' && sec.name_ar ? sec.name_ar : sec.name_fr}
+                            {sec.name_fr}
                           </span>
                           <span className="text-[12px] text-[#71717A] tabular-nums">{sec.tender_count} marchés</span>
                         </div>
@@ -418,7 +411,7 @@ export function AuthOnboarding({
                             : 'bg-white border-[#ECEEF2] text-[#52525B] hover:border-[#D4D8E0]'
                         }`}
                       >
-                        {lang === 'ar' ? r.name_ar : r.name_fr}
+                        {r.name_fr}
                       </button>
                     );
                   })}
