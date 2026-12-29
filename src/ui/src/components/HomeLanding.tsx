@@ -12,6 +12,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { LangSwitcher } from './LangSwitcher';
 import type { FacetSource, Lang, ViewKey } from '../types';
 
 interface HomeLandingProps {
@@ -221,48 +222,13 @@ export function HomeLanding({ lang, onToggleLang, onNavigate, onSearch, sources 
             <button type="button" onClick={() => onNavigate('assistant')} className="hover:opacity-75 transition-opacity">
               {lang === 'ar' ? 'المساعد الذكي' : 'Assistant IA'}
             </button>
-            <button type="button" onClick={() => onNavigate('sources')} className="hover:opacity-75 transition-opacity">
+            <a href="#portails" className="hover:opacity-75 transition-opacity">
               {lang === 'ar' ? 'البوابات' : 'Portails'}
-            </button>
+            </a>
           </nav>
 
           <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
-            <div
-              className={`inline-flex items-center rounded-lg border p-0.5 gap-0.5 ${
-                scrolledDark ? 'bg-slate-800 border-slate-700' : 'bg-slate-100 border-slate-200'
-              }`}
-            >
-              <button
-                type="button"
-                onClick={() => onToggleLang('fr')}
-                className={`rounded px-1.5 sm:px-2 py-1 text-[11px] sm:text-[12px] font-medium ${
-                  lang === 'fr'
-                    ? scrolledDark
-                      ? 'bg-slate-700 text-white'
-                      : 'bg-white text-slate-900 shadow-sm'
-                    : scrolledDark
-                    ? 'text-slate-400'
-                    : 'text-slate-500'
-                }`}
-              >
-                FR
-              </button>
-              <button
-                type="button"
-                onClick={() => onToggleLang('ar')}
-                className={`rounded px-1.5 sm:px-2 py-1 text-[11px] sm:text-[12px] font-medium ${
-                  lang === 'ar'
-                    ? scrolledDark
-                      ? 'bg-slate-700 text-white'
-                      : 'bg-white text-slate-900 shadow-sm'
-                    : scrolledDark
-                    ? 'text-slate-400'
-                    : 'text-slate-500'
-                }`}
-              >
-                العربية
-              </button>
-            </div>
+            <LangSwitcher lang={lang} onToggleLang={onToggleLang} dark={scrolledDark} />
 
             <button
               type="button"
@@ -793,7 +759,7 @@ export function HomeLanding({ lang, onToggleLang, onNavigate, onSearch, sources 
 
             <div className="flex flex-col gap-2 text-[13px]">
               <span className="font-semibold text-slate-900">Sources &amp; Profil</span>
-              <button type="button" onClick={() => onNavigate('sources')} className="text-start hover:text-slate-900">
+              <button type="button" onClick={() => onNavigate('ao')} className="text-start hover:text-slate-900">
                 Portails couverts ({sources.length || 17})
               </button>
               <button type="button" onClick={() => onNavigate('results')} className="text-start hover:text-slate-900">

@@ -5,7 +5,7 @@ import { AuthOnboarding } from './components/AuthOnboarding';
 import { HomeLanding } from './components/HomeLanding';
 import { NavRail } from './components/NavRail';
 import { AiSettingsView, NormalScanView } from './components/NormalScanView';
-import { AlertsView, PrivacyPage, ResultsView, SavedView, SourcesView } from './components/SecondaryViews';
+import { AlertsView, PrivacyPage, ResultsView, SavedView } from './components/SecondaryViews';
 import { TendersWorkspace } from './components/TendersWorkspace';
 import type { FacetsResponse, Lang, UserProfile, ViewKey } from './types';
 
@@ -19,7 +19,6 @@ const VIEW_ROUTES: Record<ViewKey, string> = {
   saved: '/saved',
   alerts: '/alerts',
   'ai-settings': '/ai-settings',
-  sources: '/sources',
   auth: '/login',
   privacy: '/confidentialite',
   'delete-account': '/suppression-compte',
@@ -35,8 +34,7 @@ const VIEW_TITLES: Record<ViewKey, string> = {
   saved: 'Mes suivis — Marchia',
   alerts: 'Alertes temps réel — Marchia',
   'ai-settings': 'Paramètres IA — Marchia',
-  sources: 'Portails & Sources — Marchia',
-  auth: 'Connexion & Profil — Marchia',
+  auth: 'Compte & Profil — Marchia',
   privacy: 'Confidentialité (Loi 09-08) — Marchia',
   'delete-account': 'Suppression de compte — Marchia',
 };
@@ -51,7 +49,6 @@ function resolveViewFromPath(pathname: string): ViewKey {
   if (p === '/results') return 'results';
   if (p === '/saved') return 'saved';
   if (p === '/alerts') return 'alerts';
-  if (p === '/sources') return 'sources';
   if (p === '/login' || p === '/onboarding') return 'auth';
   if (p === '/ao') return 'ao';
   if (p === '/bdc') return 'bdc';
@@ -125,10 +122,11 @@ export function App() {
     );
   }
 
-  if (view === 'auth') {
+  if (view === 'auth' && !profile) {
     return (
       <AuthOnboarding
         lang={lang}
+        onToggleLang={setLang}
         facets={facets}
         existingProfile={profile}
         onProfileSaved={setProfile}
@@ -158,7 +156,17 @@ export function App() {
         onToggleCollapse={() => setSidebarCollapsed((v) => !v)}
       />
       <div className={`flex-1 min-w-0 flex flex-col ${sidebarCollapsed ? 'md:ps-12' : ''}`}>
-      {view === 'assistant' ? (
+      {view === 'auth' ? (
+        <AuthOnboarding
+          lang={lang}
+          onToggleLang={setLang}
+          facets={facets}
+          existingProfile={profile}
+          onProfileSaved={setProfile}
+          onNavigate={navigateTo}
+          inShell
+        />
+      ) : view === 'assistant' ? (
         <AssistantChat
           lang={lang}
           onToggleLang={setLang}
@@ -179,15 +187,13 @@ export function App() {
           }}
         />
       ) : view === 'ai-settings' ? (
-        <AiSettingsView lang={lang} facets={facets} onNavigate={navigateTo} />
-      ) : view === 'sources' ? (
-        <SourcesView sources={facets.sources} />
+        <AiSettingsView lang={lang} onToggleLang={setLang} facets={facets} onNavigate={navigateTo} />
       ) : view === 'results' ? (
-        <ResultsView />
+        <ResultsView lang={lang} onToggleLang={setLang} />
       ) : view === 'saved' ? (
-        <SavedView onNavigate={navigateTo} />
+        <SavedView lang={lang} onToggleLang={setLang} onNavigate={navigateTo} />
       ) : view === 'alerts' ? (
-        <AlertsView onNavigate={navigateTo} />
+        <AlertsView lang={lang} onToggleLang={setLang} onNavigate={navigateTo} />
       ) : (
         <TendersWorkspace
           lang={lang}

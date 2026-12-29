@@ -3,7 +3,6 @@ import {
   Bookmark,
   FileText,
   Gavel,
-  Globe2,
   Home,
   PanelLeftClose,
   PanelLeftOpen,
@@ -47,7 +46,6 @@ export function NavRail({
 
   const manageItems: Array<{ key: ViewKey; label: string; icon: typeof FileText }> = [
     { key: 'ai-settings', label: t.navAiSettings, icon: SlidersHorizontal },
-    { key: 'sources', label: t.navSources, icon: Globe2 },
     { key: 'auth', label: t.navAuth, icon: UserCheck },
     { key: 'home', label: lang === 'ar' ? 'الرئيسية' : 'Accueil', icon: Home },
   ];

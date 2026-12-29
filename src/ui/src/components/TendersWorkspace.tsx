@@ -3,7 +3,6 @@ import {
   Bookmark,
   Check,
   ChevronDown,
-  Download,
   ExternalLink,
   FolderOpen,
   Layers,
@@ -23,6 +22,7 @@ import {
   saveTenderItem,
 } from '../api';
 import { COPY } from '../i18n';
+import { LangSwitcher } from './LangSwitcher';
 import type {
   FacetsResponse,
   Lang,
@@ -225,26 +225,7 @@ export function TendersWorkspace({
             />
           </div>
 
-          <div className="inline-flex items-center rounded-lg bg-[#F4F5F7] border border-[#ECEEF2] p-1 gap-1 shrink-0">
-            <button
-              type="button"
-              onClick={() => onToggleLang('fr')}
-              className={`rounded px-2 py-1 text-[12px] font-medium ${
-                lang === 'fr' ? 'bg-white text-[#18181B] border border-[#ECEEF2]' : 'text-[#71717A]'
-              }`}
-            >
-              FR
-            </button>
-            <button
-              type="button"
-              onClick={() => onToggleLang('ar')}
-              className={`rounded px-2 py-1 text-[12px] font-medium ${
-                lang === 'ar' ? 'bg-white text-[#18181B] border border-[#ECEEF2]' : 'text-[#71717A]'
-              }`}
-            >
-              العربية
-            </button>
-          </div>
+          <LangSwitcher lang={lang} onToggleLang={onToggleLang} />
         </div>
       </header>
 
@@ -548,8 +529,8 @@ export function TendersWorkspace({
         )}
       </section>
 
-      {/* Co-planar 60/40 Split */}
-      <div className="grid grid-cols-1 lg:grid-cols-[60fr_40fr] gap-6 items-start min-w-0">
+      {/* Spacious 54/46 Split */}
+      <div className="grid grid-cols-1 lg:grid-cols-[54fr_46fr] gap-7 items-start min-w-0">
         {/* Feed */}
         <section className="flex flex-col gap-4 min-w-0">
           {loading ? (
@@ -683,13 +664,13 @@ export function TendersWorkspace({
           )}
         </section>
 
-        {/* Right Docked Detail Pane (overlay sheet on < lg when selected) */}
+        {/* Right Docked Detail Pane (spacious & comfortable) */}
         <aside
           className={`${
             mobileDetailOpen
-              ? 'fixed inset-0 z-40 overflow-y-auto bg-[#FCFCFD] p-4 pb-24 lg:static lg:inset-auto lg:z-auto lg:overflow-visible lg:bg-white lg:p-6'
-              : 'hidden lg:flex lg:p-6'
-          } rounded-none lg:rounded-[14px] bg-white border border-[#ECEEF2] flex-col gap-5 min-w-0`}
+              ? 'fixed inset-0 z-40 overflow-y-auto bg-[#FCFCFD] p-5 pb-24 lg:static lg:inset-auto lg:z-auto lg:overflow-visible lg:bg-white lg:p-7'
+              : 'hidden lg:flex lg:p-7'
+          } rounded-none lg:rounded-2xl bg-white border border-[#ECEEF2] flex-col gap-6 min-w-0`}
         >
           {mobileDetailOpen && (
             <button
@@ -705,55 +686,64 @@ export function TendersWorkspace({
             <p className="text-[14px] text-[#71717A]">Sélectionnez un marché pour afficher ses détails.</p>
           ) : (
             <>
-              <header className="flex flex-col gap-2.5 pb-4 border-b border-[#ECEEF2]">
+              <header className="flex flex-col gap-3 pb-5 border-b border-[#ECEEF2]">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="rounded-full bg-[#EEF2FF] text-[#3730A3] px-2.5 py-1 text-[12px] font-medium">
+                  <span className="rounded-full bg-[#EFF4FA] text-[#1A4B84] px-3 py-1 text-[12px] font-medium">
                     {activeTender.primary_source_name}
                   </span>
-                  <span className="text-[12px] text-[#71717A] tabular-nums" dir="ltr">
-                    {activeTender.reference || '—'}
+                  <span className="text-[12.5px] font-medium text-[#71717A] tabular-nums" dir="ltr">
+                    {activeTender.reference || activeTender.tender_kind.toUpperCase()}
                   </span>
                 </div>
                 <h2 className="text-[18px] font-semibold leading-snug text-[#18181B]" dir="auto">
                   {activeTender.title}
                 </h2>
-                <p className="text-[13px] text-[#52525B]" dir="auto">
+                <p className="text-[13.5px] text-[#52525B]" dir="auto">
                   {activeTender.buyer_name || activeTender.primary_source_name}
                   {activeTender.location_raw ? ` · ${activeTender.location_raw}` : ''}
                 </p>
               </header>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-lg bg-[#F8F9FB] p-3 flex flex-col gap-0.5">
+              {/* Calm 2x2 Key-Value Metrics Surface */}
+              <div className="rounded-xl bg-[#FAF9F7] border border-[#ECEEF2] p-4 sm:p-5 grid grid-cols-2 gap-x-6 gap-y-4">
+                <div className="flex flex-col gap-1">
                   <span className="text-[12px] text-[#71717A]">{t.caution}</span>
-                  <span className="text-[14px] font-semibold tabular-nums" dir="ltr">
-                    {formatMad(activeTender.caution_mad, activeTender.currency)}
+                  <span className="text-[14.5px] font-semibold text-[#18181B] tabular-nums" dir="ltr">
+                    {activeTender.caution_mad ? (
+                      formatMad(activeTender.caution_mad, activeTender.currency)
+                    ) : (
+                      <span className="font-normal text-[#9CA3AF]">Non publiée</span>
+                    )}
                   </span>
                 </div>
-                <div className="rounded-lg bg-[#F8F9FB] p-3 flex flex-col gap-0.5">
+                <div className="flex flex-col gap-1">
                   <span className="text-[12px] text-[#71717A]">{t.deadline}</span>
-                  <span className="text-[14px] font-semibold tabular-nums" dir="ltr">
+                  <span className="text-[14.5px] font-semibold text-[#18181B] tabular-nums" dir="ltr">
                     {formatShortDate(activeTender.deadline_at)}
                   </span>
                 </div>
-                <div className="rounded-lg bg-[#F8F9FB] p-3 flex flex-col gap-0.5">
+                <div className="flex flex-col gap-1">
                   <span className="text-[12px] text-[#71717A]">{t.estimation}</span>
-                  <span className="text-[14px] font-semibold tabular-nums" dir="ltr">
-                    {formatMad(activeTender.estimation_mad, activeTender.currency)}
+                  <span className="text-[14.5px] font-semibold text-[#18181B] tabular-nums" dir="ltr">
+                    {activeTender.estimation_mad ? (
+                      formatMad(activeTender.estimation_mad, activeTender.currency)
+                    ) : (
+                      <span className="font-normal text-[#9CA3AF]">Non publiée</span>
+                    )}
                   </span>
                 </div>
-                <div className="rounded-lg bg-[#F8F9FB] p-3 flex flex-col gap-0.5">
+                <div className="flex flex-col gap-1">
                   <span className="text-[12px] text-[#71717A]">{t.modality}</span>
-                  <span className="text-[14px] font-semibold uppercase">
+                  <span className="text-[14.5px] font-semibold text-[#18181B] uppercase">
                     {activeTender.procedure_type || 'AOO'}
                   </span>
                 </div>
               </div>
 
               {p25 && p75 && (
-                <section className="rounded-lg bg-white border border-[#ECEEF2] p-4 flex flex-col gap-2.5">
+                <section className="rounded-xl bg-white border border-[#ECEEF2] p-4 sm:p-5 flex flex-col gap-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[13px] font-medium">{t.benchmarkTitle}</span>
+                    <span className="text-[13px] font-medium text-[#18181B]">{t.benchmarkTitle}</span>
                     <span className="text-[13px] font-semibold text-[#1A4B84] tabular-nums" dir="ltr">
                       {formatMad(p25)} – {formatMad(p75)}
                     </span>
@@ -763,28 +753,28 @@ export function TendersWorkspace({
                     <div className="absolute top-0 bottom-0 left-1/2 w-1 rounded-full bg-[#1A4B84]" />
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-1 text-[12px] text-[#71717A] tabular-nums" dir="ltr">
-                    <span>P25: {formatMad(p25)}</span>
-                    <span>P75: {formatMad(p75)}</span>
+                    <span>P25 : {formatMad(p25)}</span>
+                    <span>P75 : {formatMad(p75)}</span>
                   </div>
                 </section>
               )}
 
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-3">
                 <a
                   href={activeTender.source_url}
                   target="_blank"
                   rel="noreferrer"
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#1A4B84] text-white px-4 py-2.5 text-[14px] font-medium hover:bg-[#143A66]"
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#1A4B84] text-white px-4 py-2.5 text-[14px] font-medium hover:bg-[#143A66] transition-colors"
                 >
-                  <Download className="w-4 h-4" />
                   <span>{t.downloadDce}</span>
+                  <ExternalLink className="w-4 h-4 opacity-90" />
                 </a>
 
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-3">
                   <button
                     type="button"
                     onClick={() => handleFollow(activeTender.id)}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-white border border-[#ECEEF2] px-3 py-2 text-[13px] font-medium hover:bg-[#F8F9FB]"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-white border border-[#ECEEF2] px-3 py-2 text-[13px] font-medium text-[#18181B] hover:bg-[#FAF9F7] transition-colors"
                   >
                     <Bookmark className="w-4 h-4 text-[#71717A]" />
                     <span>{t.follow}</span>
@@ -792,30 +782,20 @@ export function TendersWorkspace({
                   <button
                     type="button"
                     onClick={() => handleAlertFromTender(activeTender)}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-white border border-[#ECEEF2] px-3 py-2 text-[13px] font-medium hover:bg-[#F8F9FB]"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-white border border-[#ECEEF2] px-3 py-2 text-[13px] font-medium text-[#18181B] hover:bg-[#FAF9F7] transition-colors"
                   >
                     <Bell className="w-4 h-4 text-[#71717A]" />
                     <span>{t.createAlert}</span>
                   </button>
                 </div>
 
-                {actionToast && <p className="text-[12px] text-[#1A4B84] font-medium">{actionToast}</p>}
-
-                <a
-                  href={activeTender.source_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-[13px] font-medium text-[#1A4B84] hover:underline pt-1"
-                >
-                  <span>{t.officialPortal}</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
+                {actionToast && <p className="text-[12.5px] text-[#1A4B84] font-medium">{actionToast}</p>}
               </div>
 
               {detail?.documents && detail.documents.length > 0 && (
-                <section className="rounded-lg bg-[#F8F9FB] border border-[#ECEEF2] p-3.5 flex flex-col gap-2">
+                <section className="rounded-xl bg-[#FAF9F7] border border-[#ECEEF2] p-4 flex flex-col gap-2.5">
                   <span className="text-[12.5px] font-semibold text-[#18181B]">
-                    Pièces & Dossiers ({detail.documents.length})
+                    Pièces &amp; Dossiers ({detail.documents.length})
                   </span>
                   <div className="flex flex-col gap-1.5">
                     {detail.documents.slice(0, 6).map((doc) => (
@@ -824,10 +804,10 @@ export function TendersWorkspace({
                         href={doc.source_url}
                         target="_blank"
                         rel="noreferrer"
-                        className="flex items-center justify-between gap-2 rounded-md bg-white border border-[#ECEEF2] px-2.5 py-1.5 text-[12px] text-[#1A4B84] hover:border-[#1A4B84]/40 transition-colors"
+                        className="flex items-center justify-between gap-2 rounded-lg bg-white border border-[#ECEEF2] px-3 py-2 text-[12.5px] text-[#1A4B84] hover:border-[#1A4B84]/40 transition-colors"
                       >
                         <span className="truncate">{doc.title || doc.doc_type.toUpperCase()}</span>
-                        <ExternalLink className="w-3 h-3 shrink-0" />
+                        <ExternalLink className="w-3.5 h-3.5 shrink-0" />
                       </a>
                     ))}
                   </div>
@@ -835,18 +815,18 @@ export function TendersWorkspace({
               )}
 
               {detail?.linked_sources && detail.linked_sources.length > 1 && (
-                <section className="rounded-lg bg-white border border-[#ECEEF2] p-3.5 flex flex-col gap-1.5">
+                <section className="flex flex-col gap-2 pt-2 border-t border-[#ECEEF2]">
                   <span className="text-[12px] font-medium text-[#71717A]">
-                    Publié sur plusieurs portails (dédupliqué)
+                    Également publié sur
                   </span>
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap gap-2">
                     {detail.linked_sources.map((ls) => (
                       <a
                         key={ls.code}
                         href={ls.url || activeTender.source_url}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 rounded-full bg-[#F4F5F7] px-2.5 py-1 text-[11.5px] font-medium text-[#18181B] hover:text-[#1A4B84]"
+                        className="inline-flex items-center gap-1 rounded-full bg-[#F4F5F7] px-3 py-1 text-[12px] font-medium text-[#18181B] hover:text-[#1A4B84]"
                       >
                         <span>{ls.name}</span>
                         <ExternalLink className="w-3 h-3 opacity-60" />
@@ -856,20 +836,23 @@ export function TendersWorkspace({
                 </section>
               )}
 
-              {detail?.versions && detail.versions.length > 0 && (
-                <section className="rounded-lg bg-[#FFFBEB] border border-[#FDE68A] p-3 flex flex-col gap-1">
-                  <span className="text-[12px] font-semibold text-[#92400E]">
-                    Historique & Rectificatifs ({detail.versions.length})
+              {detail?.versions && detail.versions.some((v) => v.version_no > 1 || v.change_type !== 'initial') && (
+                <section className="rounded-xl bg-[#FFFBEB] border border-[#FDE68A] p-4 flex flex-col gap-1.5">
+                  <span className="text-[12.5px] font-semibold text-[#92400E]">
+                    Rectificatifs détectés ({detail.versions.length - 1})
                   </span>
-                  {detail.versions.slice(0, 3).map((v) => (
-                    <span key={v.version_no} className="text-[11.5px] text-[#92400E] tabular-nums">
-                      v{v.version_no} · {v.change_type} · {formatShortDate(v.detected_at)}
-                    </span>
-                  ))}
+                  {detail.versions
+                    .filter((v) => v.version_no > 1 || v.change_type !== 'initial')
+                    .slice(0, 3)
+                    .map((v) => (
+                      <span key={v.version_no} className="text-[12px] text-[#92400E] tabular-nums">
+                        v{v.version_no} · {v.change_type} · {formatShortDate(v.detected_at)}
+                      </span>
+                    ))}
                 </section>
               )}
 
-              <footer className="pt-3 border-t border-[#ECEEF2]">
+              <footer className="pt-4 border-t border-[#ECEEF2]">
                 <p className="text-[12px] text-[#71717A] leading-relaxed">{t.disclaimer}</p>
               </footer>
             </>

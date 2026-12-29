@@ -22,6 +22,7 @@ import {
   runNormalScan,
   saveAiPreferences,
 } from '../api';
+import { LangSwitcher } from './LangSwitcher';
 import type { AiPreferences, FacetsResponse, Lang, NormalScanResponse, ViewKey } from '../types';
 
 interface NormalScanViewProps {
@@ -81,26 +82,7 @@ export function NormalScanView({ lang, onToggleLang, onNavigate, onOpenInFeed }:
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center rounded-lg bg-[#F4F5F7] border border-[#ECEEF2] p-0.5 gap-0.5">
-            <button
-              type="button"
-              onClick={() => onToggleLang('fr')}
-              className={`rounded-md px-2 py-1 text-[12px] font-medium ${
-                lang === 'fr' ? 'bg-white text-[#18181B]' : 'text-[#71717A]'
-              }`}
-            >
-              FR
-            </button>
-            <button
-              type="button"
-              onClick={() => onToggleLang('ar')}
-              className={`rounded-md px-2 py-1 text-[12px] font-medium ${
-                lang === 'ar' ? 'bg-white text-[#18181B]' : 'text-[#71717A]'
-              }`}
-            >
-              العربية
-            </button>
-          </div>
+          <LangSwitcher lang={lang} onToggleLang={onToggleLang} />
           <button
             type="button"
             onClick={() => onNavigate('ai-settings')}
@@ -312,6 +294,7 @@ export function NormalScanView({ lang, onToggleLang, onNavigate, onOpenInFeed }:
 
 interface AiSettingsViewProps {
   lang: Lang;
+  onToggleLang: (lang: Lang) => void;
   facets: FacetsResponse;
   onNavigate: (view: ViewKey) => void;
 }
@@ -331,7 +314,7 @@ const DEFAULT_PREFS: AiPreferences = {
 
 type SettingsSection = 'general' | 'budget' | 'sources' | 'keywords' | 'instructions';
 
-export function AiSettingsView({ lang, facets, onNavigate }: AiSettingsViewProps) {
+export function AiSettingsView({ lang, onToggleLang, facets, onNavigate }: AiSettingsViewProps) {
   const [prefs, setPrefs] = useState<AiPreferences>(DEFAULT_PREFS);
   const [includeText, setIncludeText] = useState('');
   const [excludeText, setExcludeText] = useState('');
@@ -417,6 +400,7 @@ export function AiSettingsView({ lang, facets, onNavigate }: AiSettingsViewProps
         </h1>
         <div className="flex items-center gap-2">
           {toast && <span className="text-[12.5px] font-medium text-[#1A4B84]">{toast}</span>}
+          <LangSwitcher lang={lang} onToggleLang={onToggleLang} />
           <button
             type="button"
             onClick={() => handleSave(false)}

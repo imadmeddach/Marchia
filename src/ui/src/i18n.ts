@@ -65,7 +65,7 @@ export const COPY: Record<
     downloadDce: 'Télécharger / Voir le DCE',
     follow: 'Suivre',
     createAlert: 'Créer une alerte',
-    officialPortal: 'Voir sur le portail officiel ↗',
+    officialPortal: 'Voir sur le portail officiel',
     disclaimer:
       'Agrégation non officielle à titre informatif. Vérifiez systématiquement les pièces officielles sur le portail source avant le dépôt des plis.',
     benchmarkTitle: 'Repère sectoriel (P25–P75)',
@@ -102,7 +102,7 @@ export const COPY: Record<
     downloadDce: 'تحميل ملف الاستشارة',
     follow: 'متابعة',
     createAlert: 'إنشاء تنبيه',
-    officialPortal: 'عرض في البوابة الرسمية ↗',
+    officialPortal: 'عرض في البوابة الرسمية',
     disclaimer:
       'تجميع غير رسمي لغرض الإخبار. يرجى التحقق دائماً من الوثائق الرسمية في البوابة الأصلية قبل إيداع العروض.',
     benchmarkTitle: 'المؤشر القطاعي (P25–P75)',

@@ -9,7 +9,6 @@ export type ViewKey =
   | 'results'
   | 'saved'
   | 'alerts'
-  | 'sources'
   | 'auth'
   | 'privacy'
   | 'delete-account';

@@ -17,6 +17,7 @@ import {
 import { useState } from 'react';
 import { formatMad, formatShortDate } from '../api';
 import { ensureFreshJwtToken } from '../auth';
+import { LangSwitcher } from './LangSwitcher';
 import type { Lang, TenderSummary, ViewKey } from '../types';
 
 interface AssistantChatProps {
@@ -621,26 +622,7 @@ export function AssistantChat({ lang, onToggleLang, onNavigate, onOpenInFeed }: 
           <Zap className="w-3.5 h-3.5 text-[#1A4B84]" />
           <span>Normal</span>
         </button>
-        <div className="inline-flex items-center rounded-full bg-[#F4F5F7] border border-[#ECEEF2] p-0.5 gap-0.5">
-          <button
-            type="button"
-            onClick={() => onToggleLang('fr')}
-            className={`rounded-full px-2 py-1 text-[11.5px] font-medium ${
-              lang === 'fr' ? 'bg-white text-[#18181B]' : 'text-[#71717A]'
-            }`}
-          >
-            FR
-          </button>
-          <button
-            type="button"
-            onClick={() => onToggleLang('ar')}
-            className={`rounded-full px-2 py-1 text-[11.5px] font-medium ${
-              lang === 'ar' ? 'bg-white text-[#18181B]' : 'text-[#71717A]'
-            }`}
-          >
-            العربية
-          </button>
-        </div>
+        <LangSwitcher lang={lang} onToggleLang={onToggleLang} />
       </header>
 
       {isEmpty ? (
