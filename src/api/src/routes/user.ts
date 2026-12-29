@@ -44,14 +44,16 @@ userRouter.put('/profile', async (c) => {
     return c.json({ error: 'Law 09-08 privacy consent is required' }, 400);
   }
 
-  const turnstileOk = await verifyTurnstile(
-    d.turnstile_token,
-    c.env.TURNSTILE_SECRET_KEY,
-    c.req.header('CF-Connecting-IP'),
-    c.env.APP_ENV
-  );
-  if (!turnstileOk) {
-    return c.json({ error: 'Security verification failed' }, 403);
+  if (c.env.TURNSTILE_SECRET_KEY) {
+    const turnstileOk = await verifyTurnstile(
+      d.turnstile_token,
+      c.env.TURNSTILE_SECRET_KEY,
+      c.req.header('CF-Connecting-IP'),
+      c.env.APP_ENV
+    );
+    if (!turnstileOk) {
+      return c.json({ error: 'Security verification failed' }, 403);
+    }
   }
 
   const sql = getSql(c.env);

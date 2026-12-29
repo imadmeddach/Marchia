@@ -57,7 +57,16 @@ export function AuthOnboarding({
     try {
       if (email.trim() && password.length >= 6) {
         if (mode === 'signup') {
-          await signUpWithNeonAuth(email.trim(), password, companyName.trim());
+          try {
+            await signUpWithNeonAuth(email.trim(), password, companyName.trim());
+          } catch (signupErr) {
+            const msg = signupErr instanceof Error ? signupErr.message.toLowerCase() : '';
+            if (msg.includes('exist') || msg.includes('already')) {
+              await signInWithNeonAuth(email.trim(), password);
+            } else {
+              throw signupErr;
+            }
+          }
         } else {
           await signInWithNeonAuth(email.trim(), password);
         }
