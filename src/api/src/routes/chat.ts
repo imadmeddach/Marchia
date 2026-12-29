@@ -41,6 +41,7 @@ const chatRequestSchema = z.object({
   conversation_id: z.string().uuid().optional(),
   message: z.string().trim().min(1).max(1500),
   source_codes: z.array(z.string().trim()).max(20).optional(),
+  use_profile: z.boolean().default(true),
   lang: z.enum(['fr', 'ar']).default('fr'),
 });
 
@@ -184,7 +185,7 @@ async function runLLMText(
   systemPrompt: string,
   userPrompt: string,
   opts: { json?: boolean; maxTokens?: number } = {}
-): Promise<string> {
+): Promise<{ text: string; model: string }> {
   const maxTokens = opts.maxTokens ?? 700;
   if (env.GEMINI_API_KEY) {
     const endpoint =
@@ -206,7 +207,10 @@ async function runLLMText(
       const data = (await resp.json()) as {
         candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
       };
-      return data.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
+      return {
+        text: data.candidates?.[0]?.content?.parts?.[0]?.text ?? '',
+        model: 'gemini-2.5-flash-lite',
+      };
     }
   }
 
@@ -222,10 +226,13 @@ async function runLLMText(
       max_tokens: maxTokens,
       temperature: opts.json ? 0 : 0.2,
     });
-    return (res as { response?: string }).response ?? '';
+    return {
+      text: (res as { response?: string }).response ?? '',
+      model: opts.json ? 'Llama 3.1 8B' : 'Llama 3.3 70B',
+    };
   }
 
-  return '';
+  return { text: '', model: 'Analyse SQL' };
 }
 
 async function extractIntentWithLLM(
@@ -248,7 +255,7 @@ async function extractIntentWithLLM(
     'tender_kinds (subset of ao,bdc), wants_stats (boolean), wants_awards (boolean), wants_profile (boolean).';
 
   try {
-    const rawJson = await runLLMText(env, systemPrompt, `User: ${message}`, { json: true, maxTokens: 240 });
+    const { text: rawJson } = await runLLMText(env, systemPrompt, `User: ${message}`, { json: true, maxTokens: 240 });
     const match = rawJson.match(/\{[\s\S]*\}/);
     if (match) {
       const parsed = JSON.parse(match[0]) as Partial<ExtractedIntent>;
@@ -523,7 +530,7 @@ chatRouter.post('/normal-scan', async (c) => {
         estimation_mad: it.estimation_mad,
         reasons: it.match_reasons,
       }));
-      const llmBrief = await runLLMText(
+      const { text: llmBrief } = await runLLMText(
         c.env,
         lang === 'ar'
           ? 'أنت مساعد استراتيجي للصفقات العمومية بالمغرب. لخص الأولويات بدقة من المعطيات فقط دون اختلاق أي أرقام.'
@@ -589,7 +596,7 @@ chatRouter.post('/', async (c) => {
     return c.json({ error: 'Invalid chat payload' }, 400);
   }
 
-  const { conversation_id, message, source_codes, lang } = parsed.data;
+  const { conversation_id, message, source_codes, use_profile, lang } = parsed.data;
   const sql = getSql(c.env);
 
   // Enforce 20 messages/day free quota per user
@@ -621,246 +628,345 @@ chatRouter.post('/', async (c) => {
     VALUES (${convId}::uuid, 'user', ${message})
   `;
 
-  // Load user profile & AI prefs so personalized questions work seamlessly
-  const profileRows = await sql`
-    SELECT company_name, sector_ids, region_ids, source_codes, ai_preferences
-    FROM user_profiles
-    WHERE user_id = ${userId}
-    LIMIT 1
-  `;
-  const profile = profileRows[0] as Record<string, unknown> | undefined;
-  const aiPrefs = mergeAiPrefs(profile?.ai_preferences);
-
-  // Tool 1: Extract structured query intent (main language = French)
-  const intent = await extractIntentWithLLM(c.env, message, source_codes);
-
-  // Enrich intent with exact 64-node hierarchical sub-domains from Neon
-  const normMsg = ` ${normalizeSearchText(message)} `;
-  const childSectors = (await sql`
-    SELECT code, name_fr, keywords
-    FROM sectors
-    WHERE parent_id IS NOT NULL
-  `) as Array<{ code: string; name_fr: string; keywords: unknown }>;
-  const matchedChildCodes: string[] = [];
-  for (const cs of childSectors) {
-    const kws = Array.isArray(cs.keywords) ? (cs.keywords as string[]) : [];
-    const hit = kws.some((k) => {
-      const nk = normalizeSearchText(String(k));
-      return nk.length >= 4 && normMsg.includes(` ${nk} `);
-    });
-    if (hit) matchedChildCodes.push(cs.code);
-  }
-  if (matchedChildCodes.length > 0) {
-    intent.sector_codes = [...new Set([...matchedChildCodes, ...intent.sector_codes])].slice(0, 8);
-  }
-
-  // Tool 2: Grounded SQL search over tenders (including references, description, caution, estimation, lots)
-  const params: unknown[] = [];
-  const conds: string[] = [`t.status != 'cancelled'`];
-
-  if (intent.references.length) {
-    params.push(intent.references);
-    conds.push(`t.reference = ANY($${params.length}::text[])`);
-  } else {
-    if (intent.source_codes.length) {
-      params.push(intent.source_codes);
-      conds.push(`src.code = ANY($${params.length}::text[])`);
-    } else if (intent.wants_profile && aiPrefs.preferred_source_codes.length) {
-      params.push(aiPrefs.preferred_source_codes);
-      conds.push(`src.code = ANY($${params.length}::text[])`);
-    }
-
-    if (intent.tender_kinds.length) {
-      params.push(intent.tender_kinds);
-      conds.push(`t.tender_kind = ANY($${params.length}::text[])`);
-    }
-
-    if (intent.region_codes.length) {
-      params.push(intent.region_codes);
-      conds.push(`r.code = ANY($${params.length}::text[])`);
-    } else if (intent.wants_profile && Array.isArray(profile?.region_ids) && (profile.region_ids as number[]).length) {
-      params.push(profile.region_ids);
-      conds.push(`t.region_id = ANY($${params.length}::int[])`);
-    }
-
-    if (intent.sector_codes.length) {
-      params.push(intent.sector_codes);
-      conds.push(`EXISTS (
-        SELECT 1 FROM tender_sectors ts
-        JOIN sectors sec ON sec.id = ts.sector_id
-        LEFT JOIN sectors psec ON psec.id = sec.parent_id
-        WHERE ts.tender_id = t.id AND (sec.code = ANY($${params.length}::text[]) OR psec.code = ANY($${params.length}::text[]))
-      )`);
-    } else if (intent.wants_profile && Array.isArray(profile?.sector_ids) && (profile.sector_ids as number[]).length) {
-      params.push(profile.sector_ids);
-      conds.push(`EXISTS (
-        SELECT 1 FROM tender_sectors ts WHERE ts.tender_id = t.id AND ts.sector_id = ANY($${params.length}::int[])
-      )`);
-    }
-
-    if (intent.keywords.length && !intent.sector_codes.length) {
-      const kwConds = intent.keywords.map((kw) => {
-        params.push(`%${kw}%`);
-        return `(t.title_norm ILIKE $${params.length} OR COALESCE(t.extra_json->>'raw_card_excerpt','') ILIKE $${params.length} OR COALESCE(t.buyer_name,'') ILIKE $${params.length})`;
-      });
-      conds.push(`(${kwConds.join(' OR ')})`);
-    }
-  }
-
-  const matchedTenders = (await sql.query(
-    `
-    SELECT t.id, t.reference, t.title, t.tender_kind, t.procedure_type, t.buyer_name, t.location_raw,
-           t.deadline_at, t.estimation_mad, t.caution_mad, t.lots_count, t.extra_json,
-           t.currency, t.status, t.source_url, src.code AS primary_source_code, src.name AS primary_source_name,
-           src.overlap_mode, r.name_fr AS region_name_fr
-    FROM tenders t
-    JOIN sources src ON src.id = t.source_id
-    LEFT JOIN regions r ON r.id = t.region_id
-    WHERE ${conds.join(' AND ')}
-    ORDER BY (t.deadline_at IS NULL) ASC, t.deadline_at ASC NULLS LAST, t.updated_at DESC
-    LIMIT 6
-    `,
-    params
-  )) as Array<Record<string, unknown>>;
-
-  const citedIds = matchedTenders.map((t) => String(t.id));
-
-  // Tool 3: Deep context for cited tenders (documents, rectificatifs, awards/PVs) + aggregate stats
-  const [docsRows, offersRows, statsRows] = await Promise.all([
-    citedIds.length
-      ? sql.query(
-          `SELECT tender_id, doc_type, title, source_url FROM tender_documents WHERE tender_id = ANY($1::uuid[]) LIMIT 15`,
-          [citedIds]
-        )
-      : Promise.resolve([]),
-    citedIds.length || intent.wants_awards
-      ? sql.query(
-          `SELECT o.tender_id, t.reference, t.title, o.bidder_name, o.offre_apres_mad, o.is_winner, o.award_date
-           FROM tender_offers o
-           JOIN tenders t ON t.id = o.tender_id
-           ${citedIds.length && !intent.wants_awards ? 'WHERE o.tender_id = ANY($1::uuid[])' : ''}
-           ORDER BY o.award_date DESC NULLS LAST, o.id DESC
-           LIMIT 8`,
-          citedIds.length && !intent.wants_awards ? [citedIds] : []
-        )
-      : Promise.resolve([]),
-    intent.wants_stats
-      ? sql.query(
-          `SELECT COUNT(*)::int AS matching_total,
-                  COUNT(*) FILTER (WHERE t.deadline_at BETWEEN NOW() AND NOW() + INTERVAL '30 days')::int AS closing_30d,
-                  COALESCE(SUM(t.estimation_mad), 0)::numeric AS total_estimation_mad
-           FROM tenders t
-           JOIN sources src ON src.id = t.source_id
-           LEFT JOIN regions r ON r.id = t.region_id
-           WHERE ${conds.join(' AND ')}`,
-          params
-        )
-      : Promise.resolve([]),
-  ]);
-
-  const statsSummary = (statsRows as Array<Record<string, unknown>>)[0] ?? null;
-
-  // Step 4: Grounded synthesis (LLM if available, else rich deterministic French briefing)
-  let replyText = '';
-  if (c.env.GEMINI_API_KEY || c.env.AI) {
-    try {
-      const groundingPayload = {
-        stats: statsSummary,
-        tenders: matchedTenders.map((t) => ({
-          ref: t.reference,
-          kind: t.tender_kind,
-          source: t.primary_source_name,
-          buyer: t.buyer_name,
-          region: t.region_name_fr,
-          title: t.title,
-          excerpt: (t.extra_json as Record<string, unknown> | undefined)?.raw_card_excerpt ?? null,
-          deadline_at: t.deadline_at,
-          estimation_mad: t.estimation_mad,
-          caution_mad: t.caution_mad,
-          lots_count: t.lots_count,
-          status: t.status,
-          url: t.source_url,
-        })),
-        documents: docsRows,
-        awards: offersRows,
-      };
-      const synthPrompt =
-        lang === 'ar'
-          ? 'أنت مساعد مرشيا الخبير في الصفقات العمومية بالمغرب. أجب باللغة العربية اعتماداً فقط على المعطيات الموجودة في JSON أسفله دون أي اختلاق.'
-          : "Tu es l'assistant expert Marchia sur les marchés publics marocains. Réponds en français clair et structuré (avec puces si utile) en utilisant UNIQUEMENT les faits présents dans le JSON ci-dessous : cite les références, acheteurs, dates limites, cautions, estimations, pièces/DCE ou attributions. N'invente jamais aucun chiffre ni marché.";
-      const generated = await runLLMText(
-        c.env,
-        synthPrompt,
-        `Instructions utilisateur: ${aiPrefs.custom_instructions || 'Aucune'}\nQuestion: ${message}\nDonnées vérifiées Neon:\n${JSON.stringify(groundingPayload)}`,
-        { maxTokens: 600 }
-      );
-      if (generated.trim()) {
-        replyText = generated.trim();
-      }
-    } catch {
-      // fall through to rich deterministic summary
-    }
-  }
-
-  if (!replyText) {
-    if (matchedTenders.length > 0) {
-      const lines: string[] = [];
-      if (statsSummary) {
-        lines.push(
-          lang === 'ar'
-            ? `إجمالي الصفقات المطابقة: ${statsSummary.matching_total} (تغلق خلال 30 يوماً: ${statsSummary.closing_30d} · الحجم التقديري: ${formatMadSimple(statsSummary.total_estimation_mad)}).`
-            : `Analyse du catalogue Marchia : **${statsSummary.matching_total} marchés actifs** correspondent à votre requête (dont **${statsSummary.closing_30d}** clôturant sous 30 jours, estimation cumulée : **${formatMadSimple(statsSummary.total_estimation_mad)}**).`
-        );
-      } else {
-        lines.push(
-          lang === 'ar'
-            ? `تم استخراج ${matchedTenders.length} صفقات مطابقة من قاعدة بيانات مرشيا الموحدة:`
-            : `Voici les **${matchedTenders.length} marchés** les plus pertinents extraits de la base unifiée Marchia :`
-        );
-      }
-
-      if ((docsRows as Array<Record<string, unknown>>).length > 0) {
-        lines.push(
-          lang === 'ar'
-            ? `الوثائق المتاحة: ${(docsRows as Array<Record<string, unknown>>).length} ملفات استشارة.`
-            : `Documents/DCE repérés sur ces dossiers : **${(docsRows as Array<Record<string, unknown>>).length} pièce(s)** disponibles via les fiches ci-dessous.`
-        );
-      }
-      if ((offersRows as Array<Record<string, unknown>>).length > 0) {
-        lines.push(
-          lang === 'ar'
-            ? `نتائج الإسناد: ${(offersRows as Array<Record<string, unknown>>).length} عروض مسجلة.`
-            : `Historique / PV d'attribution : **${(offersRows as Array<Record<string, unknown>>).length} offre(s)** trouvées.`
-        );
-      }
-      replyText = lines.join('\n\n');
-    } else {
-      replyText =
-        lang === 'ar'
-          ? 'لم يتم العثور على نتائج مطابقة حالياً بهذه المعايير. جرب توسيع القطاع أو الجهة أو استخدام مسح Normal.'
-          : "Aucun marché actif ne correspond exactement à ces critères. Essayez d'élargir le secteur, la région, ou lancez un scan **Normal** sur votre profil.";
-    }
-  }
-
-  await sql`
-    INSERT INTO ai_messages (conversation_id, role, content, cited_tender_ids)
-    VALUES (${convId}::uuid, 'assistant', ${replyText}, ${citedIds}::uuid[])
-  `;
-  await sql`UPDATE ai_conversations SET updated_at = NOW() WHERE id = ${convId}::uuid`;
-
   return streamSSE(c, async (stream) => {
+    const emitStep = async (
+      id: string,
+      status: 'pending' | 'in_progress' | 'done',
+      title: string,
+      detail: string
+    ) => {
+      await stream.writeSSE({
+        data: JSON.stringify({ type: 'step', id, status, title, detail }),
+      });
+    };
+
     await stream.writeSSE({
-      data: JSON.stringify({
-        type: 'meta',
-        conversation_id: convId,
-        intent,
-        stats: statsSummary,
-        documents_count: (docsRows as unknown[]).length,
-        awards_count: (offersRows as unknown[]).length,
-      }),
+      data: JSON.stringify({ type: 'meta', conversation_id: convId }),
     });
-    await stream.writeSSE({ data: JSON.stringify({ type: 'token', text: replyText }) });
+
+    // Step 1: Load User Profile & AI Preferences
+    await emitStep(
+      'profile',
+      'in_progress',
+      'Lecture du profil & paramètres IA',
+      use_profile ? 'Chargement de vos secteurs, régions et exclusions...' : 'Mode catalogue global activé...'
+    );
+
+    const profileRows = await sql`
+      SELECT company_name, sector_ids, region_ids, source_codes, min_budget_mad, max_budget_mad, ai_preferences
+      FROM user_profiles
+      WHERE user_id = ${userId}
+      LIMIT 1
+    `;
+    const profile = profileRows[0] as Record<string, unknown> | undefined;
+    const aiPrefs = mergeAiPrefs(profile?.ai_preferences);
+    const profSectors = Array.isArray(profile?.sector_ids) ? (profile.sector_ids as number[]) : [];
+    const profRegions = Array.isArray(profile?.region_ids) ? (profile.region_ids as number[]) : [];
+    const profSources =
+      aiPrefs.preferred_source_codes.length > 0
+        ? aiPrefs.preferred_source_codes
+        : Array.isArray(profile?.source_codes)
+        ? (profile.source_codes as string[])
+        : [];
+    const applyProfile = Boolean(use_profile && (profSectors.length || profRegions.length || profSources.length || aiPrefs.exclude_keywords.length));
+
+    await emitStep(
+      'profile',
+      'done',
+      'Lecture du profil & paramètres IA',
+      applyProfile
+        ? `${profile?.company_name || 'Profil'} · ${profSectors.length} secteur(s) · ${profRegions.length} région(s) · ${aiPrefs.exclude_keywords.length} exclusion(s)`
+        : 'Catalogue unifié complet (sans filtre profil)'
+    );
+
+    // Step 2: Analyze Intent + Match 64 Hierarchical Sectors
+    await emitStep(
+      'intent',
+      'in_progress',
+      'Analyse de la question & domaines',
+      'Compréhension du besoin et correspondance sur 64 secteurs...'
+    );
+
+    const intent = await extractIntentWithLLM(c.env, message, source_codes);
+    const normMsg = ` ${normalizeSearchText(message)} `;
+    const childSectors = (await sql`
+      SELECT code, name_fr, keywords
+      FROM sectors
+      WHERE parent_id IS NOT NULL
+    `) as Array<{ code: string; name_fr: string; keywords: unknown }>;
+
+    const matchedChildCodes: string[] = [];
+    for (const cs of childSectors) {
+      const kws = Array.isArray(cs.keywords) ? (cs.keywords as string[]) : [];
+      const hit = kws.some((k) => {
+        const nk = normalizeSearchText(String(k));
+        return nk.length >= 4 && normMsg.includes(` ${nk} `);
+      });
+      if (hit) matchedChildCodes.push(cs.code);
+    }
+    if (matchedChildCodes.length > 0) {
+      intent.sector_codes = [...new Set([...matchedChildCodes, ...intent.sector_codes])].slice(0, 8);
+    }
+
+    const intentParts: string[] = [];
+    if (intent.source_codes.length) intentParts.push(`Portails: ${intent.source_codes.join(', ')}`);
+    if (intent.sector_codes.length) intentParts.push(`Secteurs: ${intent.sector_codes.slice(0, 3).join(', ')}`);
+    if (intent.region_codes.length) intentParts.push(`Régions: ${intent.region_codes.join(', ')}`);
+    if (intent.keywords.length) intentParts.push(`Termes: ${intent.keywords.join(', ')}`);
+
+    await emitStep(
+      'intent',
+      'done',
+      'Analyse de la question & domaines',
+      intentParts.length ? intentParts.join(' · ') : 'Recherche sémantique multi-sources'
+    );
+
+    // Step 3: Grounded SQL Search over 2,800+ Tenders, Documents & Awards
+    await emitStep(
+      'search',
+      'in_progress',
+      'Recherche SQL & vérification des dossiers',
+      'Interrogation des marchés ouverts, BDC, cautions et attributions...'
+    );
+
+    const buildQuery = (withProfileScope: boolean) => {
+      const params: unknown[] = [];
+      const conds: string[] = [`t.status != 'cancelled'`];
+
+      if (intent.references.length) {
+        params.push(intent.references);
+        conds.push(`t.reference = ANY($${params.length}::text[])`);
+      } else {
+        if (intent.source_codes.length) {
+          params.push(intent.source_codes);
+          conds.push(`src.code = ANY($${params.length}::text[])`);
+        } else if (withProfileScope && profSources.length) {
+          params.push(profSources);
+          conds.push(`src.code = ANY($${params.length}::text[])`);
+        }
+
+        if (intent.tender_kinds.length) {
+          params.push(intent.tender_kinds);
+          conds.push(`t.tender_kind = ANY($${params.length}::text[])`);
+        } else if (withProfileScope && aiPrefs.include_kinds.length && aiPrefs.include_kinds.length < 2) {
+          params.push(aiPrefs.include_kinds);
+          conds.push(`t.tender_kind = ANY($${params.length}::text[])`);
+        }
+
+        if (intent.region_codes.length) {
+          params.push(intent.region_codes);
+          conds.push(`r.code = ANY($${params.length}::text[])`);
+        } else if (withProfileScope && profRegions.length) {
+          params.push(profRegions);
+          conds.push(`t.region_id = ANY($${params.length}::int[])`);
+        }
+
+        if (intent.sector_codes.length) {
+          params.push(intent.sector_codes);
+          conds.push(`EXISTS (
+            SELECT 1 FROM tender_sectors ts
+            JOIN sectors sec ON sec.id = ts.sector_id
+            LEFT JOIN sectors psec ON psec.id = sec.parent_id
+            WHERE ts.tender_id = t.id AND (sec.code = ANY($${params.length}::text[]) OR psec.code = ANY($${params.length}::text[]))
+          )`);
+        } else if (withProfileScope && profSectors.length) {
+          params.push(profSectors);
+          conds.push(`EXISTS (
+            SELECT 1 FROM tender_sectors ts WHERE ts.tender_id = t.id AND ts.sector_id = ANY($${params.length}::int[])
+          )`);
+        }
+
+        if (intent.keywords.length && !intent.sector_codes.length) {
+          const kwConds = intent.keywords.map((kw) => {
+            params.push(`%${kw}%`);
+            return `(t.title_norm ILIKE $${params.length} OR COALESCE(t.extra_json->>'raw_card_excerpt','') ILIKE $${params.length} OR COALESCE(t.buyer_name,'') ILIKE $${params.length})`;
+          });
+          conds.push(`(${kwConds.join(' OR ')})`);
+        }
+
+        if (withProfileScope && aiPrefs.exclude_keywords.length) {
+          for (const ex of aiPrefs.exclude_keywords) {
+            const nex = normalizeSearchText(ex);
+            if (nex) {
+              params.push(`%${nex}%`);
+              conds.push(`t.title_norm NOT ILIKE $${params.length}`);
+            }
+          }
+        }
+      }
+      return { params, conds };
+    };
+
+    let broadenedFromProfile = false;
+    let { params, conds } = buildQuery(applyProfile);
+    const runSearch = async (p: unknown[], cnd: string[]) =>
+      (await sql.query(
+        `
+        SELECT t.id, t.reference, t.title, t.tender_kind, t.procedure_type, t.buyer_name, t.location_raw,
+               t.deadline_at, t.estimation_mad, t.caution_mad, t.lots_count, t.extra_json,
+               t.currency, t.status, t.source_url, src.code AS primary_source_code, src.name AS primary_source_name,
+               src.overlap_mode, r.name_fr AS region_name_fr
+        FROM tenders t
+        JOIN sources src ON src.id = t.source_id
+        LEFT JOIN regions r ON r.id = t.region_id
+        WHERE ${cnd.join(' AND ')}
+        ORDER BY ${intent.wants_awards ? "(t.status = 'awarded') DESC," : ''} (t.deadline_at IS NULL) ASC, t.deadline_at ASC NULLS LAST, t.updated_at DESC
+        LIMIT 6
+        `,
+        p
+      )) as Array<Record<string, unknown>>;
+
+    let matchedTenders = await runSearch(params, conds);
+    if (matchedTenders.length === 0 && applyProfile) {
+      broadenedFromProfile = true;
+      ({ params, conds } = buildQuery(false));
+      matchedTenders = await runSearch(params, conds);
+    }
+
+    const citedIds = matchedTenders.map((t) => String(t.id));
+
+    const [docsRows, offersRows, statsRows] = await Promise.all([
+      citedIds.length
+        ? sql.query(
+            `SELECT tender_id, doc_type, title, source_url FROM tender_documents WHERE tender_id = ANY($1::uuid[]) LIMIT 15`,
+            [citedIds]
+          )
+        : Promise.resolve([]),
+      citedIds.length || intent.wants_awards
+        ? sql.query(
+            `SELECT o.tender_id, t.reference, t.title, o.bidder_name, o.offre_apres_mad, o.is_winner, o.award_date
+             FROM tender_offers o
+             JOIN tenders t ON t.id = o.tender_id
+             ${citedIds.length && !intent.wants_awards ? 'WHERE o.tender_id = ANY($1::uuid[])' : ''}
+             ORDER BY o.award_date DESC NULLS LAST, o.id DESC
+             LIMIT 8`,
+            citedIds.length && !intent.wants_awards ? [citedIds] : []
+          )
+        : Promise.resolve([]),
+      intent.wants_stats || matchedTenders.length > 0
+        ? sql.query(
+            `SELECT COUNT(*)::int AS matching_total,
+                    COUNT(*) FILTER (WHERE t.deadline_at BETWEEN NOW() AND NOW() + INTERVAL '30 days')::int AS closing_30d,
+                    COALESCE(SUM(t.estimation_mad), 0)::numeric AS total_estimation_mad
+             FROM tenders t
+             JOIN sources src ON src.id = t.source_id
+             LEFT JOIN regions r ON r.id = t.region_id
+             WHERE ${conds.join(' AND ')}`,
+            params
+          )
+        : Promise.resolve([]),
+    ]);
+
+    const statsSummary = (statsRows as Array<Record<string, unknown>>)[0] ?? null;
+    await emitStep(
+      'search',
+      'done',
+      'Recherche SQL & vérification des dossiers',
+      `${statsSummary?.matching_total ?? matchedTenders.length} marché(s) correspondant(s) · ${(docsRows as unknown[]).length} pièce(s) · ${(offersRows as unknown[]).length} PV/attribution(s)`
+    );
+
+    // Step 4: Grounded AI Synthesis
+    await emitStep(
+      'synth',
+      'in_progress',
+      'Rédaction & contrôle des données',
+      'Synthèse intelligente ancrée sur Neon (zéro hallucination)...'
+    );
+
+    let replyText = '';
+    let modelUsed = 'Analyse SQL';
+
+    if (c.env.GEMINI_API_KEY || c.env.AI) {
+      try {
+        const groundingPayload = {
+          profile_applied: applyProfile && !broadenedFromProfile,
+          broadened_to_global_catalog: broadenedFromProfile,
+          stats: statsSummary,
+          tenders: matchedTenders.map((t) => ({
+            ref: t.reference,
+            kind: t.tender_kind,
+            source: t.primary_source_name,
+            buyer: t.buyer_name,
+            region: t.region_name_fr,
+            title: t.title,
+            excerpt: (t.extra_json as Record<string, unknown> | undefined)?.raw_card_excerpt ?? null,
+            deadline_at: t.deadline_at,
+            estimation_mad: t.estimation_mad,
+            caution_mad: t.caution_mad,
+            lots_count: t.lots_count,
+            status: t.status,
+            url: t.source_url,
+          })),
+          documents: docsRows,
+          awards: offersRows,
+        };
+        const synthPrompt =
+          lang === 'ar'
+            ? 'أنت مساعد مرشيا الخبير في الصفقات العمومية بالمغرب. أجب باللغة العربية اعتماداً فقط على المعطيات الموجودة في JSON أسفله دون أي اختلاق.'
+            : "Tu es l'assistant expert Marchia sur les marchés publics marocains. Réponds en français clair et structuré (avec puces si utile) en utilisant UNIQUEMENT les faits présents dans le JSON ci-dessous : cite les références, acheteurs, dates limites, cautions, estimations, pièces/DCE ou attributions. N'invente jamais aucun chiffre ni marché.";
+        const llmRes = await runLLMText(
+          c.env,
+          synthPrompt,
+          `Entreprise: ${profile?.company_name || 'Non renseignée'}\nInstructions utilisateur: ${aiPrefs.custom_instructions || 'Aucune'}\nQuestion: ${message}\nDonnées vérifiées Neon:\n${JSON.stringify(groundingPayload)}`,
+          { maxTokens: 650 }
+        );
+        if (llmRes.text.trim()) {
+          replyText = llmRes.text.trim();
+          modelUsed = llmRes.model;
+        }
+      } catch {
+        // fall through cleanly
+      }
+    }
+
+    if (!replyText) {
+      if (matchedTenders.length > 0) {
+        const lines: string[] = [];
+        if (broadenedFromProfile) {
+          lines.push(
+            lang === 'ar'
+              ? 'لم يتم العثور على نتائج داخل قطاعات ملفك، فتم توسيع البحث إلى كل البوابات:'
+              : 'Aucun résultat strict dans vos secteurs/régions enregistrés ; recherche élargie au catalogue global :'
+          );
+        }
+        if (statsSummary) {
+          lines.push(
+            lang === 'ar'
+              ? `إجمالي الصفقات المطابقة: ${statsSummary.matching_total} (تغلق خلال 30 يوماً: ${statsSummary.closing_30d} · الحجم التقديري: ${formatMadSimple(statsSummary.total_estimation_mad)}).`
+              : `Analyse du catalogue Marchia : **${statsSummary.matching_total} marchés actifs** correspondent à votre requête (dont **${statsSummary.closing_30d}** clôturant sous 30 jours, estimation cumulée : **${formatMadSimple(statsSummary.total_estimation_mad)}**).`
+          );
+        }
+        if ((docsRows as Array<Record<string, unknown>>).length > 0) {
+          lines.push(`Documents/DCE repérés : **${(docsRows as Array<Record<string, unknown>>).length} pièce(s)** disponibles.`);
+        }
+        if ((offersRows as Array<Record<string, unknown>>).length > 0) {
+          lines.push(`Attributions / PV récents : **${(offersRows as Array<Record<string, unknown>>).length} résultat(s)** trouvés.`);
+        }
+        replyText = lines.join('\n\n');
+      } else {
+        replyText =
+          lang === 'ar'
+            ? 'لم يتم العثور على نتائج مطابقة حالياً بهذه المعايير. جرب توسيع القطاع أو استخدام مسح Normal.'
+            : "Aucun marché actif ne correspond exactement à ces critères. Essayez d'élargir le secteur, la région, ou lancez un scan **Normal** sur votre profil.";
+      }
+    }
+
+    await emitStep('synth', 'done', 'Rédaction & contrôle des données', `Modèle actif : ${modelUsed}`);
+
+    await sql`
+      INSERT INTO ai_messages (conversation_id, role, content, cited_tender_ids)
+      VALUES (${convId}::uuid, 'assistant', ${replyText}, ${citedIds}::uuid[])
+    `;
+    await sql`UPDATE ai_conversations SET updated_at = NOW() WHERE id = ${convId}::uuid`;
+
+    // Stream answer progressively in smooth chunks like Claude/ChatGPT
+    const words = replyText.split(/(\s+)/);
+    for (let i = 0; i < words.length; i += 6) {
+      await stream.writeSSE({
+        data: JSON.stringify({ type: 'token', text: words.slice(i, i + 6).join('') }),
+      });
+    }
     await stream.writeSSE({ data: JSON.stringify({ type: 'tenders', items: matchedTenders }) });
-    await stream.writeSSE({ data: JSON.stringify({ type: 'done' }) });
+    await stream.writeSSE({ data: JSON.stringify({ type: 'done', model: modelUsed }) });
   });
 });
