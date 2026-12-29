@@ -28,6 +28,14 @@ def extract_prado_hidden_fields(soup: BeautifulSoup) -> dict[str, str]:
     return fields
 
 
+def canonicalize_prado_detail_url(href: str, base_url: str) -> str:
+    """Strip sub-tab params like &echanges so PMMP links open on the main consultation summary."""
+    cleaned = href.replace("&amp;", "&")
+    cleaned = re.sub(r"([?&])echanges(?:=[^&]*)?(&?)", lambda m: m.group(1) if m.group(2) else "", cleaned)
+    cleaned = re.sub(r"[?&]+$", "", cleaned)
+    return urljoin(base_url, cleaned)
+
+
 def parse_prado_cards(
     html: str,
     base_url: str,
@@ -59,9 +67,11 @@ def parse_prado_cards(
         if m_click:
             detail_href = m_click.group(1)
         if not detail_href:
-            a = card.select_one("a[href*='EntrepriseDetailsConsultation']")
-            if a:
-                detail_href = a.get("href")
+            anchors = card.select("a[href*='EntrepriseDetailsConsultation']")
+            non_echanges = [a for a in anchors if "echanges" not in (a.get("href") or "")]
+            chosen = non_echanges[0] if non_echanges else (anchors[0] if anchors else None)
+            if chosen:
+                detail_href = chosen.get("href")
         if not detail_href:
             continue
 
@@ -72,7 +82,7 @@ def parse_prado_cards(
             continue
         seen_ids.add(ext_id)
 
-        source_url = urljoin(base_url, detail_href)
+        source_url = canonicalize_prado_detail_url(detail_href, base_url)
 
         # Extract common labeled fields from card text
         m_ref = re.search(r"R[ée]f[ée]rence\s*:\s*([^\s|]+(?:\s*/\s*[^\s|]+)*)", text, re.I)
@@ -254,6 +264,7 @@ def fetch_prado_detail(
     if own_client:
         client = httpx.Client(headers=DEFAULT_HEADERS, timeout=20.0, follow_redirects=True)
     try:
+        tender.source_url = canonicalize_prado_detail_url(tender.source_url, base_url)
         resp = client.get(tender.source_url)
         if resp.status_code != 200:
             return tender
@@ -263,7 +274,7 @@ def fetch_prado_detail(
 
         if tender.caution_mad is None:
             m_caut = re.search(
-                r"Caution\s+provisoire(?:\s*\([^)]+\))?\s*:\s*([\d\s.,]+(?:DH|MAD)?)",
+                r"Caution\s+provisoire(?:\s*\([^)]+\))?(?:\s*\*)?\s*:\s*([\d\s.,]+(?:DH|MAD)?)",
                 text,
                 re.I,
             )
@@ -274,7 +285,7 @@ def fetch_prado_detail(
 
         if tender.estimation_mad is None:
             m_est = re.search(
-                r"Estimation(?:\s+TTC)?(?:\s*\([^)]+\))?\s*:\s*([\d\s.,]+(?:DH|MAD)?)",
+                r"Estimation(?:\s+TTC)?(?:\s*\([^)]+\))?(?:\s*\*)?\s*:\s*([\d\s.,]+(?:DH|MAD)?)",
                 text,
                 re.I,
             )

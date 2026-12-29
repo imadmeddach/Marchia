@@ -103,7 +103,7 @@ export async function saveProfile(payload: Record<string, unknown>): Promise<Use
 
 export async function fetchSaved() {
   const r = await authFetch('/api/saved', {}, false);
-  if (r.status === 401) return [];
+  if (r.status === 401) throw new Error('AUTH_REQUIRED');
   if (!r.ok) throw new Error('Failed to load saved');
   const data = (await r.json()) as { items: Array<Record<string, unknown>> };
   return data.items;
@@ -121,7 +121,7 @@ export async function saveTenderItem(tenderId: string, stage = 'to_study') {
 
 export async function fetchAlerts() {
   const r = await authFetch('/api/alerts', {}, false);
-  if (r.status === 401) return [];
+  if (r.status === 401) throw new Error('AUTH_REQUIRED');
   if (!r.ok) throw new Error('Failed to load alerts');
   const data = (await r.json()) as { items: Array<Record<string, unknown>> };
   return data.items;

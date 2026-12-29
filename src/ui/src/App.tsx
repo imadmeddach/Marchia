@@ -9,13 +9,49 @@ import { AlertsView, PrivacyPage, ResultsView, SavedView, SourcesView } from './
 import { TendersWorkspace } from './components/TendersWorkspace';
 import type { FacetsResponse, Lang, UserProfile, ViewKey } from './types';
 
-function resolveInitialView(): ViewKey {
-  const p = window.location.pathname;
+const VIEW_ROUTES: Record<ViewKey, string> = {
+  home: '/',
+  ao: '/ao',
+  bdc: '/bdc',
+  normal: '/normal',
+  assistant: '/assistant',
+  results: '/results',
+  saved: '/saved',
+  alerts: '/alerts',
+  'ai-settings': '/ai-settings',
+  sources: '/sources',
+  auth: '/login',
+  privacy: '/confidentialite',
+  'delete-account': '/suppression-compte',
+};
+
+const VIEW_TITLES: Record<ViewKey, string> = {
+  home: 'Marchia — Marchés Publics du Maroc',
+  ao: "Appels d'offres ouverts — Marchia",
+  bdc: 'Bons de commande (BDC) — Marchia',
+  normal: 'Scan Normal du mois — Marchia',
+  assistant: 'Assistant IA — Marchia',
+  results: 'Résultats, PV & Attributions — Marchia',
+  saved: 'Mes suivis — Marchia',
+  alerts: 'Alertes temps réel — Marchia',
+  'ai-settings': 'Paramètres IA — Marchia',
+  sources: 'Portails & Sources — Marchia',
+  auth: 'Connexion & Profil — Marchia',
+  privacy: 'Confidentialité (Loi 09-08) — Marchia',
+  'delete-account': 'Suppression de compte — Marchia',
+};
+
+function resolveViewFromPath(pathname: string): ViewKey {
+  const p = pathname.replace(/\/+$/, '') || '/';
   if (p === '/confidentialite') return 'privacy';
   if (p === '/suppression-compte') return 'delete-account';
   if (p === '/normal') return 'normal';
   if (p === '/ai-settings') return 'ai-settings';
   if (p === '/assistant') return 'assistant';
+  if (p === '/results') return 'results';
+  if (p === '/saved') return 'saved';
+  if (p === '/alerts') return 'alerts';
+  if (p === '/sources') return 'sources';
   if (p === '/login' || p === '/onboarding') return 'auth';
   if (p === '/ao') return 'ao';
   if (p === '/bdc') return 'bdc';
@@ -24,7 +60,7 @@ function resolveInitialView(): ViewKey {
 
 export function App() {
   const [lang, setLang] = useState<Lang>('fr');
-  const [view, setView] = useState<ViewKey>(resolveInitialView);
+  const [view, setView] = useState<ViewKey>(() => resolveViewFromPath(window.location.pathname));
   const [facets, setFacets] = useState<FacetsResponse>({
     sources: [],
     regions: [],
@@ -33,6 +69,27 @@ export function App() {
   });
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [searchSeed, setSearchSeed] = useState<{ q: string; sector?: string }>({ q: '' });
+
+  function navigateTo(nextView: ViewKey) {
+    setView(nextView);
+    const targetPath = VIEW_ROUTES[nextView] || '/';
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({ view: nextView }, '', targetPath);
+    }
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
+  useEffect(() => {
+    const onPopState = () => {
+      setView(resolveViewFromPath(window.location.pathname));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  useEffect(() => {
+    document.title = VIEW_TITLES[view] || 'Marchia — Marchés Publics du Maroc';
+  }, [view]);
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -49,11 +106,11 @@ export function App() {
       <HomeLanding
         lang={lang}
         onToggleLang={setLang}
-        onNavigate={setView}
+        onNavigate={navigateTo}
         sources={facets.sources}
         onSearch={(q, sectorCode) => {
           setSearchSeed({ q, sector: sectorCode });
-          setView('ao');
+          navigateTo('ao');
         }}
       />
     );
@@ -66,7 +123,7 @@ export function App() {
         facets={facets}
         existingProfile={profile}
         onProfileSaved={setProfile}
-        onNavigate={setView}
+        onNavigate={navigateTo}
       />
     );
   }
@@ -76,7 +133,7 @@ export function App() {
       <PrivacyPage
         mode={view === 'privacy' ? 'privacy' : 'delete'}
         lang={lang}
-        onNavigate={setView}
+        onNavigate={navigateTo}
       />
     );
   }
@@ -86,31 +143,31 @@ export function App() {
       <NavRail
         lang={lang}
         view={view}
-        onNavigate={setView}
+        onNavigate={navigateTo}
         companyName={profile?.company_name}
       />
       {view === 'assistant' ? (
-        <AssistantChat lang={lang} onToggleLang={setLang} onNavigate={setView} />
+        <AssistantChat lang={lang} onToggleLang={setLang} onNavigate={navigateTo} />
       ) : view === 'normal' ? (
         <NormalScanView
           lang={lang}
           onToggleLang={setLang}
-          onNavigate={setView}
+          onNavigate={navigateTo}
           onOpenInFeed={(q) => {
             setSearchSeed({ q });
-            setView('ao');
+            navigateTo('ao');
           }}
         />
       ) : view === 'ai-settings' ? (
-        <AiSettingsView lang={lang} facets={facets} onNavigate={setView} />
+        <AiSettingsView lang={lang} facets={facets} onNavigate={navigateTo} />
       ) : view === 'sources' ? (
         <SourcesView sources={facets.sources} />
       ) : view === 'results' ? (
         <ResultsView />
       ) : view === 'saved' ? (
-        <SavedView onNavigate={setView} />
+        <SavedView onNavigate={navigateTo} />
       ) : view === 'alerts' ? (
-        <AlertsView onNavigate={setView} />
+        <AlertsView onNavigate={navigateTo} />
       ) : (
         <TendersWorkspace
           lang={lang}

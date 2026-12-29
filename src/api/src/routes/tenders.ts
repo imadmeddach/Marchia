@@ -15,6 +15,7 @@ const listQuerySchema = z.object({
   minBudget: z.coerce.number().nonnegative().optional(),
   maxBudget: z.coerce.number().nonnegative().optional(),
   hideCancelled: z.enum(['true', 'false']).default('true'),
+  includeExpired: z.enum(['true', 'false']).default('false'),
   exclusiveOnly: z.enum(['true', 'false']).default('false'),
   sort: z.enum(['deadline_asc', 'recent', 'budget_desc']).default('deadline_asc'),
   page: z.coerce.number().int().min(1).default(1),
@@ -104,6 +105,9 @@ tendersRouter.get('/tenders', async (c) => {
 
   if (p.hideCancelled === 'true') {
     conds.push(`t.status != 'cancelled'`);
+  }
+  if (p.includeExpired !== 'true') {
+    conds.push(`(t.deadline_at IS NULL OR t.deadline_at >= NOW())`);
   }
   if (p.kind !== 'all') {
     params.push(p.kind);
@@ -206,10 +210,10 @@ tendersRouter.get('/tenders', async (c) => {
     sql.query(countQuery, params),
     sql`
       SELECT
-        COUNT(*) FILTER (WHERE status IN ('open', 'modified'))::int AS open_count,
-        COUNT(*) FILTER (WHERE src.overlap_mode = 'exclusive' AND t.status IN ('open', 'modified'))::int AS exclusive_count,
+        COUNT(*) FILTER (WHERE status IN ('open', 'modified') AND (t.deadline_at IS NULL OR t.deadline_at >= NOW()))::int AS open_count,
+        COUNT(*) FILTER (WHERE src.overlap_mode = 'exclusive' AND t.status IN ('open', 'modified') AND (t.deadline_at IS NULL OR t.deadline_at >= NOW()))::int AS exclusive_count,
         COUNT(*) FILTER (WHERE t.deadline_at BETWEEN NOW() AND NOW() + INTERVAL '7 days' AND t.status IN ('open', 'modified'))::int AS closing_week,
-        COALESCE(SUM(t.estimation_mad) FILTER (WHERE t.status IN ('open', 'modified')), 0)::numeric AS total_estimation_mad
+        COALESCE(SUM(t.estimation_mad) FILTER (WHERE t.status IN ('open', 'modified') AND (t.deadline_at IS NULL OR t.deadline_at >= NOW())), 0)::numeric AS total_estimation_mad
       FROM tenders t
       JOIN sources src ON src.id = t.source_id
     `,
@@ -252,7 +256,7 @@ tendersRouter.get('/tenders/:id', async (c) => {
 
   const [linkedSources, versions, documents, offers, sectors, benchmarkRows] = await Promise.all([
     sql`
-      SELECT s.code, s.name, ts.external_id, ts.source_url, ts.is_primary
+      SELECT s.code, s.name, ts.external_id, ts.source_url AS url, ts.is_primary
       FROM tender_sources ts
       JOIN sources s ON s.id = ts.source_id
       WHERE ts.canonical_tender_id = ${id}::uuid

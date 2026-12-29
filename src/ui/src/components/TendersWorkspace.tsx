@@ -797,6 +797,63 @@ export function TendersWorkspace({
                 </a>
               </div>
 
+              {detail?.documents && detail.documents.length > 0 && (
+                <section className="rounded-lg bg-[#F8F9FB] border border-[#ECEEF2] p-3.5 flex flex-col gap-2">
+                  <span className="text-[12.5px] font-semibold text-[#18181B]">
+                    Pièces & Dossiers ({detail.documents.length})
+                  </span>
+                  <div className="flex flex-col gap-1.5">
+                    {detail.documents.slice(0, 6).map((doc) => (
+                      <a
+                        key={doc.id}
+                        href={doc.source_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex items-center justify-between gap-2 rounded-md bg-white border border-[#ECEEF2] px-2.5 py-1.5 text-[12px] text-[#1A4B84] hover:border-[#1A4B84]/40 transition-colors"
+                      >
+                        <span className="truncate">{doc.title || doc.doc_type.toUpperCase()}</span>
+                        <ExternalLink className="w-3 h-3 shrink-0" />
+                      </a>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {detail?.linked_sources && detail.linked_sources.length > 1 && (
+                <section className="rounded-lg bg-white border border-[#ECEEF2] p-3.5 flex flex-col gap-1.5">
+                  <span className="text-[12px] font-medium text-[#71717A]">
+                    Publié sur plusieurs portails (dédupliqué)
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {detail.linked_sources.map((ls) => (
+                      <a
+                        key={ls.code}
+                        href={ls.url || activeTender.source_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 rounded-full bg-[#F4F5F7] px-2.5 py-1 text-[11.5px] font-medium text-[#18181B] hover:text-[#1A4B84]"
+                      >
+                        <span>{ls.name}</span>
+                        <ExternalLink className="w-3 h-3 opacity-60" />
+                      </a>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {detail?.versions && detail.versions.length > 0 && (
+                <section className="rounded-lg bg-[#FFFBEB] border border-[#FDE68A] p-3 flex flex-col gap-1">
+                  <span className="text-[12px] font-semibold text-[#92400E]">
+                    Historique & Rectificatifs ({detail.versions.length})
+                  </span>
+                  {detail.versions.slice(0, 3).map((v) => (
+                    <span key={v.version_no} className="text-[11.5px] text-[#92400E] tabular-nums">
+                      v{v.version_no} · {v.change_type} · {formatShortDate(v.detected_at)}
+                    </span>
+                  ))}
+                </section>
+              )}
+
               <footer className="pt-3 border-t border-[#ECEEF2]">
                 <p className="text-[12px] text-[#71717A] leading-relaxed">{t.disclaimer}</p>
               </footer>

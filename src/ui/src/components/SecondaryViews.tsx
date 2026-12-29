@@ -57,7 +57,9 @@ export function ResultsView() {
     <div className="flex-1 px-4 py-6 lg:px-9 lg:py-8 pb-24 max-w-6xl w-full mx-auto flex flex-col gap-6">
       <div>
         <h1 className="text-[22px] font-semibold">Résultats, PV & Attributions</h1>
-        <p className="text-[13px] text-[#71717A]">Historique des marchés attribués et extraits de PV.</p>
+        <p className="text-[13px] text-[#71717A]">
+          Historique des marchés attribués, montants retenus et extraits de PV.
+        </p>
       </div>
       <div className="flex flex-col gap-3">
         {items.length === 0 ? (
@@ -65,16 +67,61 @@ export function ResultsView() {
             Les PV et résultats d'attribution apparaîtront ici dès la synchronisation des résultats.
           </div>
         ) : (
-          items.map((item) => (
-            <div key={String(item.id)} className="rounded-[14px] bg-white border border-[#ECEEF2] p-5 flex flex-col gap-2">
-              <div className="flex items-center justify-between text-[12px] text-[#71717A]">
-                <span>{String(item.source_name || '')}</span>
-                <span>{String(item.reference || '')}</span>
-              </div>
-              <h2 className="text-[15px] font-semibold">{String(item.title || '')}</h2>
-              <span className="text-[13px] text-[#52525B]">{formatMad(item.estimation_mad as number)}</span>
-            </div>
-          ))
+          items.map((item) => {
+            const offers = Array.isArray(item.offers)
+              ? (item.offers as Array<{ bidder_name?: string; amount?: number | null; is_winner?: boolean; award_date?: string | null }>)
+              : [];
+            const winners = offers.filter((o) => o.is_winner);
+            const shownOffers = (winners.length ? winners : offers).slice(0, 3);
+            return (
+              <article
+                key={String(item.id)}
+                className="rounded-[14px] bg-white border border-[#ECEEF2] p-5 flex flex-col gap-2.5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#71717A]">
+                  <span className="rounded-full bg-[#F4F5F7] px-2.5 py-0.5 font-medium text-[#18181B]">
+                    {String(item.source_name || '')}
+                  </span>
+                  <div className="flex items-center gap-3 tabular-nums" dir="ltr">
+                    {item.reference ? <span>{String(item.reference)}</span> : null}
+                    {item.source_url ? (
+                      <a
+                        href={String(item.source_url)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-[#1A4B84] hover:underline font-medium"
+                      >
+                        Source ↗
+                      </a>
+                    ) : null}
+                  </div>
+                </div>
+                <h2 className="text-[15px] font-semibold text-[#18181B]" dir="auto">
+                  {String(item.title || '')}
+                </h2>
+                {shownOffers.length > 0 ? (
+                  <div className="flex flex-col gap-1.5 pt-1 border-t border-[#ECEEF2]">
+                    {shownOffers.map((of, i) => (
+                      <div key={i} className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
+                        <span className="font-medium text-[#047857]">
+                          {of.is_winner ? 'Attributaire : ' : 'Offre : '}
+                          <span className="text-[#18181B]">{of.bidder_name || 'Non précisé'}</span>
+                        </span>
+                        <span className="font-semibold tabular-nums text-[#18181B]" dir="ltr">
+                          {of.amount ? formatMad(of.amount) : formatMad(item.estimation_mad as number)}
+                          {of.award_date ? ` · ${formatShortDate(of.award_date)}` : ''}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <span className="text-[13px] text-[#52525B] tabular-nums" dir="ltr">
+                    Estimation / Montant : {formatMad(item.estimation_mad as number)}
+                  </span>
+                )}
+              </article>
+            );
+          })
         )}
       </div>
     </div>
@@ -83,8 +130,14 @@ export function ResultsView() {
 
 export function SavedView({ onNavigate }: { onNavigate: (v: ViewKey) => void }) {
   const [items, setItems] = useState<Array<Record<string, unknown>>>([]);
+  const [needsAuth, setNeedsAuth] = useState(false);
   useEffect(() => {
-    fetchSaved().then(setItems).catch(() => {});
+    fetchSaved()
+      .then((res) => {
+        setNeedsAuth(false);
+        setItems(res);
+      })
+      .catch(() => setNeedsAuth(true));
   }, []);
 
   return (
@@ -95,7 +148,20 @@ export function SavedView({ onNavigate }: { onNavigate: (v: ViewKey) => void }) 
           Parcourir les marchés
         </button>
       </div>
-      {items.length === 0 ? (
+      {needsAuth ? (
+        <div className="rounded-[14px] bg-white border border-[#ECEEF2] p-8 text-center flex flex-col items-center gap-3">
+          <p className="text-[14px] text-[#52525B]">
+            Connectez-vous pour synchroniser et retrouver vos appels d'offres suivis sur tous vos appareils.
+          </p>
+          <button
+            type="button"
+            onClick={() => onNavigate('auth')}
+            className="rounded-lg bg-[#1A4B84] text-white px-4 py-2 text-[13px] font-medium hover:bg-[#143A66]"
+          >
+            Se connecter / Créer un compte
+          </button>
+        </div>
+      ) : items.length === 0 ? (
         <div className="rounded-[14px] bg-white border border-[#ECEEF2] p-8 text-center text-[14px] text-[#71717A]">
           Aucun marché suivi pour l'instant. Cliquez sur « Suivre » depuis une fiche pour l'ajouter ici.
         </div>
@@ -118,8 +184,14 @@ export function SavedView({ onNavigate }: { onNavigate: (v: ViewKey) => void }) 
 
 export function AlertsView({ onNavigate }: { onNavigate: (v: ViewKey) => void }) {
   const [items, setItems] = useState<Array<Record<string, unknown>>>([]);
+  const [needsAuth, setNeedsAuth] = useState(false);
   useEffect(() => {
-    fetchAlerts().then(setItems).catch(() => {});
+    fetchAlerts()
+      .then((res) => {
+        setNeedsAuth(false);
+        setItems(res);
+      })
+      .catch(() => setNeedsAuth(true));
   }, []);
 
   return (
@@ -134,10 +206,23 @@ export function AlertsView({ onNavigate }: { onNavigate: (v: ViewKey) => void })
           onClick={() => onNavigate('auth')}
           className="rounded-lg bg-[#1A4B84] text-white px-4 py-2 text-[13px] font-medium"
         >
-          Modifier mon profil
+          {needsAuth ? 'Se connecter' : 'Modifier mon profil'}
         </button>
       </div>
-      {items.length === 0 ? (
+      {needsAuth ? (
+        <div className="rounded-[14px] bg-white border border-[#ECEEF2] p-8 text-center flex flex-col items-center gap-3">
+          <p className="text-[14px] text-[#52525B]">
+            Connectez-vous pour gérer vos règles d'alerte (E-mail, WhatsApp, Telegram) par secteur, région et portail.
+          </p>
+          <button
+            type="button"
+            onClick={() => onNavigate('auth')}
+            className="rounded-lg bg-[#1A4B84] text-white px-4 py-2 text-[13px] font-medium hover:bg-[#143A66]"
+          >
+            Se connecter / Créer un compte
+          </button>
+        </div>
+      ) : items.length === 0 ? (
         <div className="rounded-[14px] bg-white border border-[#ECEEF2] p-8 text-center text-[14px] text-[#71717A]">
           Aucune règle d'alerte configurée. Complétez votre onboarding pour créer votre première alerte.
         </div>
