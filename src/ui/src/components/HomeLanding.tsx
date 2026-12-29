@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { LangSwitcher } from './LangSwitcher';
+import { MarchiaLogo } from './MarchiaLogo';
 import type { FacetSource, Lang, ViewKey } from '../types';
 
 interface HomeLandingProps {
@@ -263,21 +264,9 @@ export function HomeLanding({ lang, onToggleLang, onNavigate, onSearch, sources 
           <button
             type="button"
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className="flex items-center gap-1.5 sm:gap-2 shrink-0"
+            className="flex items-center shrink-0"
           >
-            <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#111111] flex items-center justify-center text-white font-semibold text-[11px] sm:text-xs">
-              M
-            </div>
-            <span className="font-semibold text-[13.5px] sm:text-[15px] tracking-tight">Marchia</span>
-            <span
-              className={`hidden sm:inline-flex rounded-md border px-1.5 py-0.5 text-[10.5px] font-medium ${
-                scrolledDark
-                  ? 'border-slate-700 text-slate-300'
-                  : 'border-slate-200 text-slate-500'
-              }`}
-            >
-              IA
-            </span>
+            <MarchiaLogo compact darkSurface={scrolledDark} />
           </button>
 
           <nav className="hidden md:flex items-center gap-6 text-[13px] font-medium">
@@ -348,13 +337,18 @@ export function HomeLanding({ lang, onToggleLang, onNavigate, onSearch, sources 
         />
 
         <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 w-full flex flex-col items-center gap-4 sm:gap-5">
-          <div className="max-w-3xl mx-auto text-center flex flex-col items-center gap-2 sm:gap-3 px-4 py-2 bg-[radial-gradient(closest-side,rgba(244,241,234,0.82),rgba(244,241,234,0))]">
-            <h1 className="text-[31px] min-[390px]:text-[35px] sm:text-[50px] lg:text-[58px] font-semibold tracking-tight leading-[1.06] text-[#111111]">
+          {/* Liquid Glass title container engineered for clear visual separation over light studio backdrop */}
+          <div className="relative overflow-hidden max-w-3xl mx-auto text-center flex flex-col items-center gap-2 sm:gap-3 px-5 py-4 sm:px-10 sm:py-6 rounded-[26px] sm:rounded-[36px] bg-gradient-to-b from-white/75 via-white/50 to-white/30 backdrop-blur-2xl border border-white/95 ring-1 ring-black/[0.08] shadow-[inset_0_2px_2px_rgba(255,255,255,1),inset_0_-1px_3px_rgba(15,23,42,0.05),0_20px_50px_rgba(15,23,42,0.11)]">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-[linear-gradient(125deg,rgba(255,255,255,0.65)_0%,rgba(255,255,255,0.05)_48%,rgba(255,255,255,0.35)_100%)]"
+            />
+            <h1 className="relative text-[31px] min-[390px]:text-[35px] sm:text-[50px] lg:text-[58px] font-semibold tracking-tight leading-[1.06] text-[#111111] drop-shadow-[0_1px_0_rgba(255,255,255,0.9)]">
               {lang === 'ar'
                 ? 'ChatGPT للمقاولات الصغرى والمتوسطة.'
                 : 'CHATGPT pour les PME.'}
             </h1>
-            <p className="text-[13.5px] sm:text-[16px] text-[#3F3F46] max-w-xl leading-snug">
+            <p className="relative text-[13.5px] sm:text-[16px] text-[#3F3F46] max-w-xl leading-snug">
               {lang === 'ar'
                 ? 'اسأل بالفرنسية أو العربية عن كل الصفقات العمومية بالمغرب (PMMP والمؤسسات العمومية والمانحين).'
                 : 'Tous les marchés publics du Maroc — PMMP, grands établissements publics et bailleurs — en français naturel.'}
@@ -685,11 +679,8 @@ export function HomeLanding({ lang, onToggleLang, onNavigate, onSearch, sources 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 flex flex-col gap-10">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
             <div className="flex flex-col gap-3">
-              <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-[#1A4B84] flex items-center justify-center text-white font-semibold text-xs">
-                  M
-                </div>
-                <span className="font-semibold text-[16px] text-slate-900">marchia</span>
+              <div className="self-start">
+                <MarchiaLogo />
               </div>
               <p className="text-[13px] leading-relaxed">
                 Plateforme d&apos;agrégation et d&apos;intelligence sur les marchés publics marocains (PMMP, EEPs et bailleurs).

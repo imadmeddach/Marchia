@@ -13,6 +13,7 @@ import { useState } from 'react';
 import { saveProfile } from '../api';
 import { signInWithNeonAuth, signOutNeonAuth, signUpWithNeonAuth } from '../auth';
 import { LangSwitcher } from './LangSwitcher';
+import { MarchiaLogo } from './MarchiaLogo';
 import type { FacetsResponse, Lang, UserProfile, ViewKey } from '../types';
 
 interface AuthOnboardingProps {
@@ -144,11 +145,8 @@ export function AuthOnboarding({
     >
       {!inShell && (
         <header className="h-16 bg-[#FCFCFD] border-b border-[#ECEEF2] px-4 lg:px-9 flex items-center justify-between">
-          <button type="button" onClick={() => onNavigate('home')} className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-[#1A4B84] text-white flex items-center justify-center font-semibold text-sm">
-              M
-            </div>
-            <span className="font-semibold text-[17px]">Marchia</span>
+          <button type="button" onClick={() => onNavigate('home')} className="flex items-center">
+            <MarchiaLogo />
           </button>
           <div className="flex items-center gap-3">
             <LangSwitcher lang={lang} onToggleLang={onToggleLang} />
