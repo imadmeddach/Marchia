@@ -334,7 +334,6 @@ export function AssistantChat({ initialPrompt = '', seedVersion = 0, onNavigate,
   const [useProfile, setUseProfile] = useState(true);
   const [conversationId, setConversationId] = useState<string | undefined>(undefined);
   const lastSeedRef = useRef<number>(0);
-  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const bottomAnchorRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -345,13 +344,6 @@ export function AssistantChat({ initialPrompt = '', seedVersion = 0, onNavigate,
       void sendPrompt(trimmedSeed);
     }
   }, [initialPrompt, seedVersion]);
-
-  useEffect(() => {
-    const el = textareaRef.current;
-    if (!el) return;
-    el.style.height = 'auto';
-    el.style.height = `${Math.min(el.scrollHeight, 128)}px`;
-  }, [input]);
 
   useEffect(() => {
     if (messages.length > 0) {
@@ -571,80 +563,55 @@ export function AssistantChat({ initialPrompt = '', seedVersion = 0, onNavigate,
       }}
       className="w-full"
     >
-      <div className="rounded-[24px] bg-white border border-[#E2E4E9] px-3.5 pt-3 pb-2.5 flex flex-col gap-2 focus-within:border-[#111111]/40 shadow-[0_6px_28px_rgba(15,23,42,0.06)] transition-all">
-        <textarea
-          ref={textareaRef}
-          rows={1}
+      <div className="rounded-full bg-white border border-[#E5E7EB] px-2.5 sm:px-3.5 py-1.5 sm:py-2 flex items-center gap-1.5 sm:gap-2 focus-within:border-[#1A4B84] shadow-[0_2px_14px_rgba(0,0,0,0.04)] transition-shadow">
+        <button
+          type="button"
+          onClick={() => setUseProfile((v) => !v)}
+          title={useProfile ? 'Profil IA actif' : 'Catalogue complet'}
+          aria-label={useProfile ? 'Mon profil actif' : 'Catalogue complet'}
+          className={`inline-flex items-center gap-1.5 rounded-full p-2 sm:px-2.5 sm:py-1.5 text-[12px] font-medium shrink-0 transition-colors ${
+            useProfile
+              ? 'bg-[#EFF4FA] text-[#1A4B84]'
+              : 'bg-[#F4F5F7] text-[#71717A] hover:text-[#18181B]'
+          }`}
+        >
+          <UserCheck className="w-3.5 h-3.5 shrink-0" />
+          <span className="hidden sm:inline">{useProfile ? 'Mon profil' : 'Catalogue'}</span>
+        </button>
+
+        <input
+          type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-              e.preventDefault();
-              sendPrompt(input);
-            }
-          }}
-          placeholder="Demandez un appel d'offres, BDC, caution ou acheteur…"
-          className="w-full resize-none border-0 bg-transparent px-1 py-0.5 text-[15px] sm:text-[14.5px] leading-relaxed text-[#18181B] placeholder:text-[#9CA3AF] focus:outline-none max-h-32"
+          placeholder="Posez une question sur un AO, BDC..."
+          className="flex-1 min-w-0 border-0 bg-transparent px-1.5 py-1.5 text-[14px] text-[#18181B] placeholder:text-[#9CA3AF] focus:outline-none"
         />
 
-        <div className="flex items-center justify-between gap-2 pt-0.5">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <button
-              type="button"
-              onClick={() => setUseProfile((v) => !v)}
-              title={useProfile ? 'Profil entreprise actif' : 'Tout le catalogue'}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors ${
-                useProfile
-                  ? 'bg-[#EFF4FA] text-[#1A4B84] border border-[#1A4B84]/20'
-                  : 'bg-[#F4F5F7] text-[#52525B] border border-transparent hover:text-[#18181B]'
-              }`}
-            >
-              <UserCheck className="w-3.5 h-3.5 shrink-0" />
-              <span>{useProfile ? 'Mon profil' : 'Catalogue'}</span>
-            </button>
+        <button
+          type="button"
+          onClick={() => onNavigate('ai-settings')}
+          title="Réglages IA"
+          aria-label="Réglages IA"
+          className="inline-flex items-center justify-center w-8 h-8 rounded-full text-[#71717A] hover:bg-[#F4F5F7] hover:text-[#18181B] shrink-0 transition-colors"
+        >
+          <SlidersHorizontal className="w-4 h-4" />
+        </button>
 
-            <button
-              type="button"
-              onClick={() => onNavigate('ai-settings')}
-              title="Réglages IA"
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#F8F9FB] border border-[#ECEEF2] px-2.5 py-1.5 text-[12px] font-medium text-[#52525B] hover:text-[#18181B] transition-colors"
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden sm:inline">Réglages IA</span>
-            </button>
-          </div>
-
-          <div className="flex items-center gap-1.5 shrink-0">
-            {!isEmpty && (
-              <button
-                type="button"
-                onClick={() => {
-                  setConversationId(undefined);
-                  setMessages([]);
-                }}
-                title="Nouvelle discussion"
-                className="md:hidden inline-flex items-center justify-center w-8 h-8 rounded-full border border-[#ECEEF2] bg-white text-[#52525B] hover:text-[#18181B]"
-              >
-                <Plus className="w-4 h-4" />
-              </button>
-            )}
-            <button
-              type="submit"
-              disabled={sending || !input.trim()}
-              aria-label="Envoyer"
-              className="w-9 h-9 rounded-full bg-[#111111] text-white flex items-center justify-center hover:bg-slate-800 disabled:bg-[#E4E4E7] disabled:text-[#A1A1AA] shrink-0 transition-colors"
-            >
-              <ArrowUp className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
+        <button
+          type="submit"
+          disabled={sending || !input.trim()}
+          aria-label="Envoyer"
+          className="w-8 h-8 rounded-full bg-[#1A4B84] text-white flex items-center justify-center hover:bg-[#143A66] disabled:opacity-40 shrink-0 transition-colors"
+        >
+          <ArrowUp className="w-4 h-4" />
+        </button>
       </div>
     </form>
   );
 
   return (
-    <div className="flex-1 min-w-0 flex flex-col min-h-[calc(100dvh-52px)] md:min-h-screen bg-[#FAF9F7]/60">
-      {/* Desktop ultra-minimal top bar (Mobile uses NavRail unified sticky bar + drawer) */}
+    <div className="flex-1 min-w-0 flex flex-col min-h-[calc(100dvh-52px)] md:min-h-screen bg-[#FAF9F7]/50">
+      {/* Ultra-minimal desktop top bar (mobile uses unified sticky NavRail bar) */}
       <header className="hidden md:flex px-4 py-3.5 lg:px-8 items-center justify-end gap-2">
         {!isEmpty && (
           <button
@@ -670,32 +637,24 @@ export function AssistantChat({ initialPrompt = '', seedVersion = 0, onNavigate,
       </header>
 
       {isEmpty ? (
-        <main className="flex-1 flex flex-col items-center justify-center px-3.5 sm:px-6 py-6 sm:pb-14">
-          <div className="w-full max-w-[680px] flex flex-col items-center gap-5 sm:gap-6">
-            <div className="flex flex-col items-center gap-2 text-center">
-              <div className="w-9 h-9 rounded-xl bg-[#16171A] text-[#FACC15] flex items-center justify-center shadow-sm">
-                <Sparkles className="w-4 h-4" />
-              </div>
-              <h1 className="text-[22px] sm:text-[28px] font-semibold tracking-tight text-[#18181B] leading-tight">
-                Quel marché voulez-vous analyser ?
-              </h1>
-              <p className="text-[13px] sm:text-[14px] text-[#71717A]">
-                PMMP, établissements publics &amp; bailleurs · recherche en temps réel
-              </p>
-            </div>
+        <main className="flex-1 flex flex-col items-center justify-center px-4 pb-10 sm:pb-14">
+          <div className="w-full max-w-[660px] flex flex-col items-center gap-6">
+            <h1 className="text-[24px] sm:text-[28px] font-medium tracking-tight text-[#18181B] text-center">
+              Quel marché voulez-vous analyser aujourd’hui ?
+            </h1>
 
             {pillComposer}
 
-            <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
+            <div className="w-full max-w-[540px] flex flex-col gap-1 pt-1">
               {starterActions.map(({ icon: Icon, text }) => (
                 <button
                   key={text}
                   type="button"
                   onClick={() => sendPrompt(text)}
-                  className="flex items-start gap-2.5 rounded-2xl bg-white border border-[#ECEEF2] px-3.5 py-2.5 text-start text-[13px] leading-snug text-[#3F3F46] hover:border-[#111111]/25 hover:text-[#111111] shadow-[0_1px_2px_rgba(0,0,0,0.02)] active:scale-[0.99] transition-all"
+                  className="flex items-start sm:items-center gap-3 rounded-xl px-3.5 py-2.5 text-start text-[13.5px] text-[#52525B] hover:bg-white hover:text-[#18181B] transition-colors"
                 >
-                  <Icon className="w-4 h-4 text-[#1A4B84] shrink-0 mt-0.5" />
-                  <span>{text}</span>
+                  <Icon className="w-4 h-4 text-[#71717A] shrink-0 mt-0.5 sm:mt-0" />
+                  <span className="leading-snug">{text}</span>
                 </button>
               ))}
             </div>

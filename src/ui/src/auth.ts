@@ -26,6 +26,17 @@ export async function signUpWithNeonAuth(email: string, password: string, name: 
   return tokenRes.data.token;
 }
 
+export async function signInWithGoogle(callbackPath = '/assistant'): Promise<void> {
+  const callbackURL = `${window.location.origin}${callbackPath.startsWith('/') ? callbackPath : `/${callbackPath}`}`;
+  const { error } = await authClient.signIn.social({
+    provider: 'google',
+    callbackURL,
+  });
+  if (error) {
+    throw new Error(error.message || 'Impossible de lancer la connexion Google');
+  }
+}
+
 export async function signInWithNeonAuth(email: string, password: string): Promise<string> {
   const { error } = await authClient.signIn.email({ email, password });
   if (error) {

@@ -55,7 +55,7 @@ export function NavRail({
 
   const manageItems: Array<{ key: ViewKey; label: string; icon: typeof FileText }> = [
     { key: 'ai-settings', label: t.navAiSettings, icon: SlidersHorizontal },
-    { key: 'auth', label: t.navAuth, icon: UserCheck },
+    { key: 'auth', label: companyName ? t.navAuth : 'Connexion / Inscription', icon: UserCheck },
     { key: 'home', label: 'Accueil', icon: Home },
   ];
 
@@ -241,10 +241,10 @@ export function NavRail({
             </span>
             <div className={`${isDrawer ? 'flex' : 'hidden lg:flex'} flex-col text-start min-w-0`}>
               <span className="text-[12.5px] font-medium text-white truncate">
-                {companyName || 'Mon entreprise'}
+                {companyName || 'Connexion / Inscription'}
               </span>
               <span className="text-[11px] text-[#8E8E98] truncate">
-                Profil &amp; Secteurs
+                {companyName ? 'Profil & Secteurs' : 'Google ou E-mail'}
               </span>
             </div>
           </button>

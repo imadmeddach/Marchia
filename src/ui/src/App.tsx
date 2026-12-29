@@ -49,7 +49,7 @@ function resolveViewFromPath(pathname: string): ViewKey {
   if (p === '/results') return 'results';
   if (p === '/saved') return 'saved';
   if (p === '/alerts') return 'alerts';
-  if (p === '/login' || p === '/onboarding') return 'auth';
+  if (p === '/login' || p === '/register' || p === '/signup' || p === '/onboarding') return 'auth';
   if (p === '/ao') return 'ao';
   if (p === '/bdc') return 'bdc';
   return 'home';
