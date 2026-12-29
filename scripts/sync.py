@@ -23,9 +23,15 @@ def main() -> int:
     )
     parser.add_argument("--pages", type=int, default=1, help="Max listing pages per portal")
     parser.add_argument("--details", action="store_true", help="Fetch detail pages for enrichment")
+    parser.add_argument("--results", action="store_true", help="Also fetch award results / PVs")
     args = parser.parse_args()
 
-    results = run_sync(source=args.source, pages=args.pages, fetch_details=args.details)
+    results = run_sync(
+        source=args.source,
+        pages=args.pages,
+        fetch_details=args.details,
+        include_results=args.results,
+    )
     for st in results:
         print(
             f"[{st.source_code}] fetched={st.fetched} inserted={st.inserted} "

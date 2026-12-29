@@ -1,0 +1,1661 @@
+[
+  {
+    "category": "Travaux",
+    "groups": [
+      {
+        "id": "sous-cat_0_0",
+        "name": "Terrassements",
+        "leaves": [
+          {
+            "code": "1.10.1",
+            "label": "Terrassements routiers"
+          },
+          {
+            "code": "1.10.2",
+            "label": "Terrassements en masse"
+          },
+          {
+            "code": "1.10.3",
+            "label": "Terrassements pour espaces verts"
+          },
+          {
+            "code": "1.10.4",
+            "label": "Travaux de minage et déroctage"
+          },
+          {
+            "code": "1.10.5",
+            "label": "Travaux d'enrochement et de drainage"
+          },
+          {
+            "code": "1.10.6",
+            "label": "Travaux de fouilles"
+          }
+        ]
+      },
+      {
+        "id": "sous-cat_0_1",
+        "name": "Fondations, injections, parois moulées, sondages et forages",
+        "leaves": [
+          {
+            "code": "1.11.1",
+            "label": "Travaux de fondations"
+          },
+          {
+            "code": "1.11.2",
+            "label": "Travaux d'injection"
+          },
+          {
+            "code": "1.11.3",
+            "label": "Sondages géotechniques"
+          },
+          {
+            "code": "1.11.4",
+            "label": "Sondage en milieu marin ou fluvial"
+          },
+          {
+            "code": "1.11.5",
+            "label": "Sondages destructifs avec enregistrement de paramètres"
+          },
+          {
+            "code": "1.11.6",
+            "label": "Travaux de creusement de puits"
+          },
+          {
+            "code": "1.11.7",
+            "label": "Forage hydrogéologique"
+          },
+          {
+            "code": "1.11.8",
+            "label": "Essais de pompage à grand débit dans les forages hydrogéologiques verticaux"
+          },
+          {
+            "code": "1.11.9",
+            "label": "Carottage dans les forages hydrogéologiques verticaux"
+          },
+          {
+            "code": "1.11.10",
+            "label": "Travaux spéciaux d'auscultation de forages"
+          },
+          {
+            "code": "1.11.11",
+            "label": "Travaux spéciaux d'instrumentation ou de réfection de forages"
+          },
+          {
+            "code": "1.11.12",
+            "label": "Travaux de parois moulées"
+          },
+          {
+            "code": "1.11.13",
+            "label": "Travaux de stabilisation et de fixation"
+          },
+          {
+            "code": "1.11.14",
+            "label": "Mise en œuvre des matériaux pour ouvrages de protection"
+          }
+        ]
+      },
+      {
+        "id": "sous-cat_0_2",
+        "name": "Travaux de voiries, chemins et pistes",
+        "leaves": [
+          {
+            "code": "1.12.1",
+            "label": "Routes et voiries en béton"
+          },
+          {
+            "code": "1.12.2",
+            "label": "Voies ferrées et systèmes de transport par câble"
+          },
+          {
+            "code": "1.12.3",
+            "label": "Pistes"
+          },
+          {
+            "code": "1.12.4",
+            "label": "Chemins forestiers"
+          },
+          {
+            "code": "1.12.5",
+            "label": "Travaux d’assises non traitées et enduits superficiels"
+          },
+          {
+            "code": "1.12.6",
+            "label": "Travaux d’assises traitées et enrobées à chaud"
+          },
+          {
+            "code": "1.12.7",
+            "label": "Travaux des structures de chaussées en enrobé à froid, grave émulsion ou grave ciment"
+          },
+          {
+            "code": "1.12.8",
+            "label": "Travaux des revêtements en enrobés coulés à froid ou minces à chaud"
+          },
+          {
+            "code": "1.12.9",
+            "label": "Travaux de bétonnage et de dallage de trottoirs"
+          },
+          {
+            "code": "1.12.10",
+            "label": "Travaux d'entretien des routes, voirie et voies ferrées"
+          },
+          {
+            "code": "1.12.11",
+            "label": "Travaux d'entretien des pistes et chemins"
+          },
+          {
+            "code": "1.12.12",
+            "label": "Travaux de signalisation de la route et des voiries"
+          },
+          {
+            "code": "1.12.13",
+            "label": "Travaux d’équipements de la route et des voiries"
+          }
+        ]
+      },
+      {
+        "id": "sous-cat_0_3",
+        "name": "Travaux d’assainissement, d’eau potable et de réseaux divers",
+        "leaves": [
+          {
+            "code": "1.13.1",
+            "label": "Ouvrages d'assainissement"
+          },
+          {
+            "code": "1.13.2",
+            "label": "Pose de conduites d'assainissement"
+          },
+          {
+            "code": "1.13.3",
+            "label": "Fabrication de regards et de fosses"
+          },
+          {
+            "code": "1.13.4",
+            "label": "Pose de conduites d'eau potable"
+          },
+          {
+            "code": "1.13.5",
+            "label": "Travaux d’installation des équipements de surpression"
+          },
+          {
+            "code": "1.13.6",
+            "label": "Travaux d’épuration et de traitement"
+          },
+          {
+            "code": "1.13.7",
+            "label": "Travaux d’adduction d’eau potable"
+          },
+          {
+            "code": "1.13.8",
+            "label": "Réseaux de gaz et d'air comprimé"
+          },
+          {
+            "code": "1.13.9",
+            "label": "Réseaux de fluides médicaux et d'air comprimé"
+          },
+          {
+            "code": "1.13.10",
+            "label": "Réseau d’irrigation"
+          },
+          {
+            "code": "1.13.11",
+            "label": "Travaux de réseaux téléphoniques"
+          },
+          {
+            "code": "1.13.12",
+            "label": "Travaux de pré-câblage et réseau informatique"
+          }
+        ]
+      },
+      {
+        "id": "sous-cat_0_4",
+        "name": "Construction d'ouvrages d'art",
+        "leaves": [
+          {
+            "code": "1.14.1",
+            "label": "Ouvrages d'art en béton armé ou compacté au rouleau, en acier et maçonnerie"
+          },
+          {
+            "code": "1.14.2",
+            "label": "Ouvrages d'art en béton précontraint ou post-contraint"
+          },
+          {
+            "code": "1.14.3",
+            "label": "Travaux spéciaux de précontrainte"
+          },
+          {
+            "code": "1.14.4",
+            "label": "Ouvrages d’art souterrains en béton armé et en maçonnerie"
+          },
+          {
+            "code": "1.14.5",
+            "label": "Travaux de réparation et de confortement de structures des ouvrages d'art"
+          }
+        ]
+      },
+      {
+        "id": "sous-cat_0_5",
+        "name": "Travaux de construction et d’aménagement",
+        "leaves": [
+          {
+            "code": "1.15.1",
+            "label": "Travaux en béton armé ou maçonnerie"
+          },
+          {
+            "code": "1.15.2",
+            "label": "Pose de planchers"
+          },
+          {
+            "code": "1.15.3",
+            "label": "Préfabrication et mise en œuvre d'éléments de construction"
+          },
+          {
+            "code": "1.15.4",
+            "label": "Travaux de construction traditionnelle en pierre, en terre banchée et en brique de terre"
+          },
+          {
+            "code": "1.15.5",
+            "label": "Travaux de construction en voûtage"
+          },
+          {
+            "code": "1.15.6",
+            "label": "Travaux d’aménagement, d’entretien et réhabilitation des bâtiments"
+          }
+        ]
+      },
+      {
+        "id": "sous-cat_0_6",
+        "name": "Travaux d’installation",
+        "leaves": [
+          {
+            "code": "1.16.1",
+            "label": "Travaux d’installation d’ascenseurs et de monte charges"
+          },
+          {
+            "code": "1.16.2",
+            "label": "Travaux d’installation d’escaliers mécaniques"
+          },
+          {
+            "code": "1.16.3",
+            "label": "Travaux d'installation de climatisation et chauffage"
+          },
+          {
+            "code": "1.16.4",
+            "label": "Travaux d’installation d’équipements de production d’eau chaude"
+          },
+          {
+            "code": "1.16.5",
+            "label": "Travaux d’installation d’équipements de contrôle d'accès"
+          },
+          {
+            "code": "1.16.6",
+            "label": "Travaux d’installation d’équipement de détection et de protection incendie et extinction automatique"
+          },
+          {
+            "code": "1.16.7",
+            "label": "Travaux d’installation d’équipement audio-visuel"
+          },
+          {
+            "code": "1.16.8",
+            "label": "Travaux d’installation de cuisines"
+          },
+          {
+            "code": "1.16.9",
+            "label": "Travaux d’installation de buanderies"
+          },
+          {
+            "code": "1.16.10",
+            "label": "Travaux d’installation de chambres froides et d’isolation frigorifique"
+          },
+          {
+            "code": "1.16.11",
+            "label": "Travaux d’installation de matériel et équipements hydro-électromécaniques, électroniques, électromécaniques et similaires"
+          },
+          {
+            "code": "1.16.12",
+            "label": "Travaux d'automatisme"
+          }
+        ]
+      },
+      {
+        "id": "sous-cat_0_7",
+        "name": "Travaux d’électricité",
+        "leaves": [
+          {
+            "code": "1.17.1",
+            "label": "Travaux d'installation pour usage domestique de bâtiments courants"
+          },
+          {
+            "code": "1.17.2",
+            "label": "Travaux d'installation pour usages courants de grands ensembles d'habitat ou de lieux publics"
+          },
+          {
+            "code": "1.17.3",
+            "label": "Travaux d'installation pour usage industriel"
+          },
+          {
+            "code": "1.17.4",
+            "label": "Travaux d'éclairage publics"
+          },
+          {
+            "code": "1.17.5",
+            "label": "Travaux de branchement électrique"
+          },
+          {
+            "code": "1.17.6",
+            "label": "Transformateurs et travaux d'installations de MT"
+          },
+          {
+            "code": "1.17.7",
+            "label": "Travaux d'entretien et de réparation des équipements électriques MT/BT"
+          },
+          {
+            "code": "1.17.8",
+            "label": "Installation de postes de transformation et groupes électrogènes"
+          }
+        ]
+      },
+      {
+        "id": "sous-cat_0_8",
+        "name": "Travaux d’étanchéité, isolation, plomberie et menuiserie",
+        "leaves": [
+          {
+            "code": "1.18.1",
+            "label": "Travaux d'étanchéité"
+          },
+          {
+            "code": "1.18.2",
+            "label": "Travaux d'isolation thermique"
+          },
+          {
+            "code": "1.18.3",
+            "label": "Travaux d'isolation acoustique"
+          },
+          {
+            "code": "1.18.4",
+            "label": "Travaux de plomberie sanitaire"
+          },
+          {
+            "code": "1.18.5",
+            "label": "Travaux de menuiserie en bois, en aluminium, en PVC et métallique"
+          },
+          {
+            "code": "1.18.6",
+            "label": "Façaderie, murs rideaux et volets roulants"
+          },
+          {
+            "code": "1.18.7",
+            "label": "Ferronerie"
+          },
+          {
+            "code": "1.18.8",
+            "label": "Travaux de miroiterie, vitrerie"
+          },
+          {
+            "code": "1.18.9",
+            "label": "Cloisons amovibles"
+          },
+          {
+            "code": "1.18.10",
+            "label": "Charpente en bois, métallique et Aluminium"
+          }
+        ]
+      },
+      {
+        "id": "sous-cat_0_9",
+        "name": "Travaux de revêtement, platerie et peinture",
+        "leaves": [
+          {
+            "code": "1.19.1",
+            "label": "Peinture générale de bâtiment"
+          },
+          {
+            "code": "1.19.2",
+            "label": "Peinture industrielle"
+          },
+          {
+            "code": "1.19.3",
+            "label": "Peinture décorative de bâtiment"
+          },
+          {
+            "code": "1.19.4",
+            "label": "Revêtement en pierre"
+          },
+          {
+            "code": "1.19.5",
+            "label": "Revêtement en bois et ébénisterie"
+          },
+          {
+            "code": "1.19.6",
+            "label": "Travaux de carrelage"
+          },
+          {
+            "code": "1.19.7",
+            "label": "Revêtements en parquets et synthétiques"
+          },
+          {
+            "code": "1.19.8",
+            "label": "Travaux de staff et faux plafonds"
+          },
+          {
+            "code": "1.19.9",
+            "label": "Travaux de maçonnerie en plâtre"
+          },
+          {
+            "code": "1.19.10",
+            "label": "Travaux d’enduits en plâtre"
+          },
+          {
+            "code": "1.19.11",
+            "label": "Travaux de plâtre sculpté"
+          }
+        ]
+      },
+      {
+        "id": "sous-cat_0_10",
+        "name": "Travaux de décoration d’intérieur",
+        "leaves": [
+          {
+            "code": "1.20.1",
+            "label": "Travaux de décoration"
+          },
+          {
+            "code": "1.20.2",
+            "label": "Travaux d’agencement et d’ameublement"
+          },
+          {
+            "code": "1.20.3",
+            "label": "Tapisserie et papiers peints"
+          }
+        ]
+      },
+      {
+        "id": "sous-cat_0_11",
+        "name": "Travaux hydrauliques, maritimes et fluviaux",
+        "leaves": [
+          {
+            "code": "1.21.1",
+            "label": "Préfabrication et mise en place des blocs de protection artificiels"
+          },
+          {
+            "code": "1.21.2",
+            "label": "Ouvrages intérieurs portuaires"
+          },
+          {
+            "code": "1.21.3",
+            "label": "Appontements flottants"
+          },
+          {
+            "code": "1.21.4",
+            "label": "Installation d'accostage"
+          },
+          {
+            "code": "1.21.5",
+            "label": "Travaux de dragages"
+          },
+          {
+            "code": "1.21.6",
+            "label": "Travaux de désenvasement et de dragage des retenues de barrages"
+          },
+          {
+            "code": "1.21.7",
+            "label": "Dévasage portuaire"
+          },
+          {
+            "code": "1.21.8",
+            "label": "Signalisation maritime"
+          },
+          {
+            "code": "1.21.9",
+            "label": "Travaux maritimes et fluviaux sous l'eau"
+          },
+          {
+            "code": "1.21.10",
+            "label": "Construction métallique et électromécanique pour la réparation navale"
+          },
+          {
+            "code": "1.21.11",
+            "label": "Travaux de construction d'ouvrages hydromécaniques"
+          },
+          {
+            "code": "1.21.12",
+            "label": "Travaux de construction de barrages et d’ouvrages hydrauliques"
+          },
+          {
+            "code": "1.21.13",
+            "label": "Travaux d'installation d'équipements hydro électromécaniques pour ouvrages hydrauliques"
+          },
+          {
+            "code": "1.21.14",
+            "label": "Travaux d'installation d'équipements hydro électromécaniques pour stations de pompage"
+          }
+        ]
+      },
+      {
+        "id": "sous-cat_0_12",
+        "name": "Aménagement de jardins, d'espaces verts",
+        "leaves": [
+          {
+            "code": "1.22.1",
+            "label": "Aménagement d'espaces verts et jardins et apports de terres végétales"
+          },
+          {
+            "code": "1.22.2",
+            "label": "Travaux de plantation et pépinière"
+          },
+          {
+            "code": "1.22.3",
+            "label": "Installation de systèmes et de matériels d’arrosage"
+          }
+        ]
+      },
+      {
+        "id": "sous-cat_0_13",
+        "name": "Travaux forestiers",
+        "leaves": [
+          {
+            "code": "1.23.1",
+            "label": "Travaux de reboisement"
+          },
+          {
+            "code": "1.23.2",
+            "label": "Travaux de dessouchage"
+          },
+          {
+            "code": "1.23.3",
+            "label": "Travaux de défoncement, de sous solage"
+          },
+          {
+            "code": "1.23.4",
+            "label": "Travaux de labour et de plantation"
+          },
+          {
+            "code": "1.23.5",
+            "label": "Travaux de confection de potets et plantation"
+          },
+          {
+            "code": "1.23.6",
+            "label": "Travaux de production de plants"
+          },
+          {
+            "code": "1.23.7",
+            "label": "Travaux de conservation des eaux et des sols"
+          },
+          {
+            "code": "1.23.8",
+            "label": "Travaux de récolte de liège"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "category": "Fournitures",
+    "groups": [
+      {
+        "id": "sous-cat_1_0",
+        "name": "Produits alimentaires, d’élevage, de la pêche, d’agriculture, d’horticulture et pépinière",
+        "leaves": [
+          {
+            "code": "2.7.1",
+            "label": "Produits alimentaires pour usage animal"
+          },
+          {
+            "code": "2.7.2",
+            "label": "Produits alimentaires pour usage humain"
+          },
+          {
+            "code": "2.7.3",
+            "label": "Engrais et composés azotés."
+          },
+          {
+            "code": "2.7.4",
+            "label": "Plantes, végétaux, graines, plants et autres produits de pépinière connexes"
+          },
+          {
+            "code": "2.7.5",
+            "label": "Plantes à usage spécifique (pharmacie, insecticide, parfumerie)"
+          },
+          {
+            "code": "2.7.6",
+            "label": "Portoirs destinés à l'élevage de plants"
+          },
+          {
+            "code": "2.7.7",
+            "label": "Caoutchouc naturel, latex naturel et produits connexes"
+          },
+          {
+            "code": "2.7.8",
+            "label": "Produits de la minoterie, amidon et produits amylacés."
+          },
+          {
+            "code": "2.7.9",
+            "label": "Produits de la pêche et de l’aquaticulture (poissons, crustacés….)"
+          },
+          {
+            "code": "2.7.10",
+            "label": "Animaux vivants (bétail, cheptel…..)"
+          },
+          {
+            "code": "2.7.11",
+            "label": "Produits d’exploitation forestière (Bois, grume, gomme, pâte à papier….)"
+          },
+          {
+            "code": "2.7.12",
+            "label": "Insectes"
+          },
+          {
+            "code": "2.7.13",
+            "label": "Huiles et graisses animales ou végétales."
+          }
+        ]
+      },
+      {
+        "id": "sous-cat_1_1",
+        "name": "Produits pétroliers, carburants, lubrifiants et produits de chauffage",
+        "leaves": [
+          {
+            "code": "2.8.1",
+            "label": "Combustibles et produits de chauffage (charbon, bois de chauffage, fuel, gaz….)"
+          },
+          {
+            "code": "2.8.2",
+            "label": "Carburant et autres produits pétroliers connexes"
+          },
+          {
+            "code": "2.8.3",
+            "label": "Lubrifiants, liquide à usage hydraulique et autres préparations lubrifiantes"
+          },
+          {
+            "code": "2.8.4",
+            "label": "Gaz divers (Propane, butane, gaz manufacturé…..)"
+          },
+          {
+            "code": "2.8.5",
+            "label": "Vapeur, eau chaude et produits connexes"
+          }
+        ]
+      },
+      {
+        "id": "sous-cat_1_2",
+        "name": "Produits chimiques, de nettoyage, insecticides",
+        "leaves": [
+          {
+            "code": "2.9.1",
+            "label": "Emulsions de bitumes, liants hydrocarbonés et autres matériaux enrobés"
+          },
+          {
+            "code": "2.9.2",
+            "label": "Additifs pour ciment, mortier ou béton et autres additifs chimiques similaires"
+          },
+          {
+            "code": "2.9.3",
+            "label": "Colorants et pigments"
+          },
+          {
+            "code": "2.9.4",
+            "label": "Détergents et produits de nettoyage"
+          },
+          {
+            "code": "2.9.5",
+            "label": "Produits d’hygiènes et de désinfection"
+          },
+          {
+            "code": "2.9.6",
+            "label": "insecticides, pesticides et phytosanitaires"
+          }
+        ]
+      },
+      {
+        "id": "sous-cat_1_3",
+        "name": "Matières premières et produits de textile, cuir, caoutchouc et plastique",
+        "leaves": [
+          {
+            "code": "2.10.1",
+            "label": "Cuir et produits connexes"
+          },
+          {
+            "code": "2.10.2",
+            "label": "Coton, laine et produits connexes"
+          },
+          {
+            "code": "2.10.3",
+            "label": "Caoutchouc et fibres synthétiques"
+          },
+          {
+            "code": "2.10.4",
+            "label": "Fil textile naturel ou artificiel et produits connexes."
+          },
+          {
+            "code": "2.10.5",
+            "label": "Produits en caoutchouc et en plastique."
+          },
+          {
+            "code": "2.10.6",
+            "label": "Produits textiles"
+          },
+          {
+            "code": "2.10.7",
+            "label": "Sacs et produits d'emballage"
+          }
+        ]
+      },
+      {
+        "id": "sous-cat_1_4",
+        "name": "Effets d’habillement et accessoires",
+        "leaves": [
+          {
+            "code": "2.11.1",
+            "label": "Vêtements professionnels"
+          },
+          {
+            "code": "2.11.2",
+            "label": "Vêtements de sport"
+          },
+          {
+            "code": "2.11.3",
+            "label": "Tenues militaires, paramilitaires et d’autre corps similaires"
+          },
+          {
+            "code": "2.11.4",
+            "label": "Articles chaussants"
+          },
+          {
+            "code": "2.11.5",
+            "label": "Accessoires d'habillement"
+          }
+        ]
+      },
+      {
+        "id": "sous-cat_1_5",
+        "name": "Matériel et articles de sport, médailles, effigies et drapeaux",
+        "leaves": [
+          {
+            "code": "2.12.1",
+            "label": "Matériel de sport"
+          },
+          {
+            "code": "2.12.2",
+            "label": "articles de sport"
+          },
+          {
+            "code": "2.12.3",
+            "label": "Médaille"
+          },
+          {
+            "code": "2.12.4",
+            "label": "effigies"
+          },
+          {
+            "code": "2.12.5",
+            "label": "Drapeaux et fanions"
+          }
+        ]
+      },
+      {
+        "id": "sous-cat_1_6",
+        "name": "Objets d’art, articles artistiques, de divertissement et de médiathèque",
+        "leaves": [
+          {
+            "code": "2.13.1",
+            "label": "objets d’art (Tableau, sculpture…..)"
+          },
+          {
+            "code": "2.13.2",
+            "label": "Pièces et accessoires pour les instruments de musiques"
+          },
+          {
+            "code": "2.13.3",
+            "label": "Articles et accessoires de peinture artistique"
+          },
+          {
+            "code": "2.13.4",
+            "label": "Films, CD musical et livres audio et autres articles similaires"
+          },
+          {
+            "code": "2.13.5",
+            "label": "Bandes magnétiques et fournitures pour équipements de production vidéo"
+          },
+          {
+            "code": "2.13.6",
+            "label": "Instruments de musique"
+          },
+          {
+            "code": "2.13.7",
+            "label": "Jouets"
+          }
+        ]
+      },
+      {
+        "id": "sous-cat_1_7",
+        "name": "Imprimés, produits d’impression, de reproduction, et de photographie",
+        "leaves": [
+          {
+            "code": "2.14.1",
+            "label": "Badges, articles similaires et accessoires"
+          },
+          {
+            "code": "2.14.2",
+            "label": "Produits d’impression, de reproduction et de photographie"
+          },
+          {
+            "code": "2.14.3",
+            "label": "Consommables d'impression et de reproduction (encre, plaques…)."
+          },
+          {
+            "code": "2.14.4",
+            "label": "Cartes (visite, de vœux, d’invitation…)"
+          },
+          {
+            "code": "2.14.5",
+            "label": "Imprimés"
+          },
+          {
+            "code": "2.14.6",
+            "label": "Fournitures et accessoires des équipements de photographie"
+          }
+        ]
+      },
+      {
+        "id": "sous-cat_1_8",
+        "name": "Equipements et produits médicaux, pharmaceutiques et de laboratoire",
+        "leaves": [
+          {
+            "code": "2.15.1",
+            "label": "Equipements et fournitures pour imagerie médical"
+          },
+          {
+            "code": "2.15.2",
+            "label": "Equipements et matériel médical, médico-technique et biomédical"
+          },
+          {
+            "code": "2.15.3",
+            "label": "Articles de correction de la vue et articles connexes"
+          },
+          {
+            "code": "2.15.4",
+            "label": "Articles et prothèses pour les handicapés"
+          },
+          {
+            "code": "2.15.5",
+            "label": "Pièces de rechange des équipements médicaux, médico-techniques et biomédical"
+          },
+          {
+            "code": "2.15.6",
+            "label": "Fongibles et consommables médicaux"
+          },
+          {
+            "code": "2.15.7",
+            "label": "Matières premières pharmaceutique"
+          },
+          {
+            "code": "2.15.8",
+            "label": "Médicaments et produits pharmaceutiques et parapharmaceutiques"
+          },
+          {
+            "code": "2.15.9",
+            "label": "Consommables et réactifs de laboratoire pour analyses physico-chimiques, bactériologiques, microbiologiques et toxicologiques y compris verreries"
+          }
+        ]
+      },
+      {
+        "id": "sous-cat_1_9",
+        "name": "Matériaux de construction, plomberie, quincaillerie et outillages",
+        "leaves": [
+          {
+            "code": "2.16.1",
+            "label": "Matériaux de construction"
+          },
+          {
+            "code": "2.16.2",
+            "label": "Articles et fournitures de plomberie"
+          },
+          {
+            "code": "2.16.3",
+            "label": "Articles et fournitures de quincaillerie"
+          },
+          {
+            "code": "2.16.4",
+            "label": "Outillages"
+          }
+        ]
+      },
+      {
+        "id": "sous-cat_1_10",
+        "name": "Documentation, manuels, fournitures scolaires et d’enseignement",
+        "leaves": [
+          {
+            "code": "2.17.1",
+            "label": "Manuels scolaires et d'enseignement"
+          },
+          {
+            "code": "2.17.2",
+            "label": "fournitures scolaires et d’enseignement"
+          },
+          {
+            "code": "2.17.3",
+            "label": "Documentation"
+          },
+          {
+            "code": "2.17.4",
+            "label": "Données climatologiques, et autres données techniques similaires"
+          },
+          {
+            "code": "2.17.5",
+            "label": "Cartes géologiques et géographiques"
+          },
+          {
+            "code": "2.17.6",
+            "label": "Photographies aériennes"
+          },
+          {
+            "code": "2.17.7",
+            "label": "Cartes topographiques"
+          }
+        ]
+      },
+      {
+        "id": "sous-cat_1_11",
+        "name": "Matériel informatique, logiciels et pièces de rechanges",
+        "leaves": [
+          {
+            "code": "2.18.1",
+            "label": "Logiciels utilitaires, middlewares, sécurités, messageries, collaboration et autres"
+          },
+          {
+            "code": "2.18.2",
+            "label": "Progiciels"
+          },
+          {
+            "code": "2.18.3",
+            "label": "Matériel et équipements informatiques"
+          },
+          {
+            "code": "2.18.4",
+            "label": "Pièces de rechange pour matériel et équipements informatiques"
+          },
+          {
+            "code": "2.18.5",
+            "label": "Fournitures et consommables informatiques"
+          }
+        ]
+      },
+      {
+        "id": "sous-cat_1_12",
+        "name": "Matériel, mobilier et fournitures de bureau",
+        "leaves": [
+          {
+            "code": "2.19.1",
+            "label": "Matériel de bureau"
+          },
+          {
+            "code": "2.19.2",
+            "label": "Mobilier de bureau"
+          },
+          {
+            "code": "2.19.3",
+            "label": "Fournitures de bureau"
+          }
+        ]
+      },
+      {
+        "id": "sous-cat_1_13",
+        "name": "Matériel et fournitures électriques, électronique, électromécanique et pièces de rechange",
+        "leaves": [
+          {
+            "code": "2.20.1",
+            "label": "Equipements audio visuel ; de communication, de télécommunication"
+          },
+          {
+            "code": "2.20.2",
+            "label": "Equipements électronique"
+          },
+          {
+            "code": "2.20.3",
+            "label": "Matériel électromécanique"
+          },
+          {
+            "code": "2.20.4",
+            "label": "Matériel électrique"
+          },
+          {
+            "code": "2.20.5",
+            "label": "Appareils d’éclairage (Accumulateurs, piles, batteries…..)"
+          },
+          {
+            "code": "2.20.6",
+            "label": "fournitures électriques (lampes, disjoncteurs, prises……..)"
+          },
+          {
+            "code": "2.20.7",
+            "label": "pièces de rechange pour matériel électrique, électronique et électromécanique"
+          }
+        ]
+      },
+      {
+        "id": "sous-cat_1_14",
+        "name": "Matériel technique, de lutte contre l’incendie et pièces de rechange",
+        "leaves": [
+          {
+            "code": "2.21.1",
+            "label": "Matériel technique"
+          },
+          {
+            "code": "2.21.2",
+            "label": "Produits et matériel de lutte contre l’incendie"
+          },
+          {
+            "code": "2.21.3",
+            "label": "Fournitures et pièces de rechange pour matériel technique"
+          },
+          {
+            "code": "2.21.4",
+            "label": "Pièces de rechange pour matériel de lutte contre l’incendie"
+          }
+        ]
+      },
+      {
+        "id": "sous-cat_1_15",
+        "name": "Engins de chantier, matériel de manutention et de levage",
+        "leaves": [
+          {
+            "code": "2.22.1",
+            "label": "véhicules BTP (camion malaxeur, camion citerne, bulldozer, …)"
+          },
+          {
+            "code": "2.22.2",
+            "label": "Engins et matériels de BTP"
+          },
+          {
+            "code": "2.22.3",
+            "label": "matériel de manutention et de levage (Chariot élévateur, grues, nacelles …)"
+          },
+          {
+            "code": "2.22.4",
+            "label": "Engins de chantier"
+          }
+        ]
+      },
+      {
+        "id": "sous-cat_1_16",
+        "name": "Matériel de transport, pièces de rechange et pneumatiques",
+        "leaves": [
+          {
+            "code": "2.23.1",
+            "label": "Véhicules à moteur (automobiles, navires, avions….)"
+          },
+          {
+            "code": "2.23.2",
+            "label": "Locomotives et matériel roulant de chemin de fer et de tramway, fournitures ferroviaires et pièces détachées"
+          },
+          {
+            "code": "2.23.3",
+            "label": "bicyclettes"
+          },
+          {
+            "code": "2.23.4",
+            "label": "Carrosseries, remorques ou semi-remorques de véhicules."
+          },
+          {
+            "code": "2.23.5",
+            "label": "chambre à air, pneumatiques et pièces de rechange pour véhicules et engins"
+          }
+        ]
+      },
+      {
+        "id": "sous-cat_1_17",
+        "name": "Matériel et articles de literie, de couchage, de cuisine et de buanderie",
+        "leaves": [
+          {
+            "code": "2.24.1",
+            "label": "Appareils et ustensiles de cuisine"
+          },
+          {
+            "code": "2.24.2",
+            "label": "Matériel et articles de literie et de couchage"
+          },
+          {
+            "code": "2.24.3",
+            "label": "Matériels et articles de buanderie"
+          }
+        ]
+      },
+      {
+        "id": "sous-cat_1_18",
+        "name": "Location avec option d’achat de biens, d’équipements de matériel et d’outillage",
+        "leaves": [
+          {
+            "code": "2.25.1",
+            "label": "Engins, machines, équipements BTP"
+          },
+          {
+            "code": "2.25.2",
+            "label": "Machines, équipements techniques, électroniques électromécaniques, médical et technico-médical"
+          },
+          {
+            "code": "2.25.3",
+            "label": "Matériel"
+          },
+          {
+            "code": "2.25.4",
+            "label": "Mobilier"
+          },
+          {
+            "code": "2.25.5",
+            "label": "outillage"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "category": "Services",
+    "groups": [
+      {
+        "id": "sous-cat_2_0",
+        "name": "Etudes d’ingénierie",
+        "leaves": [
+          {
+            "code": "3.10.1",
+            "label": "Etude d’avant-projet, d’indentification, et de recueil des données"
+          },
+          {
+            "code": "3.10.2",
+            "label": "Etude de définition"
+          },
+          {
+            "code": "3.10.3",
+            "label": "Etude de faisabilité"
+          },
+          {
+            "code": "3.10.4",
+            "label": "Etude de marché"
+          },
+          {
+            "code": "3.10.5",
+            "label": "Etude d’organisation et de gestion"
+          },
+          {
+            "code": "3.10.6",
+            "label": "Etude d’économie et de sociologie"
+          },
+          {
+            "code": "3.10.7",
+            "label": "Etudes sectorielles"
+          },
+          {
+            "code": "3.10.8",
+            "label": "Etudes d’impact et de gestion des risques"
+          },
+          {
+            "code": "3.10.9",
+            "label": "Etude de diagnostic, de qualité et de mise à niveau"
+          },
+          {
+            "code": "3.10.10",
+            "label": "Etudes de planification"
+          },
+          {
+            "code": "3.10.11",
+            "label": "Etudes de conception"
+          },
+          {
+            "code": "3.10.12",
+            "label": "Etablissement de plans directeurs"
+          },
+          {
+            "code": "3.10.13",
+            "label": "Etudes techniques (choix de terrains, géologique, géophysique, hydrologique,…)"
+          },
+          {
+            "code": "3.10.14",
+            "label": "Interprétation et analyse des résultats de contrôle et des mesures de laboratoires"
+          },
+          {
+            "code": "3.10.15",
+            "label": "Etudes et enquêtes statistiques et de recensement"
+          }
+        ]
+      },
+      {
+        "id": "sous-cat_2_1",
+        "name": "Conseil, audit et assistance à maitrise d’ouvrage (à l’exception du domaine des nouvelles technologies)",
+        "leaves": [
+          {
+            "code": "3.11.1",
+            "label": "Accompagnement dans la mise en œuvre de projet, pilotage des travaux Et coordination"
+          },
+          {
+            "code": "3.11.2",
+            "label": "Assistance et conseil (juridique, financier, en management, en gestion, technique…)"
+          },
+          {
+            "code": "3.11.3",
+            "label": "Audit, évaluation et certification des comptes"
+          },
+          {
+            "code": "3.11.4",
+            "label": "Audit des marchés"
+          },
+          {
+            "code": "3.11.5",
+            "label": "Audit opérationnel et de gestion"
+          },
+          {
+            "code": "3.11.6",
+            "label": "Audit technique et de certification"
+          }
+        ]
+      },
+      {
+        "id": "sous-cat_2_2",
+        "name": "Services courants",
+        "leaves": [
+          {
+            "code": "3.12.1",
+            "label": "Traduction des documents et correspondances"
+          },
+          {
+            "code": "3.12.2",
+            "label": "Recrutement"
+          },
+          {
+            "code": "3.12.3",
+            "label": "Interprétation"
+          },
+          {
+            "code": "3.12.4",
+            "label": "Impression de documents, brochures, maquettes et services connexes"
+          },
+          {
+            "code": "3.12.5",
+            "label": "Gestion des archives"
+          },
+          {
+            "code": "3.12.6",
+            "label": "Formation du personnel"
+          },
+          {
+            "code": "3.12.7",
+            "label": "Montage et démontage du matériel"
+          }
+        ]
+      },
+      {
+        "id": "sous-cat_2_3",
+        "name": "Services de location sans option d’achat",
+        "leaves": [
+          {
+            "code": "3.13.1",
+            "label": "Moyens de transport des personnes"
+          },
+          {
+            "code": "3.13.2",
+            "label": "Engins et moyen de transport de matériel et matériaux"
+          },
+          {
+            "code": "3.13.3",
+            "label": "Matériels et engins de chantier"
+          },
+          {
+            "code": "3.13.4",
+            "label": "Matériels et équipements industriels"
+          },
+          {
+            "code": "3.13.5",
+            "label": "Matériels et équipements informatiques."
+          },
+          {
+            "code": "3.13.6",
+            "label": "Matériels et équipements techniques, électriques, électroniques et scientifiques"
+          },
+          {
+            "code": "3.13.7",
+            "label": "Salles et stands"
+          },
+          {
+            "code": "3.13.8",
+            "label": "Mobiliers"
+          },
+          {
+            "code": "3.13.9",
+            "label": "Licences d'utilisation de logiciels"
+          }
+        ]
+      },
+      {
+        "id": "sous-cat_2_4",
+        "name": "Transport, collecte et services connexes",
+        "leaves": [
+          {
+            "code": "3.14.1",
+            "label": "Transport du matériel, équipement, mobilier, produits et document par voie aérienne"
+          },
+          {
+            "code": "3.14.2",
+            "label": "Transport du matériel, équipement, mobilier, produits et document par voie maritime"
+          },
+          {
+            "code": "3.14.3",
+            "label": "Transport du matériel, équipement, mobilier, produits et document par voie terrestre"
+          },
+          {
+            "code": "3.14.4",
+            "label": "Transport de personnel et des délégations"
+          },
+          {
+            "code": "3.14.5",
+            "label": "Transport de fonds"
+          },
+          {
+            "code": "3.14.6",
+            "label": "Transport relatifs aux produits radioactifs, toxiques, médicaux et dangereux"
+          },
+          {
+            "code": "3.14.7",
+            "label": "Mise à quai, manutention, acconage, magasinage et transit et les interventions qui leur sont liées"
+          },
+          {
+            "code": "3.14.8",
+            "label": "Collecte des déchets biologiques chimiques et pharmaceutiques du laboratoire."
+          },
+          {
+            "code": "3.14.9",
+            "label": "Collecte des déchets ménagers"
+          }
+        ]
+      },
+      {
+        "id": "sous-cat_2_5",
+        "name": "Nettoyage, gardiennage, entretien et maintenance",
+        "leaves": [
+          {
+            "code": "3.15.1",
+            "label": "Entretien et maintenance de véhicules"
+          },
+          {
+            "code": "3.15.2",
+            "label": "Entretien et maintenance des engins et matériel de chantier"
+          },
+          {
+            "code": "3.15.3",
+            "label": "Entretien et maintenance des équipements informatiques (matériel, logiciels, progiciels )"
+          },
+          {
+            "code": "3.15.4",
+            "label": "Entretien et maintenance de matériel de télécommunication"
+          },
+          {
+            "code": "3.15.5",
+            "label": "Entretien et maintenance des équipements techniques électriques, électroniques, électromécaniques, scientifiques y compris la fourniture des pièces de rechange"
+          },
+          {
+            "code": "3.15.6",
+            "label": "Entretien et réparation du mobilier"
+          },
+          {
+            "code": "3.15.7",
+            "label": "Entretien et nettoyage des bâtiments administratifs"
+          },
+          {
+            "code": "3.15.8",
+            "label": "Gardiennage et surveillance des bâtiments administratifs"
+          },
+          {
+            "code": "3.15.9",
+            "label": "Jardinage des espaces verts"
+          }
+        ]
+      },
+      {
+        "id": "sous-cat_2_6",
+        "name": "Prestations d’essais, de contrôle et de laboratoire",
+        "leaves": [
+          {
+            "code": "3.16.1",
+            "label": "Essais géotechniques"
+          },
+          {
+            "code": "3.16.2",
+            "label": "Essais géophysiques"
+          },
+          {
+            "code": "3.16.3",
+            "label": "Essais géologiques"
+          },
+          {
+            "code": "3.16.4",
+            "label": "Essais routiers et d’ouvrages d’art"
+          },
+          {
+            "code": "3.16.5",
+            "label": "Essais isolation acoustiques"
+          },
+          {
+            "code": "3.16.6",
+            "label": "Essais isolation thermiques"
+          },
+          {
+            "code": "3.16.7",
+            "label": "Essais et contrôles électriques"
+          },
+          {
+            "code": "3.16.8",
+            "label": "Essais sur couvertures-bardages et étanchéité"
+          },
+          {
+            "code": "3.16.9",
+            "label": "Expertises et contrôles techniques de génie civil des sols et des ouvrages d’art"
+          },
+          {
+            "code": "3.16.10",
+            "label": "Contrôle et analyse techniques des échantillons prélevés sur les produits, matériel et matériaux soumis à des normes obligatoires (autre que le domaine du génie civil)"
+          },
+          {
+            "code": "3.16.11",
+            "label": "Contrôle et analyse de la qualité de l’eau et d’air"
+          },
+          {
+            "code": "3.16.12",
+            "label": "Contrôle technique du mobilier"
+          },
+          {
+            "code": "3.16.13",
+            "label": "Analyses physico-chimiques et minéralogiques,"
+          },
+          {
+            "code": "3.16.14",
+            "label": "Analyses bactériologiques, microbiologique et toxicologiques et autres analyses médicales et bio médicales connexes"
+          },
+          {
+            "code": "3.16.15",
+            "label": "Sondages carottés"
+          }
+        ]
+      },
+      {
+        "id": "sous-cat_2_7",
+        "name": "Services architecturales et topographiques",
+        "leaves": [
+          {
+            "code": "3.17.1",
+            "label": "Exécution de plans, sommaires, d’exécutions et de détails"
+          },
+          {
+            "code": "3.17.2",
+            "label": "Etude de la morphologie des zones urbaine, de l’habitat, de l’architecture et du patrimoine bâti"
+          },
+          {
+            "code": "3.17.3",
+            "label": "Prestations d’aménagement et de réaménagement urbain"
+          },
+          {
+            "code": "3.17.4",
+            "label": "Prestations architecturales pour les opérations de lotissement"
+          },
+          {
+            "code": "3.17.5",
+            "label": "Services d'architecture paysagère"
+          },
+          {
+            "code": "3.17.6",
+            "label": "Architecture, agencement et décoration"
+          },
+          {
+            "code": "3.17.7",
+            "label": "Cartographie des zones urbaines et rurales"
+          },
+          {
+            "code": "3.17.8",
+            "label": "Prestation de topographie et bathymétrie"
+          },
+          {
+            "code": "3.17.9",
+            "label": "Métrage"
+          }
+        ]
+      },
+      {
+        "id": "sous-cat_2_8",
+        "name": "Services d’hôtellerie, hébergement, restauration, événementiel et marketing",
+        "leaves": [
+          {
+            "code": "3.18.1",
+            "label": "Prestation d’Hôtellerie."
+          },
+          {
+            "code": "3.18.2",
+            "label": "Prestation d’hébergement"
+          },
+          {
+            "code": "3.18.3",
+            "label": "Prestation de restauration"
+          },
+          {
+            "code": "3.18.4",
+            "label": "Prestation de réception"
+          },
+          {
+            "code": "3.18.5",
+            "label": "Prestation événementiel, d’organisation de manifestations"
+          },
+          {
+            "code": "3.18.6",
+            "label": "Prestation de publicité, de communication et de marketing"
+          }
+        ]
+      },
+      {
+        "id": "sous-cat_2_9",
+        "name": "Services de technologies de l'information et télécommunications",
+        "leaves": [
+          {
+            "code": "3.19.1",
+            "label": "Elaboration de schéma directeur de système d’information"
+          },
+          {
+            "code": "3.19.2",
+            "label": "Accompagnement dans la mise en œuvre de projet, pilotage des travaux Et coordination"
+          },
+          {
+            "code": "3.19.3",
+            "label": "Développement informatique et services connexes"
+          },
+          {
+            "code": "3.19.4",
+            "label": "Conseil et intégration de progiciel"
+          },
+          {
+            "code": "3.19.5",
+            "label": "Audit technique, organisationnel et de sécurité des systèmes d’information"
+          },
+          {
+            "code": "3.19.6",
+            "label": "Hébergement, infogérance des systèmes d'information et services connexe"
+          }
+        ]
+      },
+      {
+        "id": "sous-cat_2_10",
+        "name": "Services d’assurance",
+        "leaves": [
+          {
+            "code": "3.20.1",
+            "label": "Assurance contre les accidents de travail et la responsabilité civile"
+          },
+          {
+            "code": "3.20.2",
+            "label": "Assurance contre l'explosion et incendie des bâtiments, magasins et entrepôts"
+          },
+          {
+            "code": "3.20.3",
+            "label": "Assurance contre les dégâts des eaux"
+          },
+          {
+            "code": "3.20.4",
+            "label": "Assurance de matériel et engins roulants et flottants de servitudes des ports"
+          },
+          {
+            "code": "3.20.5",
+            "label": "Assurance des aéronefs et passagers"
+          },
+          {
+            "code": "3.20.6",
+            "label": "Assurance et frais maritimes ou aériens de transport de marchandises"
+          },
+          {
+            "code": "3.20.7",
+            "label": "Assurance Multirisque"
+          }
+        ]
+      },
+      {
+        "id": "sous-cat_2_11",
+        "name": "Services agricoles, d’élevage, de pêche",
+        "leaves": [
+          {
+            "code": "3.21.1",
+            "label": "Services d'élevage"
+          },
+          {
+            "code": "3.21.2",
+            "label": "Services liés à la production agricole"
+          },
+          {
+            "code": "3.21.3",
+            "label": "Services zoologiques"
+          },
+          {
+            "code": "3.21.4",
+            "label": "Services liés à la pêche"
+          },
+          {
+            "code": "3.21.5",
+            "label": "Services liés à l'aquaculture"
+          }
+        ]
+      },
+      {
+        "id": "sous-cat_2_12",
+        "name": "Services de santé, vétérinaire",
+        "leaves": [
+          {
+            "code": "3.22.1",
+            "label": "Prestations médicales et hospitalières"
+          },
+          {
+            "code": "3.22.2",
+            "label": "Prestations paramédicaux"
+          },
+          {
+            "code": "3.22.3",
+            "label": "Prestations de pharmacie"
+          },
+          {
+            "code": "3.22.4",
+            "label": "Prestations vétérinaires"
+          }
+        ]
+      }
+    ]
+  }
+]

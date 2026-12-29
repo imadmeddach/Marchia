@@ -29,4 +29,4 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
-          python scripts/sync.py --source "${{ github.event.inputs.source || 'all' }}" --pages "${{ github.event.inputs.pages || '2' }}"
+          python scripts/sync.py --source "${{ github.event.inputs.source || 'all' }}" --pages "${{ github.event.inputs.pages || '5' }}" --results

@@ -631,6 +631,26 @@ chatRouter.post('/', async (c) => {
   // Tool 1: Extract structured query intent (main language = French)
   const intent = await extractIntentWithLLM(c.env, message, source_codes);
 
+  // Enrich intent with exact 64-node hierarchical sub-domains from Neon
+  const normMsg = ` ${normalizeSearchText(message)} `;
+  const childSectors = (await sql`
+    SELECT code, name_fr, keywords
+    FROM sectors
+    WHERE parent_id IS NOT NULL
+  `) as Array<{ code: string; name_fr: string; keywords: unknown }>;
+  const matchedChildCodes: string[] = [];
+  for (const cs of childSectors) {
+    const kws = Array.isArray(cs.keywords) ? (cs.keywords as string[]) : [];
+    const hit = kws.some((k) => {
+      const nk = normalizeSearchText(String(k));
+      return nk.length >= 4 && normMsg.includes(` ${nk} `);
+    });
+    if (hit) matchedChildCodes.push(cs.code);
+  }
+  if (matchedChildCodes.length > 0) {
+    intent.sector_codes = [...new Set([...matchedChildCodes, ...intent.sector_codes])].slice(0, 8);
+  }
+
   // Tool 2: Grounded SQL search over tenders (including references, description, caution, estimation, lots)
   const params: unknown[] = [];
   const conds: string[] = [`t.status != 'cancelled'`];

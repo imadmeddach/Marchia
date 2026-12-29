@@ -25,48 +25,58 @@ class RedalConnector(BaseSourceConnector):
             soup = BeautifulSoup(resp.text, "lxml")
 
             main = soup.select_one("main") or soup
-            blocks = main.select("div.views-row, article, section, tr")
-            if not blocks:
-                blocks = [p.parent for p in main.select("a[href*='/files/document/']") if p.parent]
-
+            cards = main.select("div.card, div.container__inner")
             seen: set[str] = set()
-            for blk in blocks:
+            pending_title: tuple[str, str] | None = None
+
+            for blk in cards:
                 txt = " ".join(blk.get_text(" ", strip=True).split())
-                if "date de remise" not in txt.lower():
+                if len(txt) < 15 or len(txt) > 3000:
                     continue
-                m_ref = re.search(r"(AO\s*N°\s*[^\s,;]+|A\.?O\.?\s*[^\s,;]+)", txt, re.I)
-                ref = m_ref.group(1) if m_ref else None
-                m_rem = re.search(r"Date\s+de\s+remise\s*:\s*([\d-]+)", txt, re.I)
-                deadline = parse_fr_datetime(m_rem.group(1)) if m_rem else None
-                ext_id = re.sub(r"[^A-Za-z0-9_-]+", "_", ref or txt[:40]).strip("_")
-                if ext_id in seen:
+
+                m_ao_head = re.match(r"^(AO\s*N[°º]?\s*[^\s:;]+)\s*[:\-–]\s*(.+)$", txt, re.I)
+                if m_ao_head and "date de remise" not in txt.lower():
+                    pending_title = (m_ao_head.group(1).strip(), m_ao_head.group(2).strip())
                     continue
-                seen.add(ext_id)
 
-                docs = [
-                    NormalizedDocument(
-                        doc_type="avis",
-                        title=" ".join(a.get_text(" ", strip=True).split()) or "Document Redal",
-                        source_url=urljoin(self.base_url, a["href"]),
-                    )
-                    for a in blk.select("a[href*='/files/document/']")
-                    if a.get("href")
-                ]
+                if "date de remise" in txt.lower():
+                    m_ref = re.search(r"(AO\s*N?[°º]?\s*[A-Za-z0-9/-]+)", txt, re.I)
+                    ref = (pending_title[0] if pending_title else (m_ref.group(1) if m_ref else None))
+                    title = pending_title[1] if pending_title else txt[:240]
+                    pending_title = None
 
-                items.append(
-                    NormalizedTender(
-                        source_code=self.source_code,
-                        external_id=ext_id,
-                        title=txt[:260],
-                        source_url=docs[0].source_url if docs else self.list_url,
-                        tender_kind="ao",
-                        procedure_type="aoo",
-                        reference=ref,
-                        buyer_name="Redal",
-                        location_raw="Rabat-Salé-Kénitra",
-                        deadline_at=deadline,
-                        status="open",
-                        documents=docs,
+                    m_rem = re.search(r"Date\s+de\s+remise\s*:\s*([\d-]+)", txt, re.I)
+                    deadline = parse_fr_datetime(m_rem.group(1)) if m_rem else None
+                    ext_id = re.sub(r"[^A-Za-z0-9_-]+", "_", ref or title[:40]).strip("_")
+                    if not ext_id or ext_id in seen:
+                        continue
+                    seen.add(ext_id)
+
+                    docs = [
+                        NormalizedDocument(
+                            doc_type="avis",
+                            title=" ".join(a.get_text(" ", strip=True).split()) or "Document Redal",
+                            source_url=urljoin(self.base_url, a["href"]),
+                        )
+                        for a in blk.select("a[href*='/files/document/'], a[href$='.pdf']")
+                        if a.get("href")
+                    ]
+
+                    items.append(
+                        NormalizedTender(
+                            source_code=self.source_code,
+                            external_id=ext_id,
+                            title=title[:260],
+                            source_url=docs[0].source_url if docs else self.list_url,
+                            tender_kind="ao",
+                            procedure_type="aoo",
+                            reference=ref,
+                            buyer_name="Redal",
+                            location_raw="Rabat-Salé-Kénitra",
+                            deadline_at=deadline,
+                            status="open",
+                            documents=docs,
+                            extra_json={"raw_card_excerpt": txt[:400]},
+                        )
                     )
-                )
         return items

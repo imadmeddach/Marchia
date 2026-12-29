@@ -7,9 +7,9 @@ from urllib.parse import urljoin
 from bs4 import BeautifulSoup
 import httpx
 
-from src.connectors.base import BaseSourceConnector, NormalizedDocument, NormalizedTender
+from src.connectors.base import BaseSourceConnector, NormalizedDocument, NormalizedOffer, NormalizedTender
 from src.connectors.prado_shared import DEFAULT_HEADERS
-from src.core.parsing import parse_fr_datetime
+from src.core.parsing import parse_fr_datetime, parse_mad_amount
 
 
 class PmmpBdcConnector(BaseSourceConnector):
@@ -93,3 +93,85 @@ class PmmpBdcConnector(BaseSourceConnector):
             if m_nat:
                 tender.domain_raw = m_nat.group(1).strip()
         return tender
+
+    def fetch_results(self, max_pages: int = 3) -> list[NormalizedTender]:
+        """Fetch BDC attribution/award results (/bdc/entreprise/consultation/resultat)."""
+        results_url = "https://www.marchespublics.gov.ma/bdc/entreprise/consultation/resultat"
+        items: list[NormalizedTender] = []
+        with httpx.Client(headers=DEFAULT_HEADERS, timeout=25.0, follow_redirects=True) as client:
+            for page in range(1, max_pages + 1):
+                resp = client.get(
+                    results_url,
+                    params={"page": page},
+                )
+                resp.raise_for_status()
+                soup = BeautifulSoup(resp.text, "lxml")
+                cards = soup.select("article.bdc-card, div.bdc-card")
+                if not cards:
+                    break
+
+                for card in cards:
+                    ref_el = card.select_one("span.bdc-card__ref")
+                    title_el = card.select_one(".bdc-card__title")
+                    buyer_el = card.select_one("div.bdc-card__meta span")
+                    side_v = card.select_one(".bdc-card__v")
+                    side_s = card.select_one(".bdc-card__s")
+                    winner_el = card.select_one(".bdc-card__winner")
+                    money_el = card.select_one(".bdc-card__money")
+
+                    ref = ref_el.get_text(strip=True) if ref_el else None
+                    title = " ".join(title_el.get_text(" ", strip=True).split()) if title_el else ""
+                    if not title:
+                        continue
+                    buyer = " ".join(buyer_el.get_text(" ", strip=True).split()) if buyer_el else None
+                    status_txt = (side_v.get_text(strip=True) if side_v else "").lower()
+                    winner = " ".join(winner_el.get_text(" ", strip=True).split()) if winner_el else None
+                    montant = parse_mad_amount(money_el.get_text(strip=True)) if money_el else None
+
+                    pub_dt = None
+                    if side_s:
+                        m_dt = re.search(r"(\d{2}/\d{2}/\d{4})", side_s.get_text(strip=True))
+                        if m_dt:
+                            pub_dt = parse_fr_datetime(m_dt.group(1))
+
+                    # Count devis if present in dl.bdc-card__facts
+                    devis_count = None
+                    for div in card.select("dl.bdc-card__facts > div"):
+                        dt_txt = (div.find("dt").get_text(strip=True) if div.find("dt") else "").lower()
+                        if "devis" in dt_txt and div.find("dd"):
+                            dd_txt = div.find("dd").get_text(strip=True)
+                            if dd_txt.isdigit():
+                                devis_count = int(dd_txt)
+
+                    ext_id = f"res_{re.sub(r'[^A-Za-z0-9_-]+', '_', ref or title[:32])}"
+                    offers = []
+                    if winner:
+                        offers.append(
+                            NormalizedOffer(
+                                bidder_name=winner,
+                                offre_apres_mad=montant,
+                                is_winner=True,
+                                rang=1,
+                                award_date=pub_dt.date().isoformat() if pub_dt else None,
+                                extra_json={"nombre_devis": devis_count} if devis_count is not None else {},
+                            )
+                        )
+
+                    items.append(
+                        NormalizedTender(
+                            source_code=self.source_code,
+                            external_id=ext_id,
+                            title=title,
+                            source_url=results_url,
+                            tender_kind="bdc",
+                            procedure_type="bdc",
+                            reference=ref,
+                            buyer_name=buyer,
+                            published_at=pub_dt,
+                            estimation_mad=montant,
+                            status="unsuccessful" if "infruct" in status_txt else "awarded",
+                            offers=offers,
+                            extra_json={"nombre_devis": devis_count, "result_status": status_txt},
+                        )
+                    )
+        return items

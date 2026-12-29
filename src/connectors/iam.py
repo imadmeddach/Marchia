@@ -19,36 +19,49 @@ class IamConnector(BaseSourceConnector):
 
     def discover(self, max_pages: int = 2) -> list[NormalizedTender]:
         items: list[NormalizedTender] = []
+        seen_ids: set[str] = set()
         with httpx.Client(headers=DEFAULT_HEADERS, timeout=25.0, follow_redirects=True) as client:
             for page in range(1, max_pages + 1):
-                params = {"p_p_id": None}
-                resp = client.get(self.list_url if page == 1 else f"{self.list_url}?delta=6&start={page}")
-                resp.raise_for_status()
+                url = self.list_url if page == 1 else f"{self.list_url}?cur={page}"
+                resp = client.get(url)
+                if resp.status_code >= 400 and len(resp.text) < 2000:
+                    break
                 soup = BeautifulSoup(resp.text, "lxml")
 
-                links = soup.select("a[href*='/w/']")
-                seen: set[str] = set()
-                for a in links:
+                cards = soup.select("div.appel-offre-card, div.card-bd")
+                if not cards:
+                    cards = [
+                        a.find_parent("div", class_=re.compile(r"card|journal-content-article")) or a.parent
+                        for a in soup.select("a[href*='/w/']")
+                    ]
+
+                for card in cards:
+                    if not card:
+                        continue
+                    a = card.select_one("a[href*='/w/']")
+                    if not a:
+                        continue
                     href = a.get("href", "")
-                    if not href or href in seen:
+                    ext_id = href.rstrip("/").split("/")[-1][:120]
+                    if not ext_id or ext_id in seen_ids:
                         continue
-                    seen.add(href)
-                    card = a.find_parent("div", class_=True) or a.parent
-                    card_txt = " ".join(card.get_text(" ", strip=True).split()) if card else ""
-                    if "PR" not in card_txt and "APPEL" not in card_txt.upper():
+                    card_txt = " ".join(card.get_text(" ", strip=True).split())
+                    if len(card_txt) < 15:
                         continue
+                    seen_ids.add(ext_id)
 
                     m_ref = re.search(r"\b(PR[0-9A-Za-z/_-]+)\b", card_txt)
                     ref = m_ref.group(1) if m_ref else None
-                    m_date = re.search(r"(\d{1,2}/\d{1,2}/\d{4})", card_txt)
+                    m_obj = re.search(r"R[ée]f[ée]rence\s*:\s*(.+?)(?=(?:Date\s+limite|Plus\s+de\s+d[ée]tails|$))", card_txt, re.I)
+                    title = m_obj.group(1).strip(" .:-") if m_obj else card_txt[:240]
+                    m_date = re.search(r"Date\s+limite\s*:\s*(\d{1,2}/\d{1,2}/\d{4})", card_txt, re.I)
                     deadline = parse_fr_datetime(m_date.group(1)) if m_date else None
-                    ext_id = href.rstrip("/").split("/")[-1][:120]
 
                     items.append(
                         NormalizedTender(
                             source_code=self.source_code,
                             external_id=ext_id,
-                            title=card_txt[:240],
+                            title=title,
                             source_url=urljoin(self.base_url, href),
                             tender_kind="ao",
                             procedure_type="aoo",
@@ -56,6 +69,7 @@ class IamConnector(BaseSourceConnector):
                             buyer_name="Maroc Telecom (IAM)",
                             deadline_at=deadline,
                             status="open",
+                            extra_json={"raw_card_excerpt": card_txt[:400]},
                         )
                     )
         return items

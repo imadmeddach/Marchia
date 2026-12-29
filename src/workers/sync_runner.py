@@ -125,6 +125,7 @@ def ingest_tenders(
             fp_to_id: dict[str, Any] = dict(cur.fetchall())
 
             doc_rows: list[tuple[Any, ...]] = []
+            offer_rows: list[tuple[Any, ...]] = []
             sector_rows: list[tuple[Any, ...]] = []
             seen_batch_ext: set[str] = set()
 
@@ -341,6 +342,25 @@ def ingest_tenders(
                 for doc in item.documents:
                     doc_rows.append((canonical_id, doc.doc_type, doc.title, doc.source_url, doc.mime_type, doc.size_bytes))
 
+                for off in item.offers:
+                    offer_rows.append(
+                        (
+                            canonical_id,
+                            off.lot_no,
+                            off.bidder_name,
+                            off.statut_enveloppe_1,
+                            off.statut_technique,
+                            off.statut_financier,
+                            off.offre_avant_mad,
+                            off.offre_apres_mad,
+                            off.is_winner,
+                            off.rang,
+                            off.ex_aequo,
+                            off.award_date,
+                            json.dumps(off.extra_json, ensure_ascii=False),
+                        )
+                    )
+
                 for sec_code, conf in classify_sectors(item.title, item.category_raw, item.domain_raw):
                     sec_id = sector_map.get(sec_code)
                     if sec_id:
@@ -354,6 +374,22 @@ def ingest_tenders(
                     ON CONFLICT (tender_id, source_url) DO NOTHING
                     """,
                     doc_rows,
+                )
+
+            if offer_rows:
+                cur.executemany(
+                    """
+                    INSERT INTO tender_offers (
+                        tender_id, lot_no, bidder_name, statut_enveloppe_1, statut_technique,
+                        statut_financier, offre_avant_mad, offre_apres_mad, is_winner, rang,
+                        ex_aequo, award_date, extra_json
+                    )
+                    SELECT %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s::date, %s::jsonb
+                    WHERE NOT EXISTS (
+                        SELECT 1 FROM tender_offers WHERE tender_id = %s AND lot_no = %s AND bidder_name = %s
+                    )
+                    """,
+                    [row + (row[0], row[1], row[2]) for row in offer_rows],
                 )
 
             if sector_rows:
@@ -373,16 +409,28 @@ def ingest_tenders(
     return stats
 
 
-def run_sync(source: str = "all", pages: int = 1, fetch_details: bool = False) -> list[SyncStats]:
-    """Run connector discovery and ingest results into Neon."""
+def run_sync(
+    source: str = "all",
+    pages: int = 1,
+    fetch_details: bool = False,
+    include_results: bool = False,
+) -> list[SyncStats]:
+    """Run connector discovery (and optional awards/results) and ingest into Neon."""
     targets = list(CONNECTORS.keys()) if source == "all" else [source]
     all_stats: list[SyncStats] = []
 
     for code in targets:
-        connector = get_connector(code)
-        tenders = connector.discover(max_pages=pages)
-        if fetch_details:
-            tenders = [connector.fetch_detail(t) for t in tenders]
-        stats = ingest_tenders(tenders, source_code=code)
-        all_stats.append(stats)
+        try:
+            connector = get_connector(code)
+            tenders = connector.discover(max_pages=pages)
+            if fetch_details:
+                tenders = [connector.fetch_detail(t) for t in tenders]
+            if include_results:
+                res_items = connector.fetch_results(max_pages=min(pages, 5))
+                tenders.extend(res_items)
+            stats = ingest_tenders(tenders, source_code=code)
+            all_stats.append(stats)
+        except Exception as exc:
+            print(f"[{code}] SYNC_ERROR: {exc}")
+            all_stats.append(SyncStats(source_code=code))
     return all_stats
