@@ -631,6 +631,12 @@ chatRouter.post('/', async (c) => {
   `;
 
   return streamSSE(c, async (stream) => {
+    const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+    const ensurePhaseMin = async (phaseStart: number, minMs: number) => {
+      const rem = minMs - (Date.now() - phaseStart);
+      if (rem > 20) await sleep(rem);
+    };
+
     const emitStep = async (
       id: string,
       status: 'pending' | 'in_progress' | 'done',
@@ -647,11 +653,12 @@ chatRouter.post('/', async (c) => {
     });
 
     // Step 1: Load User Profile & AI Preferences
+    const p1Start = Date.now();
     await emitStep(
       'profile',
       'in_progress',
-      'Lecture du profil & paramètres IA',
-      use_profile ? 'Chargement de vos secteurs, régions et exclusions...' : 'Mode catalogue global activé...'
+      'Lecture du profil & critères',
+      use_profile ? 'Chargement de vos secteurs, régions et exclusions...' : 'Mode catalogue global...'
     );
 
     const profileRows = await sql`
@@ -671,22 +678,24 @@ chatRouter.post('/', async (c) => {
         ? (profile.source_codes as string[])
         : [];
     const applyProfile = Boolean(use_profile && (profSectors.length || profRegions.length || profSources.length || aiPrefs.exclude_keywords.length));
+    await ensurePhaseMin(p1Start, 600);
 
     await emitStep(
       'profile',
       'done',
-      'Lecture du profil & paramètres IA',
+      'Lecture du profil & critères',
       applyProfile
-        ? `${profile?.company_name || 'Profil'} · ${profSectors.length} secteur(s) · ${profRegions.length} région(s) · ${aiPrefs.exclude_keywords.length} exclusion(s)`
-        : 'Catalogue unifié complet (sans filtre profil)'
+        ? `${profile?.company_name || 'Profil'} · ${profSectors.length} secteur(s) · ${profRegions.length} région(s)`
+        : 'Catalogue unifié complet'
     );
 
     // Step 2: Analyze Intent + Match 64 Hierarchical Sectors
+    const p2Start = Date.now();
     await emitStep(
       'intent',
       'in_progress',
-      'Analyse de la question & domaines',
-      'Compréhension du besoin et correspondance sur 64 secteurs...'
+      'Analyse des domaines & portails',
+      'Identification des secteurs, régions et mots-clés...'
     );
 
     const intent = await extractIntentWithLLM(c.env, message, source_codes);
@@ -716,19 +725,21 @@ chatRouter.post('/', async (c) => {
     if (intent.region_codes.length) intentParts.push(`Régions: ${intent.region_codes.join(', ')}`);
     if (intent.keywords.length) intentParts.push(`Termes: ${intent.keywords.join(', ')}`);
 
+    await ensurePhaseMin(p2Start, 750);
     await emitStep(
       'intent',
       'done',
-      'Analyse de la question & domaines',
-      intentParts.length ? intentParts.join(' · ') : 'Recherche sémantique multi-sources'
+      'Analyse des domaines & portails',
+      intentParts.length ? intentParts.join(' · ') : 'Recherche multi-sources ciblée'
     );
 
-    // Step 3: Grounded SQL Search over 2,800+ Tenders, Documents & Awards
+    // Step 3: Grounded Search over Tenders, Documents & Awards
+    const p3Start = Date.now();
     await emitStep(
       'search',
       'in_progress',
-      'Recherche SQL & vérification des dossiers',
-      'Interrogation des marchés ouverts, BDC, cautions et attributions...'
+      'Recherche approfondie des marchés',
+      'Vérification des échéances actives, cautions et estimations...'
     );
 
     const NO_DEADLINE_PORTALS = new Set(['onee', 'tangermed', 'srm_sm', 'afdb']);
@@ -883,19 +894,21 @@ chatRouter.post('/', async (c) => {
     ]);
 
     const statsSummary = (statsRows as Array<Record<string, unknown>>)[0] ?? null;
+    await ensurePhaseMin(p3Start, 950);
     await emitStep(
       'search',
       'done',
-      'Recherche SQL & vérification des dossiers',
-      `${statsSummary?.matching_total ?? matchedTenders.length} marché(s) correspondant(s) · ${(docsRows as unknown[]).length} pièce(s) · ${(offersRows as unknown[]).length} PV/attribution(s)`
+      'Recherche approfondie des marchés',
+      `${statsSummary?.matching_total ?? matchedTenders.length} dossier(s) actifs · ${(docsRows as unknown[]).length} pièce(s)`
     );
 
-    // Step 4: Grounded AI Synthesis
+    // Step 4: Grounded Synthesis
+    const p4Start = Date.now();
     await emitStep(
       'synth',
       'in_progress',
-      'Rédaction & contrôle des données',
-      'Synthèse intelligente ancrée sur Neon (zéro hallucination)...'
+      'Synthèse & contrôle des montants',
+      'Vérification des estimations TTC, cautions et échéances...'
     );
 
     let replyText = '';
@@ -1095,7 +1108,8 @@ chatRouter.post('/', async (c) => {
           'Lancer mon classement Normal du mois selon mes paramètres IA',
         ];
 
-    await emitStep('synth', 'done', 'Rédaction & contrôle des données', `Modèle actif : ${modelUsed}`);
+    await ensurePhaseMin(p4Start, 650);
+    await emitStep('synth', 'done', 'Synthèse & contrôle des montants', 'Données vérifiées et prêtes');
 
     await sql`
       INSERT INTO ai_messages (conversation_id, role, content, cited_tender_ids)

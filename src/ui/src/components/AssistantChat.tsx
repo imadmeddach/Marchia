@@ -1,10 +1,13 @@
 import {
   AlertCircle,
   ArrowUp,
+  Building2,
   CheckCircle2,
   ChevronRight,
   Circle,
   ExternalLink,
+  FileCheck2,
+  HardHat,
   Plus,
   SlidersHorizontal,
   Sparkles,
@@ -52,10 +55,10 @@ interface ChatItem {
 }
 
 const INITIAL_STEPS: ThinkingStep[] = [
-  { id: 'profile', status: 'pending', title: 'Lecture du profil & paramètres IA' },
-  { id: 'intent', status: 'pending', title: 'Analyse de la question & domaines' },
-  { id: 'search', status: 'pending', title: 'Recherche SQL & vérification des dossiers' },
-  { id: 'synth', status: 'pending', title: 'Rédaction & contrôle des données' },
+  { id: 'profile', status: 'pending', title: 'Lecture du profil & critères' },
+  { id: 'intent', status: 'pending', title: 'Analyse des domaines & portails' },
+  { id: 'search', status: 'pending', title: 'Recherche approfondie des marchés' },
+  { id: 'synth', status: 'pending', title: 'Synthèse & contrôle des montants' },
 ];
 
 function renderInlineRich(text: string) {
@@ -110,17 +113,15 @@ function PriorityDot({ score }: { score: number }) {
   );
 }
 
-/** Custom Marchia Animated Thinking Bar (Claude / Antigravity style morphing status + collapsible steps) */
+/** Minimalist animated thinking bar (no noisy technical/model badges) */
 function ThinkingBar({
   steps,
   isStreaming,
   elapsedMs,
-  modelUsed,
 }: {
   steps: ThinkingStep[];
   isStreaming?: boolean;
   elapsedMs?: number;
-  modelUsed?: string;
 }) {
   const [expanded, setExpanded] = useState(false);
   const activeStep = steps.find((s) => s.status === 'in_progress') || steps[steps.length - 1];
@@ -138,16 +139,11 @@ function ThinkingBar({
             isStreaming ? 'text-[#1A4B84] animate-sparkle-spin' : 'text-[#059669]'
           }`}
         />
-        <span className={isStreaming ? 'font-medium animate-shimmer-text' : 'font-medium text-[#52525B]'}>
+        <span className={isStreaming ? 'font-medium animate-shimmer-text' : 'font-medium text-[#71717A]'}>
           {isStreaming
-            ? `${activeStep?.title || 'Enquête en cours'}${secs > 0 ? ` ${secs}s` : ''}`
-            : `Analyse terminée · ${steps.length} étapes · ${((elapsedMs || 800) / 1000).toFixed(1)}s`}
+            ? `${activeStep?.title || 'Recherche approfondie'}${secs > 0 ? ` · ${secs}s` : ''}`
+            : `Analyse terminée · ${((elapsedMs || 2800) / 1000).toFixed(1)}s`}
         </span>
-        {modelUsed && !isStreaming && (
-          <span className="rounded-full bg-[#EFF4FA] text-[#1A4B84] px-2 py-0.5 text-[11px] font-medium">
-            {modelUsed}
-          </span>
-        )}
         <ChevronRight
           className={`w-3.5 h-3.5 text-[#9CA3AF] transition-transform ${expanded ? 'rotate-90' : ''}`}
         />
@@ -331,19 +327,30 @@ function ComparativeTenderTable({
 }
 
 export function AssistantChat({ lang, onToggleLang, onNavigate }: AssistantChatProps) {
-  const [messages, setMessages] = useState<ChatItem[]>([
-    {
-      role: 'assistant',
-      content:
-        lang === 'ar'
-          ? 'مرحباً! اسألني بالفرنسية أو العربية عن الصفقات المفتوحة حسب القطاع، الجهة أو البوابة.'
-          : "Bonjour ! Posez votre question en français : j'analyse votre profil, les 64 domaines d'activité, les 17 portails et les PV d'attribution en temps réel.",
-    },
-  ]);
+  const [messages, setMessages] = useState<ChatItem[]>([]);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [useProfile, setUseProfile] = useState(true);
   const [conversationId, setConversationId] = useState<string | undefined>(undefined);
+
+  const starterActions = [
+    {
+      icon: Sparkles,
+      text: 'Quels marchés ouverts pour mon profil ce mois-ci ?',
+    },
+    {
+      icon: Building2,
+      text: 'Appels d’offres ADM ou ONEE en cours',
+    },
+    {
+      icon: HardHat,
+      text: 'Combien de marchés BTP ouverts au Maroc ?',
+    },
+    {
+      icon: FileCheck2,
+      text: 'Derniers BDC attribués et montants gagnants',
+    },
+  ];
 
   async function sendPrompt(text: string) {
     const trimmed = text.trim();
@@ -529,128 +536,152 @@ export function AssistantChat({ lang, onToggleLang, onNavigate }: AssistantChatP
     }
   }
 
-  return (
-    <div className="flex-1 min-w-0 flex flex-col min-h-screen">
-      <header className="px-4 py-4 lg:px-9 lg:pt-7 lg:pb-3 flex items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-[20px] font-semibold text-[#18181B]">
-              {lang === 'ar' ? 'المساعد الذكي مرشيا' : 'Assistant IA'}
-            </h1>
-            <span className="rounded-full bg-[#EFF4FA] text-[#1A4B84] px-2.5 py-0.5 text-[12px] font-medium">
-              SQL + Workers AI
-            </span>
-          </div>
-          <p className="hidden sm:block text-[13px] text-[#71717A]">
-            {lang === 'ar' ? 'نتائج موثقة مباشرة من قاعدة البيانات' : 'Analyse structurée temps réel sur vos paramètres, 64 secteurs et 17 portails'}
-          </p>
-        </div>
+  const isEmpty = messages.length === 0;
 
-        <div className="flex items-center gap-2">
+  const pillComposer = (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        sendPrompt(input);
+      }}
+      className="w-full"
+    >
+      <div className="rounded-[26px] bg-white border border-[#E5E7EB] px-3.5 py-2 flex items-center gap-2 focus-within:border-[#1A4B84] shadow-[0_2px_14px_rgba(0,0,0,0.04)] transition-shadow">
+        <button
+          type="button"
+          onClick={() => setUseProfile((v) => !v)}
+          title={useProfile ? 'Profil IA actif' : 'Catalogue complet'}
+          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[12px] font-medium shrink-0 transition-colors ${
+            useProfile
+              ? 'bg-[#EFF4FA] text-[#1A4B84]'
+              : 'bg-[#F4F5F7] text-[#71717A] hover:text-[#18181B]'
+          }`}
+        >
+          <UserCheck className="w-3.5 h-3.5" />
+          <span className="hidden sm:inline">{useProfile ? 'Mon profil' : 'Catalogue'}</span>
+        </button>
+
+        <input
+          type="text"
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder={
+            lang === 'ar'
+              ? 'اسأل عن صفقة، ضمانة، أو قطاع...'
+              : 'Posez une question sur un AO, une caution, un secteur...'
+          }
+          className="flex-1 min-w-0 border-0 bg-transparent px-1.5 py-1.5 text-[14px] text-[#18181B] placeholder:text-[#9CA3AF] focus:outline-none"
+        />
+
+        <button
+          type="button"
+          onClick={() => onNavigate('ai-settings')}
+          title="Réglages IA"
+          aria-label="Réglages IA"
+          className="hidden sm:inline-flex items-center justify-center w-8 h-8 rounded-full text-[#71717A] hover:bg-[#F4F5F7] hover:text-[#18181B] shrink-0 transition-colors"
+        >
+          <SlidersHorizontal className="w-4 h-4" />
+        </button>
+
+        <button
+          type="submit"
+          disabled={sending || !input.trim()}
+          aria-label="Envoyer"
+          className="w-8 h-8 rounded-full bg-[#1A4B84] text-white flex items-center justify-center hover:bg-[#143A66] disabled:opacity-40 shrink-0 transition-colors"
+        >
+          <ArrowUp className="w-4 h-4" />
+        </button>
+      </div>
+    </form>
+  );
+
+  return (
+    <div className="flex-1 min-w-0 flex flex-col min-h-screen bg-[#FAF9F7]/50">
+      {/* Ultra-minimal top bar (mirrors Grok light image 4) */}
+      <header className="px-4 py-3.5 lg:px-8 flex items-center justify-end gap-2">
+        {!isEmpty && (
           <button
             type="button"
             onClick={() => {
               setConversationId(undefined);
-              setMessages(messages.slice(0, 1));
+              setMessages([]);
             }}
-            className="hidden sm:inline-flex 2xl:hidden items-center gap-1.5 rounded-lg bg-white border border-[#ECEEF2] px-2.5 py-1.5 text-[12px] font-medium text-[#52525B] hover:text-[#18181B]"
+            className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#ECEEF2] px-3 py-1.5 text-[12px] font-medium text-[#52525B] hover:text-[#18181B]"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Nouveau</span>
           </button>
+        )}
+        <button
+          type="button"
+          onClick={() => onNavigate('normal')}
+          className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#ECEEF2] px-3 py-1.5 text-[12px] font-medium text-[#52525B] hover:text-[#18181B]"
+        >
+          <Zap className="w-3.5 h-3.5 text-[#1A4B84]" />
+          <span>Normal</span>
+        </button>
+        <div className="inline-flex items-center rounded-full bg-[#F4F5F7] border border-[#ECEEF2] p-0.5 gap-0.5">
           <button
             type="button"
-            onClick={() => onNavigate('normal')}
-            className="hidden sm:inline-flex 2xl:hidden items-center gap-1.5 rounded-lg bg-[#EFF4FA] text-[#1A4B84] px-2.5 py-1.5 text-[12px] font-medium"
+            onClick={() => onToggleLang('fr')}
+            className={`rounded-full px-2 py-1 text-[11.5px] font-medium ${
+              lang === 'fr' ? 'bg-white text-[#18181B]' : 'text-[#71717A]'
+            }`}
           >
-            <Zap className="w-3.5 h-3.5" />
-            <span>Normal</span>
+            FR
           </button>
-          <div className="inline-flex items-center rounded-lg bg-[#F4F5F7] border border-[#ECEEF2] p-1 gap-1">
-            <button
-              type="button"
-              onClick={() => onToggleLang('fr')}
-              className={`rounded px-2 py-1 text-[12px] font-medium ${
-                lang === 'fr' ? 'bg-white text-[#18181B] border border-[#ECEEF2]' : 'text-[#71717A]'
-              }`}
-            >
-              FR
-            </button>
-            <button
-              type="button"
-              onClick={() => onToggleLang('ar')}
-              className={`rounded px-2 py-1 text-[12px] font-medium ${
-                lang === 'ar' ? 'bg-white text-[#18181B] border border-[#ECEEF2]' : 'text-[#71717A]'
-              }`}
-            >
-              العربية
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => onToggleLang('ar')}
+            className={`rounded-full px-2 py-1 text-[11.5px] font-medium ${
+              lang === 'ar' ? 'bg-white text-[#18181B]' : 'text-[#71717A]'
+            }`}
+          >
+            العربية
+          </button>
         </div>
       </header>
 
-      <div className="flex-1 flex min-w-0 px-4 lg:px-9 pb-24 md:pb-8 gap-6">
-        <aside className="hidden 2xl:flex w-56 shrink-0 rounded-[14px] bg-white border border-[#ECEEF2] p-4 flex-col gap-2.5 h-fit">
-          <button
-            type="button"
-            onClick={() => {
-              setConversationId(undefined);
-              setMessages(messages.slice(0, 1));
-            }}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#F8F9FB] border border-[#ECEEF2] px-3 py-2 text-[13px] font-medium hover:bg-[#EFF4FA] hover:text-[#1A4B84]"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Nouvelle recherche IA</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('normal')}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#1A4B84] text-white px-3 py-2 text-[13px] font-medium hover:bg-[#143A66]"
-          >
-            <Zap className="w-4 h-4" />
-            <span>Lancer Scan Normal</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('ai-settings')}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-white border border-[#ECEEF2] px-3 py-2 text-[13px] font-medium text-[#52525B] hover:text-[#18181B]"
-          >
-            <SlidersHorizontal className="w-4 h-4" />
-            <span>Paramètres IA</span>
-          </button>
-        </aside>
+      {isEmpty ? (
+        <main className="flex-1 flex flex-col items-center justify-center px-4 pb-24 md:pb-14">
+          <div className="w-full max-w-[660px] flex flex-col items-center gap-6">
+            <h1 className="text-[24px] sm:text-[28px] font-medium tracking-tight text-[#18181B] text-center">
+              {lang === 'ar'
+                ? 'ما الصفقة التي تبحث عنها اليوم؟'
+                : 'Quel marché voulez-vous analyser aujourd’hui ?'}
+            </h1>
 
-        <main className="flex-1 min-w-0 flex flex-col justify-between">
-          <div className="w-full max-w-4xl mx-auto flex flex-col gap-6 pt-2">
-            <div className="flex items-center sm:flex-wrap gap-2 overflow-x-auto sm:overflow-visible no-scrollbar pb-1">
-              {[
-                'Quels marchés ouverts pour mon profil ce mois-ci ?',
-                'Appels d’offres ADM ou ONEE ?',
-                'Combien de marchés BTP ouverts au Maroc ?',
-                'Derniers BDC attribués et montants gagnants',
-              ].map((starter) => (
+            {pillComposer}
+
+            <div className="w-full max-w-[540px] flex flex-col gap-1 pt-1">
+              {starterActions.map(({ icon: Icon, text }) => (
                 <button
-                  key={starter}
+                  key={text}
                   type="button"
-                  onClick={() => sendPrompt(starter)}
-                  className="rounded-full bg-white border border-[#ECEEF2] px-3.5 py-1.5 text-[12px] text-[#52525B] hover:border-[#D4D8E0] whitespace-nowrap shrink-0"
+                  onClick={() => sendPrompt(text)}
+                  className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-start text-[13.5px] text-[#52525B] hover:bg-white hover:text-[#18181B] transition-colors"
                 >
-                  {starter}
+                  <Icon className="w-4 h-4 text-[#71717A] shrink-0" />
+                  <span className="truncate">{text}</span>
                 </button>
               ))}
             </div>
-
+          </div>
+        </main>
+      ) : (
+        <main className="flex-1 flex flex-col justify-between px-4 lg:px-8 pb-24 md:pb-6 min-w-0">
+          <div className="w-full max-w-4xl mx-auto flex flex-col gap-6 pt-2">
             {messages.map((m, idx) =>
               m.role === 'user' ? (
                 <div key={idx} className="flex justify-end">
-                  <div className="max-w-2xl rounded-2xl bg-[#F4F5F7] px-4 py-3 text-[14px] leading-relaxed text-[#18181B]">
+                  <div className="max-w-2xl rounded-2xl bg-[#F4F5F7] px-4 py-2.5 text-[14px] leading-relaxed text-[#18181B]">
                     {m.content}
                   </div>
                 </div>
               ) : (
                 <article key={idx} className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-full bg-[#EFF4FA] text-[#1A4B84] flex items-center justify-center shrink-0 mt-0.5">
-                    <Sparkles className="w-4 h-4" />
+                  <div className="w-7 h-7 rounded-full bg-[#EFF4FA] text-[#1A4B84] flex items-center justify-center shrink-0 mt-0.5">
+                    <Sparkles className="w-3.5 h-3.5" />
                   </div>
                   <div className="flex-1 min-w-0 flex flex-col gap-4">
                     {m.steps && m.steps.length > 0 && (
@@ -658,25 +689,17 @@ export function AssistantChat({ lang, onToggleLang, onNavigate }: AssistantChatP
                         steps={m.steps}
                         isStreaming={m.isStreaming}
                         elapsedMs={m.elapsedMs}
-                        modelUsed={m.modelUsed}
                       />
                     )}
 
-                    {/* Executive Summary */}
+                    {/* Clean Executive Summary */}
                     {m.content && (
-                      <div className="flex flex-col gap-1.5 animate-fade-slide-up">
-                        {m.steps && (
-                          <div className="border-s-2 border-[#1A4B84]/40 ps-3 py-0.5 text-[12px] text-[#71717A]">
-                            Données réelles extraites en direct du catalogue Marchia — vérifiez systématiquement les DCE officiels.
-                          </div>
-                        )}
-                        <div className="text-[14.5px] leading-relaxed text-[#18181B]">
-                          {renderRichText(m.content)}
-                        </div>
+                      <div className="text-[14.5px] leading-relaxed text-[#18181B] animate-fade-slide-up">
+                        {renderRichText(m.content)}
                       </div>
                     )}
 
-                    {/* Structured Comparative Table (Claude style) */}
+                    {/* Structured Comparative Table */}
                     {m.tenders && m.tenders.length > 0 && (
                       <ComparativeTenderTable
                         tenders={m.tenders}
@@ -684,14 +707,14 @@ export function AssistantChat({ lang, onToggleLang, onNavigate }: AssistantChatP
                       />
                     )}
 
-                    {/* Bold Lead-in Vigilance Points */}
+                    {/* Vigilance Points */}
                     {m.vigilance && m.vigilance.length > 0 && (
-                      <section className="rounded-xl bg-[#F8F9FB] border border-[#ECEEF2] p-4 flex flex-col gap-2 animate-fade-slide-up">
-                        <div className="flex items-center gap-1.5 text-[13.5px] font-semibold text-[#18181B]">
+                      <section className="rounded-xl bg-white border border-[#ECEEF2] p-4 flex flex-col gap-2 animate-fade-slide-up">
+                        <div className="flex items-center gap-1.5 text-[13px] font-semibold text-[#18181B]">
                           <AlertCircle className="w-4 h-4 text-[#1A4B84]" />
                           <span>Points de vigilance</span>
                         </div>
-                        <ul className="flex flex-col gap-1.5 text-[13.5px] text-[#52525B] ps-1">
+                        <ul className="flex flex-col gap-1.5 text-[13px] text-[#52525B] ps-1">
                           {m.vigilance.map((vp) => (
                             <li key={vp.label} className="leading-snug">
                               • <strong className="font-semibold text-[#18181B]">{vp.label} :</strong> {vp.detail}
@@ -703,22 +726,17 @@ export function AssistantChat({ lang, onToggleLang, onNavigate }: AssistantChatP
 
                     {/* Interactive Follow-up Suggestions */}
                     {m.followups && m.followups.length > 0 && !m.isStreaming && (
-                      <div className="flex flex-col gap-2 animate-fade-slide-up">
-                        <span className="text-[12.5px] font-medium text-[#71717A]">
-                          Questions de suivi possibles :
-                        </span>
-                        <div className="flex flex-col gap-1.5 items-start">
-                          {m.followups.map((fq, fIdx) => (
-                            <button
-                              key={fq}
-                              type="button"
-                              onClick={() => sendPrompt(fq)}
-                              className="text-start rounded-lg bg-white border border-[#ECEEF2] px-3 py-1.5 text-[13px] text-[#1A4B84] hover:bg-[#EFF4FA] hover:border-[#1A4B84]/40 transition-colors"
-                            >
-                              {fIdx + 1}. {fq}
-                            </button>
-                          ))}
-                        </div>
+                      <div className="flex flex-col gap-1.5 items-start animate-fade-slide-up">
+                        {m.followups.map((fq, fIdx) => (
+                          <button
+                            key={fq}
+                            type="button"
+                            onClick={() => sendPrompt(fq)}
+                            className="text-start rounded-xl bg-white border border-[#ECEEF2] px-3 py-1.5 text-[12.5px] text-[#1A4B84] hover:bg-[#EFF4FA] hover:border-[#1A4B84]/40 transition-colors"
+                          >
+                            {fIdx + 1}. {fq}
+                          </button>
+                        ))}
                       </div>
                     )}
                   </div>
@@ -727,62 +745,11 @@ export function AssistantChat({ lang, onToggleLang, onNavigate }: AssistantChatP
             )}
           </div>
 
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              sendPrompt(input);
-            }}
-            className="w-full max-w-4xl mx-auto pt-6"
-          >
-            <div className="rounded-2xl bg-white border border-[#ECEEF2] p-3 lg:p-4 flex flex-col gap-3 focus-within:border-[#1A4B84] shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-              <textarea
-                rows={2}
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault();
-                    sendPrompt(input);
-                  }
-                }}
-                placeholder="Demandez un marché BTP, une caution, un PV ou vos priorités du mois..."
-                className="w-full resize-none border-0 bg-transparent p-1 text-[14px] placeholder:text-[#9CA3AF] focus:outline-none"
-              />
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#ECEEF2]">
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setUseProfile((v) => !v)}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-medium border transition-colors ${
-                      useProfile
-                        ? 'bg-[#EFF4FA] border-[#1A4B84]/40 text-[#1A4B84]'
-                        : 'bg-[#F8F9FB] border-[#ECEEF2] text-[#71717A]'
-                    }`}
-                  >
-                    <UserCheck className="w-3.5 h-3.5" />
-                    <span>{useProfile ? 'Profil IA actif' : 'Tout le catalogue'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('ai-settings')}
-                    className="text-[12px] text-[#71717A] hover:text-[#18181B]"
-                  >
-                    Paramètres IA
-                  </button>
-                </div>
-                <button
-                  type="submit"
-                  disabled={sending}
-                  aria-label="Envoyer"
-                  className="w-8 h-8 rounded-lg bg-[#1A4B84] text-white flex items-center justify-center hover:bg-[#143A66] disabled:opacity-50"
-                >
-                  <ArrowUp className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          </form>
+          <div className="w-full max-w-4xl mx-auto pt-6 sticky bottom-3">
+            {pillComposer}
+          </div>
         </main>
-      </div>
+      )}
     </div>
   );
 }

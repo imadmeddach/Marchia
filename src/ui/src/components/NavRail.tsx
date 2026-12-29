@@ -5,6 +5,8 @@ import {
   Gavel,
   Globe2,
   Home,
+  PanelLeftClose,
+  PanelLeftOpen,
   ReceiptText,
   SlidersHorizontal,
   Sparkles,
@@ -19,9 +21,18 @@ interface NavRailProps {
   view: ViewKey;
   onNavigate: (view: ViewKey) => void;
   companyName?: string | null;
+  collapsed?: boolean;
+  onToggleCollapse?: () => void;
 }
 
-export function NavRail({ lang, view, onNavigate, companyName }: NavRailProps) {
+export function NavRail({
+  lang,
+  view,
+  onNavigate,
+  companyName,
+  collapsed = false,
+  onToggleCollapse,
+}: NavRailProps) {
   const t = COPY[lang];
 
   const primaryItems: Array<{ key: ViewKey; label: string; icon: typeof FileText }> = [
@@ -50,20 +61,49 @@ export function NavRail({ lang, view, onNavigate, companyName }: NavRailProps) {
 
   return (
     <>
-      <aside className="hidden md:flex md:w-[72px] lg:w-[240px] shrink-0 min-h-screen bg-[#F8F9FB] border-e border-[#ECEEF2] flex-col justify-between p-4 lg:p-6">
+      {collapsed && onToggleCollapse && (
+        <button
+          type="button"
+          onClick={onToggleCollapse}
+          aria-label="Afficher le menu"
+          title="Afficher le menu"
+          className="hidden md:inline-flex fixed top-4 start-4 z-30 items-center justify-center w-9 h-9 rounded-lg bg-white border border-[#ECEEF2] text-[#52525B] hover:text-[#18181B] hover:border-[#D4D8E0] shadow-[0_1px_3px_rgba(0,0,0,0.04)] transition-colors"
+        >
+          <PanelLeftOpen className="w-4 h-4" />
+        </button>
+      )}
+
+      <aside
+        className={`${
+          collapsed ? 'hidden' : 'hidden md:flex md:w-[72px] lg:w-[232px]'
+        } shrink-0 min-h-screen bg-[#FAF9F7] border-e border-[#ECEEF2] flex-col justify-between p-4 lg:p-5 transition-all`}
+      >
         <div className="flex flex-col gap-6">
-          <button
-            type="button"
-            onClick={() => onNavigate('home')}
-            className="flex items-center justify-center lg:justify-start gap-3 px-1 pt-1 text-start"
-          >
-            <div className="w-8 h-8 rounded-lg bg-[#1A4B84] flex items-center justify-center shrink-0">
-              <span className="text-white font-semibold text-sm">M</span>
-            </div>
-            <span className="hidden lg:inline font-semibold text-[17px] text-[#18181B] tracking-tight">
-              Marchia
-            </span>
-          </button>
+          <div className="flex items-center justify-between gap-2 px-1 pt-1">
+            <button
+              type="button"
+              onClick={() => onNavigate('home')}
+              className="flex items-center justify-center lg:justify-start gap-2.5 text-start min-w-0"
+            >
+              <div className="w-8 h-8 rounded-lg bg-[#1A4B84] flex items-center justify-center shrink-0">
+                <span className="text-white font-semibold text-sm">M</span>
+              </div>
+              <span className="hidden lg:inline font-semibold text-[17px] text-[#18181B] tracking-tight">
+                Marchia
+              </span>
+            </button>
+            {onToggleCollapse && (
+              <button
+                type="button"
+                onClick={onToggleCollapse}
+                aria-label="Masquer le menu"
+                title="Masquer le menu"
+                className="hidden lg:inline-flex items-center justify-center w-7 h-7 rounded-md text-[#71717A] hover:text-[#18181B] hover:bg-black/5 transition-colors shrink-0"
+              >
+                <PanelLeftClose className="w-4 h-4" />
+              </button>
+            )}
+          </div>
 
           <div className="flex flex-col gap-2">
             <span className="hidden lg:block px-3 text-[11px] font-medium uppercase tracking-wider text-[#9CA3AF]">

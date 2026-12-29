@@ -69,6 +69,7 @@ export function App() {
   });
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [searchSeed, setSearchSeed] = useState<{ q: string; sector?: string }>({ q: '' });
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   function navigateTo(nextView: ViewKey) {
     setView(nextView);
@@ -145,7 +146,10 @@ export function App() {
         view={view}
         onNavigate={navigateTo}
         companyName={profile?.company_name}
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed((v) => !v)}
       />
+      <div className={`flex-1 min-w-0 flex flex-col ${sidebarCollapsed ? 'md:ps-12' : ''}`}>
       {view === 'assistant' ? (
         <AssistantChat lang={lang} onToggleLang={setLang} onNavigate={navigateTo} />
       ) : view === 'normal' ? (
@@ -179,6 +183,7 @@ export function App() {
           initialSector={searchSeed.sector}
         />
       )}
+      </div>
     </div>
   );
 }
