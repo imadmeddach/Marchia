@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from src.connectors.base import BaseSourceConnector, NormalizedTender
-from src.connectors.prado_shared import fetch_prado_listing
+from src.connectors.prado_shared import DEFAULT_HEADERS, fetch_prado_detail, fetch_prado_listing
+import httpx
 
 
 class MarsaMarocConnector(BaseSourceConnector):
@@ -15,7 +16,7 @@ class MarsaMarocConnector(BaseSourceConnector):
     )
 
     def discover(self, max_pages: int = 2) -> list[NormalizedTender]:
-        return fetch_prado_listing(
+        items = fetch_prado_listing(
             entry_url=self.entry_url,
             base_url=self.base_url,
             source_code=self.source_code,
@@ -23,3 +24,8 @@ class MarsaMarocConnector(BaseSourceConnector):
             default_org="Marsa Maroc",
             page_size=50,
         )
+        with httpx.Client(headers=DEFAULT_HEADERS, timeout=20.0, follow_redirects=True) as client:
+            return [fetch_prado_detail(t, self.base_url, default_org="Marsa Maroc", client=client) for t in items]
+
+    def fetch_detail(self, tender: NormalizedTender) -> NormalizedTender:
+        return fetch_prado_detail(tender, self.base_url, default_org="Marsa Maroc")

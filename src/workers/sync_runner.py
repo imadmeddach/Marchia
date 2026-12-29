@@ -100,7 +100,8 @@ def ingest_tenders(
                 """
                 SELECT ts.external_id, ts.canonical_tender_id, ts.is_primary,
                        t.title, t.status, t.deadline_at, t.estimation_mad, t.caution_mad, t.lots_count,
-                       COALESCE(lv.version_no, 0), lv.snapshot_hash
+                       COALESCE(lv.version_no, 0), lv.snapshot_hash,
+                       t.buyer_name, t.location_raw, t.region_id
                 FROM tender_sources ts
                 JOIN tenders t ON t.id = ts.canonical_tender_id
                 LEFT JOIN LATERAL (
@@ -141,7 +142,26 @@ def ingest_tenders(
 
                 existing = existing_by_ext.get(item.external_id)
                 if existing:
-                    canonical_id, is_primary, old_title, old_status, old_dl, old_est, old_caut, old_lots, last_ver_no, last_hash = existing
+                    (
+                        canonical_id,
+                        is_primary,
+                        old_title,
+                        old_status,
+                        old_dl,
+                        old_est,
+                        old_caut,
+                        old_lots,
+                        last_ver_no,
+                        last_hash,
+                        old_buyer,
+                        old_loc,
+                        old_reg,
+                    ) = existing
+                    needs_meta_fill = (
+                        (old_buyer is None and item.buyer_name is not None)
+                        or (old_loc is None and item.location_raw is not None)
+                        or (old_reg is None and region_id is not None)
+                    )
                     if is_primary and last_hash != snap_hash:
                         prev_dict = {
                             "title": old_title,
@@ -158,6 +178,11 @@ def ingest_tenders(
                                 UPDATE tenders SET
                                     title = %s,
                                     title_norm = %s,
+                                    buyer_name = COALESCE(%s, buyer_name),
+                                    buyer_norm = COALESCE(%s, buyer_norm),
+                                    location_raw = COALESCE(%s, location_raw),
+                                    region_id = COALESCE(%s, region_id),
+                                    province_id = COALESCE(%s, province_id),
                                     status = %s,
                                     deadline_at = COALESCE(%s, deadline_at),
                                     estimation_mad = COALESCE(%s, estimation_mad),
@@ -170,6 +195,11 @@ def ingest_tenders(
                                 (
                                     item.title,
                                     entry["title_norm"],
+                                    item.buyer_name,
+                                    entry["buyer_norm"],
+                                    item.location_raw,
+                                    region_id,
+                                    province_id,
                                     item.status,
                                     item.deadline_at,
                                     item.estimation_mad,
@@ -196,6 +226,28 @@ def ingest_tenders(
                             stats.updated += 1
                         else:
                             stats.unchanged += 1
+                    elif is_primary and needs_meta_fill:
+                        cur.execute(
+                            """
+                            UPDATE tenders SET
+                                buyer_name = COALESCE(%s, buyer_name),
+                                buyer_norm = COALESCE(%s, buyer_norm),
+                                location_raw = COALESCE(%s, location_raw),
+                                region_id = COALESCE(%s, region_id),
+                                province_id = COALESCE(%s, province_id),
+                                updated_at = NOW()
+                            WHERE id = %s
+                            """,
+                            (
+                                item.buyer_name,
+                                entry["buyer_norm"],
+                                item.location_raw,
+                                region_id,
+                                province_id,
+                                canonical_id,
+                            ),
+                        )
+                        stats.updated += 1
                     else:
                         stats.unchanged += 1
                         continue

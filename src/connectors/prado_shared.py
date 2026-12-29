@@ -240,3 +240,107 @@ def fetch_prado_listing(
                 results.append(it)
 
     return results
+
+
+def fetch_prado_detail(
+    tender: NormalizedTender,
+    base_url: str,
+    default_org: str | None = None,
+    client: httpx.Client | None = None,
+) -> NormalizedTender:
+    """Enrich a PRADO NormalizedTender from EntrepriseDetailsConsultation & PopUpDetailLots."""
+    own_client = client is None
+    if own_client:
+        client = httpx.Client(headers=DEFAULT_HEADERS, timeout=20.0, follow_redirects=True)
+    try:
+        resp = client.get(tender.source_url)
+        if resp.status_code != 200:
+            return tender
+        html = resp.text
+        soup = BeautifulSoup(html, "lxml")
+        text = " ".join(soup.get_text(" ", strip=True).split())
+
+        if tender.caution_mad is None:
+            m_caut = re.search(
+                r"Caution\s+provisoire(?:\s*\([^)]+\))?\s*:\s*([\d\s.,]+(?:DH|MAD)?)",
+                text,
+                re.I,
+            )
+            if m_caut:
+                amt = parse_mad_amount(m_caut.group(1))
+                if amt:
+                    tender.caution_mad = amt
+
+        if tender.estimation_mad is None:
+            m_est = re.search(
+                r"Estimation(?:\s+TTC)?(?:\s*\([^)]+\))?\s*:\s*([\d\s.,]+(?:DH|MAD)?)",
+                text,
+                re.I,
+            )
+            if m_est:
+                amt = parse_mad_amount(m_est.group(1))
+                if amt:
+                    tender.estimation_mad = amt
+
+        if not tender.buyer_name:
+            m_buyer = re.search(
+                r"(?:Acheteur\s+public|Entit[ée])\s*:\s*(.+?)(?=(?:R[ée]f[ée]rence|Type\s+d['’]annonce|Objet|Cat[ée]gorie|$))",
+                text,
+                re.I,
+            )
+            if m_buyer:
+                tender.buyer_name = m_buyer.group(1).strip(" :-")
+        if not tender.buyer_name and default_org:
+            tender.buyer_name = default_org
+
+        if not tender.location_raw:
+            m_loc = re.search(
+                r"Lieu\s+d['’]ex[ée]cution\s*:\s*(.+?)(?=(?:Domaines|Cat[ée]gorie|Allotissement|Date|$))",
+                text,
+                re.I,
+            )
+            if m_loc:
+                tender.location_raw = m_loc.group(1).strip(" :-")
+
+        m_dom = re.search(
+            r"Domaines\s+d['’]activit[ée]\s*:\s*(.+?)(?=(?:Adresse|Date|Caution|Estimation|Allotissement|$))",
+            text,
+            re.I,
+        )
+        if m_dom and not tender.domain_raw:
+            tender.domain_raw = m_dom.group(1).strip(" :-")
+
+        m_cat = re.search(r"Cat[ée]gorie\s+principale\s*:\s*([A-Za-zÀ-ÿ\s]+?)(?=(?:Lieu|Domaines|$))", text, re.I)
+        if m_cat and not tender.category_raw:
+            tender.category_raw = m_cat.group(1).strip(" :-")
+
+        m_lots = re.search(r"Allotissement\s*:\s*(\d+)\s*Lots?", text, re.I)
+        if m_lots:
+            tender.lots_count = int(m_lots.group(1))
+
+        # Check PopUpDetailLots for multi-lot estimation & caution sums
+        m_popup = re.search(r"(index\.php\?page=commun\.PopUpDetailLots[^\"'\s<>]+)", html)
+        if m_popup and (tender.caution_mad is None or tender.estimation_mad is None or tender.lots_count > 1):
+            popup_url = urljoin(base_url, m_popup.group(1).replace("&amp;", "&"))
+            pr = client.get(popup_url)
+            if pr.status_code == 200:
+                p_text = " ".join(BeautifulSoup(pr.text, "lxml").get_text(" ", strip=True).split())
+                est_vals = [
+                    v for v in (parse_mad_amount(m) for m in re.findall(r"Estimation\s*(?:\([^)]+\))?\s*:\s*([\d\s.,]+(?:DH|MAD)?)", p_text, re.I))
+                    if v is not None and v > 0
+                ]
+                caut_vals = [
+                    v for v in (parse_mad_amount(m) for m in re.findall(r"Caution\s+provisoire\s*(?:\([^)]+\))?\s*:\s*([\d\s.,]+(?:DH|MAD)?)", p_text, re.I))
+                    if v is not None and v > 0
+                ]
+                if tender.estimation_mad is None and est_vals:
+                    tender.estimation_mad = round(sum(est_vals), 2)
+                if tender.caution_mad is None and caut_vals:
+                    tender.caution_mad = round(sum(caut_vals), 2)
+                tender.extra_json["lots_excerpt"] = p_text[:600]
+    except Exception:
+        pass
+    finally:
+        if own_client and client is not None:
+            client.close()
+    return tender

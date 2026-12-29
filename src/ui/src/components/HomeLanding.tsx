@@ -31,6 +31,28 @@ const MOROCCO_HUBS = [
   { id: 'agadir', name: 'Agadir · SRM Souss-Massa', x: 86, y: 245, count: 'SMA' },
 ];
 
+const INSTITUTION_LOGOS: Array<{
+  code: string;
+  abbr: string;
+  name: string;
+  color: string;
+}> = [
+  { code: 'pmmp_ao', abbr: 'PMMP', name: 'Marchés Publics (TGR)', color: '#1A4B84' },
+  { code: 'onee', abbr: 'ONEE', name: 'ONEE Électricité & Eau', color: '#0284C7' },
+  { code: 'marsa_maroc', abbr: 'MARSA', name: 'Marsa Maroc', color: '#0369A1' },
+  { code: 'bkam', abbr: 'BKAM', name: 'Bank Al-Maghrib', color: '#7C2D12' },
+  { code: 'adm', abbr: 'ADM', name: 'Autoroutes du Maroc', color: '#1D4ED8' },
+  { code: 'tangermed', abbr: 'TMSA', name: 'Tanger Med', color: '#0F766E' },
+  { code: 'iam', abbr: 'IAM', name: 'Maroc Telecom', color: '#EA580C' },
+  { code: 'ram', abbr: 'RAM', name: 'Royal Air Maroc', color: '#B91C1C' },
+  { code: 'srm_sm', abbr: 'SRM', name: 'SRM Régionales', color: '#047857' },
+  { code: 'redal', abbr: 'REDAL', name: 'Redal · Amendis', color: '#BE123C' },
+  { code: 'worldbank', abbr: 'WB', name: 'World Bank', color: '#1E3A8A' },
+  { code: 'ebrd', abbr: 'EBRD', name: 'EBRD · BERD', color: '#1E40AF' },
+  { code: 'afdb', abbr: 'AfDB', name: 'BAD · AfDB', color: '#166534' },
+  { code: 'ungm', abbr: 'UNGM', name: 'Nations Unies', color: '#0369A1' },
+];
+
 export function HomeLanding({ lang, onToggleLang, onNavigate, onSearch, sources }: HomeLandingProps) {
   const [query, setQuery] = useState('');
   const [scrolledDark, setScrolledDark] = useState(false);
@@ -449,22 +471,46 @@ export function HomeLanding({ lang, onToggleLang, onNavigate, onSearch, sources 
             </div>
           </div>
 
-          {/* Institutional Sources Marquee */}
-          <div className="flex flex-col items-center gap-4 pt-2">
+          {/* Continuous Rolling Institutional Logos Marquee */}
+          <div className="flex flex-col items-center gap-4 pt-2 w-full">
             <span className="text-[13px] font-medium text-slate-500">
-              Portails officiels &amp; établissements publics surveillés en continu
+              {lang === 'ar'
+                ? 'البوابات الرسمية والمؤسسات العمومية المراقبة باستمرار'
+                : 'Portails officiels & établissements publics surveillés en continu'}
             </span>
-            <div className="flex flex-wrap items-center justify-center gap-3">
-              {sources.slice(0, 10).map((s) => (
-                <button
-                  key={s.code}
-                  type="button"
-                  onClick={() => onNavigate('ao')}
-                  className="rounded-full border border-slate-200 bg-slate-50 px-4 py-1.5 text-[13px] font-medium text-slate-700 hover:border-[#1A4B84] hover:text-[#1A4B84] tabular-nums"
-                >
-                  {s.name} ({s.tender_count})
-                </button>
-              ))}
+            <div className="relative w-full overflow-hidden py-2 [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
+              <div className="animate-marquee flex items-center gap-5">
+                {[0, 1].map((dupIdx) => (
+                  <div key={dupIdx} className="flex items-center gap-5 shrink-0 pr-5" aria-hidden={dupIdx === 1}>
+                    {INSTITUTION_LOGOS.map((inst) => {
+                      const src = sources.find((s) => s.code === inst.code);
+                      return (
+                        <button
+                          key={`${dupIdx}-${inst.code}`}
+                          type="button"
+                          onClick={() => onNavigate('ao')}
+                          className="group inline-flex items-center gap-3 rounded-xl border border-slate-200/80 bg-white px-4 py-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] grayscale opacity-80 hover:grayscale-0 hover:opacity-100 hover:border-[#1A4B84]/40 transition-all shrink-0"
+                        >
+                          <svg width="30" height="30" viewBox="0 0 32 32" className="shrink-0" aria-hidden="true">
+                            <rect x="1" y="1" width="30" height="30" rx="8" fill={inst.color} fillOpacity="0.1" stroke={inst.color} strokeOpacity="0.3" />
+                            <path d="M9 21 L16 9 L23 21 Z" fill="none" stroke={inst.color} strokeWidth="1.8" strokeLinejoin="round" />
+                            <circle cx="16" cy="17" r="2" fill={inst.color} />
+                          </svg>
+                          <div className="flex flex-col text-start">
+                            <span className="text-[12.5px] font-bold tracking-tight text-slate-900 leading-tight whitespace-nowrap">
+                              {inst.abbr}
+                            </span>
+                            <span className="text-[11px] text-slate-500 whitespace-nowrap leading-tight">
+                              {inst.name}
+                              {src && src.tender_count > 0 ? ` (${src.tender_count})` : ''}
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
 

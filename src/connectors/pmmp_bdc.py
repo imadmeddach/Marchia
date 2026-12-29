@@ -51,7 +51,7 @@ class PmmpBdcConnector(BaseSourceConnector):
                     # Extract buyer & location metadata spans
                     meta_spans = [
                         " ".join(sp.get_text(" ", strip=True).split())
-                        for sp in card.select("div.bdc-card-meta span, ul li, p")
+                        for sp in card.select("div.bdc-card__meta span, div.bdc-card-meta span, ul li, p")
                         if sp.get_text(strip=True)
                     ]
                     buyer_name = meta_spans[0] if meta_spans else None

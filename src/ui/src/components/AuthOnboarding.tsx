@@ -1,6 +1,7 @@
 import { ArrowRight, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import { saveProfile } from '../api';
+import { signInWithNeonAuth, signOutNeonAuth, signUpWithNeonAuth } from '../auth';
 import type { FacetsResponse, Lang, UserProfile, ViewKey } from '../types';
 
 interface AuthOnboardingProps {
@@ -21,6 +22,7 @@ export function AuthOnboarding({
   const [mode, setMode] = useState<'signup' | 'login'>('signup');
   const [companyName, setCompanyName] = useState(existingProfile?.company_name || '');
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [selectedSectors, setSelectedSectors] = useState<number[]>(existingProfile?.sector_ids || []);
   const [selectedRegions, setSelectedRegions] = useState<number[]>(existingProfile?.region_ids || []);
   const [selectedSources, setSelectedSources] = useState<string[]>(existingProfile?.source_codes || []);
@@ -52,11 +54,19 @@ export function AuthOnboarding({
     setSaving(true);
     setStatusMsg(null);
     try {
-      // In local development without Neon Auth JWKS, store deterministic dev token keyed by email/company
-      if (!localStorage.getItem('marchia_token')) {
+      if (email.trim() && password.length >= 6) {
+        if (mode === 'signup') {
+          await signUpWithNeonAuth(email.trim(), password, companyName.trim());
+        } else {
+          await signInWithNeonAuth(email.trim(), password);
+        }
+      } else if (import.meta.env.DEV) {
         const handle = (email || companyName || 'entreprise-demo').toLowerCase().replace(/[^a-z0-9_-]/g, '-');
         localStorage.setItem('marchia_token', `dev:${handle}`);
+      } else {
+        throw new Error('Veuillez saisir votre e-mail et un mot de passe (min. 8 caractères).');
       }
+
       const profile = await saveProfile({
         company_name: companyName || 'Mon Entreprise',
         preferred_lang: lang,
@@ -68,7 +78,7 @@ export function AuthOnboarding({
         alert_channels: ['email'],
       });
       onProfileSaved(profile);
-      onNavigate('ao');
+      onNavigate('normal');
     } catch (err) {
       setStatusMsg(err instanceof Error ? err.message : 'Erreur lors de la sauvegarde');
     } finally {
@@ -149,6 +159,30 @@ export function AuthOnboarding({
                 className="rounded-lg bg-[#F8F9FB] border border-[#ECEEF2] px-3 py-2.5 text-[14px] focus:bg-white focus:border-[#1A4B84] focus:outline-none"
               />
             </div>
+
+            <div className="flex flex-col gap-1">
+              <label className="text-[13px] font-medium">Mot de passe</label>
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                className="rounded-lg bg-[#F8F9FB] border border-[#ECEEF2] px-3 py-2.5 text-[14px] focus:bg-white focus:border-[#1A4B84] focus:outline-none"
+              />
+            </div>
+
+            {existingProfile && (
+              <button
+                type="button"
+                onClick={async () => {
+                  await signOutNeonAuth();
+                  setStatusMsg('Déconnecté.');
+                }}
+                className="self-start text-[12px] text-[#71717A] hover:underline"
+              >
+                Se déconnecter de cette session
+              </button>
+            )}
 
             <div className="rounded-lg bg-[#F8F9FB] border border-[#ECEEF2] p-3 flex items-center justify-between">
               <div className="flex items-center gap-2.5">

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from src.connectors.base import BaseSourceConnector, NormalizedTender
-from src.connectors.prado_shared import fetch_prado_listing
+from src.connectors.prado_shared import fetch_prado_detail, fetch_prado_listing
 
 
 class PmmpAoConnector(BaseSourceConnector):
@@ -22,3 +22,6 @@ class PmmpAoConnector(BaseSourceConnector):
             max_pages=max_pages,
             page_size=50,
         )
+
+    def fetch_detail(self, tender: NormalizedTender) -> NormalizedTender:
+        return fetch_prado_detail(tender, self.base_url)

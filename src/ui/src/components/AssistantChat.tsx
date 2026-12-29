@@ -1,6 +1,7 @@
 import { ArrowUp, Plus, SlidersHorizontal, Sparkles, Zap } from 'lucide-react';
 import { useState } from 'react';
 import { formatMad } from '../api';
+import { ensureFreshJwtToken } from '../auth';
 import type { Lang, TenderSummary, ViewKey } from '../types';
 
 interface AssistantChatProps {
@@ -46,8 +47,17 @@ export function AssistantChat({ lang, onToggleLang, onNavigate }: AssistantChatP
     const trimmed = text.trim();
     if (!trimmed || sending) return;
 
-    const token = localStorage.getItem('marchia_token') || 'dev:preview-user';
-    localStorage.setItem('marchia_token', token);
+    const token = await ensureFreshJwtToken();
+    if (!token) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: 'assistant',
+          content: "Veuillez vous connecter depuis « Compte & Profil » pour interroger l'Assistant IA.",
+        },
+      ]);
+      return;
+    }
 
     setMessages((prev) => [...prev, { role: 'user', content: trimmed }]);
     setInput('');

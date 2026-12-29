@@ -1,3 +1,4 @@
+import { ensureFreshJwtToken } from './auth';
 import type {
   AiPreferences,
   FacetsResponse,
@@ -123,25 +124,29 @@ export async function deleteAccountData() {
   return r.json();
 }
 
+async function requireAuthHeaders(): Promise<Record<string, string>> {
+  const token = await ensureFreshJwtToken();
+  if (!token) {
+    throw new Error('Veuillez vous connecter depuis Compte & Profil.');
+  }
+  return { Authorization: `Bearer ${token}` };
+}
+
 export async function fetchAiPreferences(): Promise<{
   has_profile: boolean;
   preferences: AiPreferences;
 }> {
-  const token = localStorage.getItem('marchia_token') || 'dev:preview-user';
-  localStorage.setItem('marchia_token', token);
-  const r = await fetch(`${API_BASE}/api/chat/preferences`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
+  const headers = await requireAuthHeaders();
+  const r = await fetch(`${API_BASE}/api/chat/preferences`, { headers });
   if (!r.ok) throw new Error(`Erreur API (${r.status})`);
   return r.json();
 }
 
 export async function saveAiPreferences(prefs: AiPreferences): Promise<AiPreferences> {
-  const token = localStorage.getItem('marchia_token') || 'dev:preview-user';
-  localStorage.setItem('marchia_token', token);
+  const headers = await requireAuthHeaders();
   const r = await fetch(`${API_BASE}/api/chat/preferences`, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    headers: { 'Content-Type': 'application/json', ...headers },
     body: JSON.stringify(prefs),
   });
   if (!r.ok) {
@@ -153,11 +158,10 @@ export async function saveAiPreferences(prefs: AiPreferences): Promise<AiPrefere
 }
 
 export async function runNormalScan(lang: Lang): Promise<NormalScanResponse> {
-  const token = localStorage.getItem('marchia_token') || 'dev:preview-user';
-  localStorage.setItem('marchia_token', token);
+  const headers = await requireAuthHeaders();
   const r = await fetch(`${API_BASE}/api/chat/normal-scan`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    headers: { 'Content-Type': 'application/json', ...headers },
     body: JSON.stringify({ lang }),
   });
   if (!r.ok) {
