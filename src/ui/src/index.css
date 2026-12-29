@@ -85,3 +85,69 @@
 .animate-fade-slide-up {
   animation: fade-slide-up 0.28s ease-out both;
 }
+
+@keyframes hero-stream {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes hero-stream-reverse {
+  0% {
+    transform: translateX(-50%);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes crane-bob {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes cursor-blink {
+  0%, 49% {
+    opacity: 1;
+  }
+  50%, 100% {
+    opacity: 0;
+  }
+}
+
+.animate-hero-stream {
+  display: flex;
+  width: max-content;
+  animation: hero-stream 46s linear infinite;
+}
+
+.animate-hero-stream-reverse {
+  display: flex;
+  width: max-content;
+  animation: hero-stream-reverse 54s linear infinite;
+}
+
+.animate-crane-bob {
+  animation: crane-bob 3.6s ease-in-out infinite;
+}
+
+.animate-cursor-blink {
+  animation: cursor-blink 1s steps(2, start) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee,
+  .animate-hero-stream,
+  .animate-hero-stream-reverse,
+  .animate-crane-bob,
+  .animate-sparkle-spin {
+    animation: none;
+  }
+}
