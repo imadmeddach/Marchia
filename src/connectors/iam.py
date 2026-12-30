@@ -24,6 +24,13 @@ class IamConnector(BaseSourceConnector):
             for page in range(1, max_pages + 1):
                 url = self.list_url if page == 1 else f"{self.list_url}?cur={page}"
                 resp = client.get(url)
+                if (
+                    resp.status_code == 403
+                    or resp.headers.get("cf-mitigated") == "challenge"
+                    or "challenges.cloudflare.com" in resp.text
+                ):
+                    print(f"[iam] Blocked by Cloudflare challenge (HTTP {resp.status_code}) on page {page}; skipping gracefully")
+                    break
                 if resp.status_code >= 400 and len(resp.text) < 2000:
                     break
                 soup = BeautifulSoup(resp.text, "lxml")

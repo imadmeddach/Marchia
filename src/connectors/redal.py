@@ -21,6 +21,13 @@ class RedalConnector(BaseSourceConnector):
         items: list[NormalizedTender] = []
         with httpx.Client(headers=DEFAULT_HEADERS, timeout=25.0, follow_redirects=True) as client:
             resp = client.get(self.list_url)
+            if (
+                resp.status_code == 403
+                or resp.headers.get("cf-mitigated") == "challenge"
+                or "challenges.cloudflare.com" in resp.text
+            ):
+                print("[redal] Blocked by Cloudflare challenge (HTTP 403); skipping gracefully")
+                return items
             resp.raise_for_status()
             soup = BeautifulSoup(resp.text, "lxml")
 

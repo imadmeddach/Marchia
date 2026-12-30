@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import time
 from urllib.parse import urljoin
 from bs4 import BeautifulSoup
 import httpx
@@ -19,8 +20,28 @@ class SrmSmConnector(BaseSourceConnector):
 
     def discover(self, max_pages: int = 1) -> list[NormalizedTender]:
         items: list[NormalizedTender] = []
+        resp = None
         with httpx.Client(headers=DEFAULT_HEADERS, timeout=25.0, follow_redirects=True) as client:
-            resp = client.get(self.list_url)
+            for attempt in range(2):
+                try:
+                    resp = client.get(self.list_url)
+                    break
+                except httpx.TransportError as exc:
+                    if attempt == 0:
+                        time.sleep(0.8)
+                        continue
+                    print(f"[srm_sm] Connection error ({exc}); skipping gracefully")
+                    return items
+
+            if resp is None:
+                return items
+            if (
+                resp.status_code == 403
+                or resp.headers.get("cf-mitigated") == "challenge"
+                or "challenges.cloudflare.com" in resp.text
+            ):
+                print(f"[srm_sm] Blocked by challenge (HTTP {resp.status_code}); skipping gracefully")
+                return items
             resp.raise_for_status()
             soup = BeautifulSoup(resp.text, "lxml")
 

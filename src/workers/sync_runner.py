@@ -101,7 +101,9 @@ def ingest_tenders(
                 SELECT ts.external_id, ts.canonical_tender_id, ts.is_primary,
                        t.title, t.status, t.deadline_at, t.estimation_mad, t.caution_mad, t.lots_count,
                        COALESCE(lv.version_no, 0), lv.snapshot_hash,
-                       t.buyer_name, t.location_raw, t.region_id
+                       t.buyer_name, t.location_raw, t.region_id,
+                       COALESCE(t.extra_json, '{}'::jsonb),
+                       COALESCE(ts.extra_json, '{}'::jsonb)
                 FROM tender_sources ts
                 JOIN tenders t ON t.id = ts.canonical_tender_id
                 LEFT JOIN LATERAL (
@@ -157,13 +159,22 @@ def ingest_tenders(
                         old_buyer,
                         old_loc,
                         old_reg,
+                        old_t_extra,
+                        old_ts_extra,
                     ) = existing
+                    old_t_extra = old_t_extra if isinstance(old_t_extra, dict) else {}
+                    old_ts_extra = old_ts_extra if isinstance(old_ts_extra, dict) else {}
+                    extra_payload_json = json.dumps(item.extra_json, ensure_ascii=False)
                     needs_meta_fill = (
                         (old_buyer is None and item.buyer_name is not None)
                         or (old_loc is None and item.location_raw is not None)
                         or (old_reg is None and region_id is not None)
                         or (old_est is None and item.estimation_mad is not None)
                         or (old_caut is None and item.caution_mad is not None)
+                    )
+                    needs_detail_flag_merge = bool(item.extra_json.get("detail_fetched")) and (
+                        not old_ts_extra.get("detail_fetched")
+                        or (is_primary and not old_t_extra.get("detail_fetched"))
                     )
                     if is_primary and last_hash != snap_hash:
                         prev_dict = {
@@ -191,7 +202,7 @@ def ingest_tenders(
                                     estimation_mad = COALESCE(%s, estimation_mad),
                                     caution_mad = COALESCE(%s, caution_mad),
                                     lots_count = %s,
-                                    extra_json = %s::jsonb,
+                                    extra_json = COALESCE(tenders.extra_json, '{}'::jsonb) || %s::jsonb,
                                     updated_at = NOW()
                                 WHERE id = %s
                                 """,
@@ -208,10 +219,19 @@ def ingest_tenders(
                                     item.estimation_mad,
                                     item.caution_mad,
                                     item.lots_count,
-                                    json.dumps(item.extra_json, ensure_ascii=False),
+                                    extra_payload_json,
                                     canonical_id,
                                 ),
                             )
+                            if item.extra_json:
+                                cur.execute(
+                                    """
+                                    UPDATE tender_sources
+                                    SET extra_json = COALESCE(tender_sources.extra_json, '{}'::jsonb) || %s::jsonb
+                                    WHERE source_id = %s AND external_id = %s
+                                    """,
+                                    (extra_payload_json, source_id, item.external_id),
+                                )
                             cur.execute(
                                 """
                                 INSERT INTO tender_versions (tender_id, version_no, change_type, diff_json, snapshot_hash)
@@ -227,8 +247,28 @@ def ingest_tenders(
                             )
                             stats.versions_added += 1
                             stats.updated += 1
+                        elif needs_detail_flag_merge:
+                            cur.execute(
+                                """
+                                UPDATE tenders SET
+                                    extra_json = COALESCE(tenders.extra_json, '{}'::jsonb) || %s::jsonb,
+                                    updated_at = NOW()
+                                WHERE id = %s
+                                """,
+                                (extra_payload_json, canonical_id),
+                            )
+                            cur.execute(
+                                """
+                                UPDATE tender_sources
+                                SET extra_json = COALESCE(tender_sources.extra_json, '{}'::jsonb) || %s::jsonb
+                                WHERE source_id = %s AND external_id = %s
+                                """,
+                                (extra_payload_json, source_id, item.external_id),
+                            )
+                            stats.updated += 1
                         else:
                             stats.unchanged += 1
+                            continue
                     elif is_primary and needs_meta_fill:
                         cur.execute(
                             """
@@ -240,6 +280,7 @@ def ingest_tenders(
                                 province_id = COALESCE(%s, province_id),
                                 estimation_mad = COALESCE(%s, estimation_mad),
                                 caution_mad = COALESCE(%s, caution_mad),
+                                extra_json = COALESCE(tenders.extra_json, '{}'::jsonb) || %s::jsonb,
                                 updated_at = NOW()
                             WHERE id = %s
                             """,
@@ -251,8 +292,38 @@ def ingest_tenders(
                                 province_id,
                                 item.estimation_mad,
                                 item.caution_mad,
+                                extra_payload_json,
                                 canonical_id,
                             ),
+                        )
+                        if item.extra_json:
+                            cur.execute(
+                                """
+                                UPDATE tender_sources
+                                SET extra_json = COALESCE(tender_sources.extra_json, '{}'::jsonb) || %s::jsonb
+                                WHERE source_id = %s AND external_id = %s
+                                """,
+                                (extra_payload_json, source_id, item.external_id),
+                            )
+                        stats.updated += 1
+                    elif needs_detail_flag_merge:
+                        if is_primary:
+                            cur.execute(
+                                """
+                                UPDATE tenders SET
+                                    extra_json = COALESCE(tenders.extra_json, '{}'::jsonb) || %s::jsonb,
+                                    updated_at = NOW()
+                                WHERE id = %s
+                                """,
+                                (extra_payload_json, canonical_id),
+                            )
+                        cur.execute(
+                            """
+                            UPDATE tender_sources
+                            SET extra_json = COALESCE(tender_sources.extra_json, '{}'::jsonb) || %s::jsonb
+                            WHERE source_id = %s AND external_id = %s
+                            """,
+                            (extra_payload_json, source_id, item.external_id),
                         )
                         stats.updated += 1
                     else:
@@ -415,11 +486,46 @@ def ingest_tenders(
     return stats
 
 
+def _fetch_detail_fetched_ids(
+    source_code: str,
+    external_ids: list[str],
+    dsn: str | None = None,
+) -> set[str]:
+    """Batch-lookup external_ids in Neon that already have extra_json->>'detail_fetched' = 'true'."""
+    if not external_ids:
+        return set()
+    load_dotenv()
+    conn_str = dsn or os.environ.get("DATABASE_URL")
+    if not conn_str:
+        return set()
+
+    unique_ids = list(dict.fromkeys(external_ids))
+    with psycopg.connect(conn_str) as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT ts.external_id
+                FROM tender_sources ts
+                JOIN sources s ON s.id = ts.source_id
+                JOIN tenders t ON t.id = ts.canonical_tender_id
+                WHERE s.code = %s
+                  AND ts.external_id = ANY(%s)
+                  AND (
+                      ts.extra_json->>'detail_fetched' = 'true'
+                      OR (ts.is_primary AND t.extra_json->>'detail_fetched' = 'true')
+                  )
+                """,
+                (source_code, unique_ids),
+            )
+            return {row[0] for row in cur.fetchall()}
+
+
 def run_sync(
     source: str = "all",
     pages: int = 1,
     fetch_details: bool = False,
     include_results: bool = False,
+    dsn: str | None = None,
 ) -> list[SyncStats]:
     """Run connector discovery (and optional awards/results) and ingest into Neon."""
     targets = list(CONNECTORS.keys()) if source == "all" else [source]
@@ -430,9 +536,23 @@ def run_sync(
             connector = get_connector(code)
             tenders = connector.discover(max_pages=pages)
             if fetch_details:
-                tenders = [connector.fetch_detail(t) for t in tenders]
+                enriched_list: list[NormalizedTender] = []
+                for t in tenders:
+                    enriched = connector.fetch_detail(t)
+                    enriched.extra_json["detail_fetched"] = True
+                    enriched_list.append(enriched)
+                tenders = enriched_list
             elif code in ("pmmp_ao", "adm", "marsa_maroc"):
-                # Selectively fetch details on AO items still missing estimation or caution (capped to keep cron lean)
+                # Selectively fetch details on AO items still missing estimation or caution,
+                # skipping items already marked detail_fetched in Neon from earlier runs.
+                candidate_ids = [
+                    t.external_id
+                    for t in tenders
+                    if not (t.procedure_type or "").lower().startswith("cons")
+                    and not t.extra_json.get("detail_fetched")
+                    and (t.caution_mad is None or (code == "pmmp_ao" and t.estimation_mad is None))
+                ]
+                already_detail_fetched = _fetch_detail_fetched_ids(code, candidate_ids, dsn=dsn)
                 enriched_count = 0
                 updated_tenders: list[NormalizedTender] = []
                 for t in tenders:
@@ -440,9 +560,13 @@ def run_sync(
                     if (
                         enriched_count < 25
                         and not is_concours
+                        and not t.extra_json.get("detail_fetched")
+                        and t.external_id not in already_detail_fetched
                         and (t.caution_mad is None or (code == "pmmp_ao" and t.estimation_mad is None))
                     ):
-                        updated_tenders.append(connector.fetch_detail(t))
+                        enriched = connector.fetch_detail(t)
+                        enriched.extra_json["detail_fetched"] = True
+                        updated_tenders.append(enriched)
                         enriched_count += 1
                     else:
                         updated_tenders.append(t)
@@ -450,7 +574,7 @@ def run_sync(
             if include_results:
                 res_items = connector.fetch_results(max_pages=min(pages, 5))
                 tenders.extend(res_items)
-            stats = ingest_tenders(tenders, source_code=code)
+            stats = ingest_tenders(tenders, source_code=code, dsn=dsn)
             all_stats.append(stats)
         except Exception as exc:
             print(f"[{code}] SYNC_ERROR: {exc}")
