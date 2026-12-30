@@ -2,6 +2,54 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --background: #FCFCFD;
+  --foreground: #18181B;
+  --card: #FFFFFF;
+  --card-foreground: #18181B;
+  --border: #ECEEF2;
+  --input: #D4D8E0;
+  --ring: #1A4B84;
+  --primary: #1A4B84;
+  --primary-foreground: #FFFFFF;
+  --secondary: #F4F5F7;
+  --secondary-foreground: #18181B;
+  --accent: #EFF4FA;
+  --accent-foreground: #1A4B84;
+  --destructive: #DC2626;
+  --destructive-foreground: #FFFFFF;
+  --muted: #F4F5F7;
+  --muted-foreground: #71717A;
+
+  --color-primary: #1A4B84;
+  --color-secondary: #FACC15;
+  --color-accent: #EFF4FA;
+  --color-destructive: #DC2626;
+  --color-chart-1: #1A4B84;
+  --color-chart-2: #059669;
+  --color-chart-3: #FACC15;
+  --color-chart-4: #4338CA;
+  --color-chart-5: #0EA5E9;
+
+  --tw-background: 252 252 253;
+  --tw-foreground: 24 24 27;
+  --tw-card: 255 255 255;
+  --tw-card-foreground: 24 24 27;
+  --tw-border: 236 238 242;
+  --tw-input: 212 216 224;
+  --tw-ring: 26 75 132;
+  --tw-primary: 26 75 132;
+  --tw-primary-foreground: 255 255 255;
+  --tw-secondary: 244 245 247;
+  --tw-secondary-foreground: 24 24 27;
+  --tw-accent: 239 244 250;
+  --tw-accent-foreground: 26 75 132;
+  --tw-destructive: 220 38 38;
+  --tw-destructive-foreground: 255 255 255;
+  --tw-muted: 244 245 247;
+  --tw-muted-foreground: 113 113 122;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
@@ -13,6 +61,103 @@
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* Glass Sign-Up Primitives (Marchia Light Palette) */
+.glass-button-wrap {
+  position: relative;
+  display: inline-flex;
+  border-radius: 9999px;
+  padding: 1px;
+  background: linear-gradient(
+    135deg,
+    rgba(26, 75, 132, 0.22) 0%,
+    rgba(255, 255, 255, 0.9) 45%,
+    rgba(212, 216, 224, 0.7) 100%
+  );
+  box-shadow:
+    0 2px 10px rgba(15, 23, 42, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.glass-button-wrap:hover:not(:has(:disabled)) {
+  transform: translateY(-1px);
+  box-shadow:
+    0 6px 18px rgba(26, 75, 132, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+.glass-button-wrap:active:not(:has(:disabled)) {
+  transform: translateY(0);
+}
+
+.glass-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: var(--foreground);
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.glass-button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.96);
+}
+
+.glass-button-primary {
+  background: linear-gradient(135deg, #1A4B84 0%, #143A66 100%);
+  color: #FFFFFF;
+}
+
+.glass-button-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #1E5697 0%, #164173 100%);
+}
+
+.glass-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  border-radius: 9999px;
+  padding: 2px;
+  background: linear-gradient(
+    135deg,
+    rgba(212, 216, 224, 0.8) 0%,
+    rgba(255, 255, 255, 0.95) 55%,
+    rgba(26, 75, 132, 0.18) 100%
+  );
+  box-shadow:
+    0 4px 20px rgba(15, 23, 42, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transition: box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.glass-input-wrap:focus-within {
+  background: linear-gradient(
+    135deg,
+    rgba(26, 75, 132, 0.55) 0%,
+    rgba(255, 255, 255, 0.98) 50%,
+    rgba(26, 75, 132, 0.35) 100%
+  );
+  box-shadow:
+    0 0 0 3px rgba(26, 75, 132, 0.12),
+    0 6px 24px rgba(26, 75, 132, 0.09);
+}
+
+.glass-input {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: var(--foreground);
 }
 
 @keyframes marquee-scroll {

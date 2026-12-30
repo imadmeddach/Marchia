@@ -12,8 +12,6 @@ export default {
         'surface-mist': '#F4F5F7',
         outline: '#ECEEF2',
         'outline-hover': '#D4D8E0',
-        muted: '#71717A',
-        primary: '#1A4B84',
         'primary-hover': '#143A66',
         'primary-container': '#EFF4FA',
         success: '#059669',
@@ -28,6 +26,36 @@ export default {
         indigo: '#4338CA',
         'indigo-container': '#EEF2FF',
         'on-indigo-container': '#3730A3',
+
+        background: 'rgb(var(--tw-background) / <alpha-value>)',
+        foreground: 'rgb(var(--tw-foreground) / <alpha-value>)',
+        card: {
+          DEFAULT: 'rgb(var(--tw-card) / <alpha-value>)',
+          foreground: 'rgb(var(--tw-card-foreground) / <alpha-value>)',
+        },
+        border: 'rgb(var(--tw-border) / <alpha-value>)',
+        input: 'rgb(var(--tw-input) / <alpha-value>)',
+        ring: 'rgb(var(--tw-ring) / <alpha-value>)',
+        primary: {
+          DEFAULT: 'rgb(var(--tw-primary) / <alpha-value>)',
+          foreground: 'rgb(var(--tw-primary-foreground) / <alpha-value>)',
+        },
+        secondary: {
+          DEFAULT: 'rgb(var(--tw-secondary) / <alpha-value>)',
+          foreground: 'rgb(var(--tw-secondary-foreground) / <alpha-value>)',
+        },
+        accent: {
+          DEFAULT: 'rgb(var(--tw-accent) / <alpha-value>)',
+          foreground: 'rgb(var(--tw-accent-foreground) / <alpha-value>)',
+        },
+        destructive: {
+          DEFAULT: 'rgb(var(--tw-destructive) / <alpha-value>)',
+          foreground: 'rgb(var(--tw-destructive-foreground) / <alpha-value>)',
+        },
+        muted: {
+          DEFAULT: 'rgb(var(--tw-muted) / <alpha-value>)',
+          foreground: 'rgb(var(--tw-muted-foreground) / <alpha-value>)',
+        },
       },
       fontFamily: {
         sans: ['Inter', 'Noto Sans Arabic', 'system-ui', 'sans-serif'],

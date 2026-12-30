@@ -1,18 +1,24 @@
 import {
+  ArrowLeft,
+  ArrowRight,
   Building2,
+  Check,
   Globe2,
   LogOut,
   MapPin,
+  Phone,
   Save,
   Search,
   Shield,
+  Sparkles,
   Tag,
   Zap,
 } from 'lucide-react';
-import { useState } from 'react';
-import { saveProfile } from '../api';
-import { signInWithGoogle, signInWithNeonAuth, signOutNeonAuth, signUpWithNeonAuth } from '../auth';
+import { useEffect, useState } from 'react';
+import { fetchProfile, saveProfile } from '../api';
+import { signInWithGoogle, signInWithNeonAuth, signOutNeonAuth } from '../auth';
 import { MarchiaLogo } from './MarchiaLogo';
+import { AuthComponent } from './ui/sign-up';
 import type { FacetsResponse, UserProfile, ViewKey } from '../types';
 
 interface AuthOnboardingProps {
@@ -24,6 +30,7 @@ interface AuthOnboardingProps {
 }
 
 type ProfileSection = 'identity' | 'sectors' | 'regions' | 'sources' | 'security';
+type OnboardingStep = 'sectors' | 'regions' | 'phone';
 
 function GoogleMark() {
   return (
@@ -48,6 +55,12 @@ function GoogleMark() {
   );
 }
 
+function getInitialAuthMode(): 'login' | 'signup' {
+  const path = window.location.pathname.replace(/\/+$/, '');
+  if (path === '/register' || path === '/signup') return 'signup';
+  return 'login';
+}
+
 export function AuthOnboarding({
   facets,
   existingProfile,
@@ -55,7 +68,7 @@ export function AuthOnboarding({
   onNavigate,
   inShell = false,
 }: AuthOnboardingProps) {
-  const [mode, setMode] = useState<'login' | 'signup'>('login');
+  const [mode, setMode] = useState<'login' | 'signup'>(getInitialAuthMode);
   const [section, setSection] = useState<ProfileSection>('identity');
   const [navSearch, setNavSearch] = useState('');
 
@@ -72,6 +85,18 @@ export function AuthOnboarding({
   const [googleLoading, setGoogleLoading] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [savedOk, setSavedOk] = useState(false);
+
+  const [onboardingStep, setOnboardingStep] = useState<OnboardingStep>('sectors');
+  const [onboardingDismissed, setOnboardingDismissed] = useState(false);
+
+  useEffect(() => {
+    if (!existingProfile) return;
+    setCompanyName(existingProfile.company_name || '');
+    setPhone(existingProfile.phone || '');
+    setSelectedSectors(existingProfile.sector_ids || []);
+    setSelectedRegions(existingProfile.region_ids || []);
+    setSelectedSources(existingProfile.source_codes || []);
+  }, [existingProfile]);
 
   const parentSectors = facets.sectors.filter((s) => !s.parent_id);
   const visibleSectors = parentSectors.filter((s) =>
@@ -104,52 +129,55 @@ export function AuthOnboarding({
     }
   }
 
-  async function handleAuthSubmit(e: React.FormEvent) {
+  async function handleLoginSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (mode === 'signup' && !consent) {
-      setStatusMsg('Veuillez accepter la politique de confidentialité (Loi n° 09-08).');
-      return;
-    }
     setSaving(true);
     setStatusMsg(null);
     setSavedOk(false);
     try {
       if (email.trim() && password.length >= 6) {
-        if (mode === 'signup') {
-          try {
-            await signUpWithNeonAuth(email.trim(), password, companyName.trim());
-          } catch (signupErr) {
-            const msg = signupErr instanceof Error ? signupErr.message.toLowerCase() : '';
-            if (msg.includes('exist') || msg.includes('already')) {
-              await signInWithNeonAuth(email.trim(), password);
-            } else {
-              throw signupErr;
-            }
-          }
-        } else {
-          await signInWithNeonAuth(email.trim(), password);
-        }
+        await signInWithNeonAuth(email.trim(), password);
       } else if (import.meta.env.DEV) {
-        const handle = (email || companyName || 'entreprise-demo').toLowerCase().replace(/[^a-z0-9_-]/g, '-');
+        const handle = (email || companyName || 'entreprise-demo')
+          .toLowerCase()
+          .replace(/[^a-z0-9_-]/g, '-');
         localStorage.setItem('marchia_token', `dev:${handle}`);
       } else {
-        throw new Error('Veuillez saisir une adresse e-mail valide et un mot de passe (6 caractères min.).');
+        throw new Error(
+          'Veuillez saisir une adresse e-mail valide et un mot de passe (6 caractères min.).'
+        );
       }
 
-      const profile = await saveProfile({
-        company_name: companyName.trim() || 'Mon Entreprise',
-        phone: phone.trim() || undefined,
-        preferred_lang: 'fr',
-        sector_ids: selectedSectors,
-        region_ids: selectedRegions,
-        source_codes: selectedSources,
-        consent_law_0908: true,
-        auto_create_alert: mode === 'signup',
-        alert_channels: phone.trim() ? ['email', 'whatsapp'] : ['email'],
-      });
-      onProfileSaved(profile);
+      const existing = await fetchProfile().catch(() => null);
+      const hasPreferences =
+        Boolean(existing) &&
+        ((existing?.sector_ids?.length ?? 0) > 0 || (existing?.region_ids?.length ?? 0) > 0);
+
+      if (existing && hasPreferences) {
+        onProfileSaved(existing);
+        setSavedOk(true);
+        onNavigate('assistant');
+        return;
+      }
+
+      const initialProfile =
+        existing ??
+        (await saveProfile({
+          company_name: companyName.trim() || 'Mon Entreprise',
+          phone: phone.trim() || undefined,
+          preferred_lang: 'fr',
+          sector_ids: [],
+          region_ids: [],
+          source_codes: [],
+          consent_law_0908: true,
+          auto_create_alert: false,
+          alert_channels: ['email'],
+        }));
+
+      setOnboardingDismissed(false);
+      setOnboardingStep('sectors');
+      onProfileSaved(initialProfile);
       setSavedOk(true);
-      onNavigate('assistant');
     } catch (err) {
       setStatusMsg(err instanceof Error ? err.message : 'Erreur de connexion');
     } finally {
@@ -157,7 +185,33 @@ export function AuthOnboarding({
     }
   }
 
-  async function handleProfileSave(redirectToNormal = false) {
+  async function handleSignUpComplete({
+    companyName: signedCompany,
+    phone: signedPhone,
+  }: {
+    email: string;
+    companyName: string;
+    phone: string;
+  }) {
+    const profile = await saveProfile({
+      company_name: signedCompany || 'Mon Entreprise',
+      phone: signedPhone || undefined,
+      preferred_lang: 'fr',
+      sector_ids: [],
+      region_ids: [],
+      source_codes: [],
+      consent_law_0908: true,
+      auto_create_alert: false,
+      alert_channels: signedPhone ? ['email', 'whatsapp'] : ['email'],
+    });
+    setCompanyName(profile.company_name || signedCompany);
+    setPhone(profile.phone || signedPhone);
+    setOnboardingDismissed(false);
+    setOnboardingStep('sectors');
+    onProfileSaved(profile);
+  }
+
+  async function handleProfileSave(redirectTarget?: 'normal' | 'assistant') {
     if (!consent) {
       setStatusMsg('Veuillez accepter la politique Loi n° 09-08.');
       return;
@@ -167,7 +221,7 @@ export function AuthOnboarding({
     setSavedOk(false);
     try {
       const profile = await saveProfile({
-        company_name: companyName || existingProfile?.company_name || 'Mon Entreprise',
+        company_name: companyName.trim() || existingProfile?.company_name || 'Mon Entreprise',
         phone: phone.trim() || undefined,
         preferred_lang: 'fr',
         sector_ids: selectedSectors,
@@ -177,10 +231,11 @@ export function AuthOnboarding({
         auto_create_alert: true,
         alert_channels: phone.trim() ? ['email', 'whatsapp'] : ['email'],
       });
+      setOnboardingDismissed(true);
       onProfileSaved(profile);
       setSavedOk(true);
       setStatusMsg('Modifications enregistrées');
-      if (redirectToNormal) onNavigate('normal');
+      if (redirectTarget) onNavigate(redirectTarget);
     } catch (err) {
       setStatusMsg(err instanceof Error ? err.message : 'Erreur lors de la sauvegarde');
     } finally {
@@ -188,8 +243,23 @@ export function AuthOnboarding({
     }
   }
 
-  // Dedicated Clean Login / Sign-up View when unauthenticated
+  // Dedicated Auth Views when unauthenticated
   if (!existingProfile) {
+    if (mode === 'signup') {
+      return (
+        <AuthComponent
+          onComplete={handleSignUpComplete}
+          onSwitchToLogin={() => {
+            setStatusMsg(null);
+            setMode('login');
+          }}
+          onNavigateHome={() => onNavigate('home')}
+          onNavigatePrivacy={() => onNavigate('privacy')}
+          onNavigateAssistant={() => onNavigate('assistant')}
+        />
+      );
+    }
+
     return (
       <div className="min-h-screen bg-[#FAF9F7] text-[#18181B] flex flex-col justify-between">
         <header className="px-4 sm:px-8 h-16 flex items-center justify-between">
@@ -209,12 +279,10 @@ export function AuthOnboarding({
           <div className="w-full max-w-[420px] rounded-2xl bg-white border border-[#E5E7EB] shadow-[0_8px_36px_rgba(15,23,42,0.06)] p-6 sm:p-8 flex flex-col gap-5">
             <div className="flex flex-col gap-1.5 text-center">
               <h1 className="text-[22px] font-semibold tracking-tight text-[#111111]">
-                {mode === 'login' ? 'Connexion à Marchia' : 'Créer un compte PME'}
+                Connexion à Marchia
               </h1>
               <p className="text-[13.5px] text-[#71717A]">
-                {mode === 'login'
-                  ? 'Accédez à votre Assistant IA, Scan Normal et suivis.'
-                  : 'Configurez votre veille marchés publics en quelques secondes.'}
+                Accédez à votre Assistant IA, Scan Normal et suivis.
               </p>
             </div>
 
@@ -226,11 +294,7 @@ export function AuthOnboarding({
                   setMode('login');
                   setStatusMsg(null);
                 }}
-                className={`rounded-lg py-2 text-[13px] font-medium transition-all ${
-                  mode === 'login'
-                    ? 'bg-white text-[#111111] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
-                    : 'text-[#71717A] hover:text-[#18181B]'
-                }`}
+                className="rounded-lg py-2 text-[13px] font-medium transition-all bg-white text-[#111111] shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
               >
                 Connexion
               </button>
@@ -240,17 +304,13 @@ export function AuthOnboarding({
                   setMode('signup');
                   setStatusMsg(null);
                 }}
-                className={`rounded-lg py-2 text-[13px] font-medium transition-all ${
-                  mode === 'signup'
-                    ? 'bg-white text-[#111111] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
-                    : 'text-[#71717A] hover:text-[#18181B]'
-                }`}
+                className="rounded-lg py-2 text-[13px] font-medium transition-all text-[#71717A] hover:text-[#18181B]"
               >
                 Inscription
               </button>
             </div>
 
-            {/* Google Sign-In / Sign-Up */}
+            {/* Google Sign-In */}
             <button
               type="button"
               disabled={googleLoading || saving}
@@ -258,13 +318,7 @@ export function AuthOnboarding({
               className="w-full h-11 rounded-xl bg-white border border-[#D4D8E0] hover:bg-[#F8F9FB] hover:border-[#A1A1AA] text-[13.5px] font-medium text-[#18181B] flex items-center justify-center gap-2.5 transition-colors disabled:opacity-60"
             >
               <GoogleMark />
-              <span>
-                {googleLoading
-                  ? 'Redirection vers Google...'
-                  : mode === 'login'
-                  ? 'Continuer avec Google'
-                  : "S'inscrire avec Google"}
-              </span>
+              <span>{googleLoading ? 'Redirection vers Google...' : 'Continuer avec Google'}</span>
             </button>
 
             <div className="relative flex items-center justify-center">
@@ -275,39 +329,7 @@ export function AuthOnboarding({
               <div className="w-full border-t border-[#ECEEF2]" />
             </div>
 
-            <form onSubmit={handleAuthSubmit} className="flex flex-col gap-3.5">
-              {mode === 'signup' && (
-                <>
-                  <div className="flex flex-col gap-1.5">
-                    <label htmlFor="auth-company" className="text-[12.5px] font-medium text-[#3F3F46]">
-                      Raison sociale / Entreprise
-                    </label>
-                    <input
-                      id="auth-company"
-                      type="text"
-                      value={companyName}
-                      onChange={(e) => setCompanyName(e.target.value)}
-                      placeholder="Ex : Atlas Travaux SARL"
-                      className="w-full h-10 rounded-xl bg-[#F8F9FB] border border-[#E5E7EB] px-3.5 text-[13.5px] text-[#18181B] focus:bg-white focus:border-[#111111] focus:outline-none"
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <label htmlFor="auth-phone" className="text-[12.5px] font-medium text-[#3F3F46]">
-                      Téléphone (WhatsApp / Alertes)
-                    </label>
-                    <input
-                      id="auth-phone"
-                      type="tel"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder="+212 6 12 34 56 78"
-                      dir="ltr"
-                      className="w-full h-10 rounded-xl bg-[#F8F9FB] border border-[#E5E7EB] px-3.5 text-[13.5px] text-[#18181B] focus:bg-white focus:border-[#111111] focus:outline-none"
-                    />
-                  </div>
-                </>
-              )}
-
+            <form onSubmit={handleLoginSubmit} className="flex flex-col gap-3.5">
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="auth-email" className="text-[12.5px] font-medium text-[#3F3F46]">
                   Adresse e-mail
@@ -319,6 +341,7 @@ export function AuthOnboarding({
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="nom@entreprise.ma"
+                  dir="ltr"
                   className="w-full h-10 rounded-xl bg-[#F8F9FB] border border-[#E5E7EB] px-3.5 text-[13.5px] text-[#18181B] focus:bg-white focus:border-[#111111] focus:outline-none"
                 />
               </div>
@@ -338,29 +361,6 @@ export function AuthOnboarding({
                 />
               </div>
 
-              {mode === 'signup' && (
-                <div className="flex items-start gap-2 pt-1">
-                  <input
-                    id="consent-0908"
-                    type="checkbox"
-                    checked={consent}
-                    onChange={(e) => setConsent(e.target.checked)}
-                    className="mt-0.5 rounded border-[#D4D8E0] text-[#111111]"
-                  />
-                  <label htmlFor="consent-0908" className="text-[12px] text-[#52525B] leading-snug cursor-pointer">
-                    J&apos;accepte la{' '}
-                    <button
-                      type="button"
-                      onClick={() => onNavigate('privacy')}
-                      className="text-[#1A4B84] underline"
-                    >
-                      politique de confidentialité (Loi n° 09-08)
-                    </button>
-                    .
-                  </label>
-                </div>
-              )}
-
               {statusMsg && (
                 <p className={`text-[12.5px] font-medium ${savedOk ? 'text-[#047857]' : 'text-[#B91C1C]'}`}>
                   {statusMsg}
@@ -372,15 +372,23 @@ export function AuthOnboarding({
                 disabled={saving || googleLoading}
                 className="mt-1 w-full h-11 rounded-xl bg-[#111111] text-white text-[13.5px] font-medium hover:bg-slate-800 disabled:opacity-60 transition-colors"
               >
-                {saving
-                  ? mode === 'login'
-                    ? 'Connexion...'
-                    : 'Création du compte...'
-                  : mode === 'login'
-                  ? 'Se connecter'
-                  : 'Créer mon compte'}
+                {saving ? 'Connexion...' : 'Se connecter'}
               </button>
             </form>
+
+            <div className="pt-2 border-t border-[#ECEEF2] text-center">
+              <button
+                type="button"
+                onClick={() => {
+                  setStatusMsg(null);
+                  setMode('signup');
+                }}
+                className="text-[13px] text-[#71717A] hover:text-[#18181B] transition-colors"
+              >
+                Pas encore de compte ?{' '}
+                <span className="font-semibold text-[#1A4B84] hover:underline">Créer un compte</span>
+              </button>
+            </div>
           </div>
         </main>
 
@@ -397,7 +405,366 @@ export function AuthOnboarding({
     );
   }
 
-  // Signed-in Profile & Onboarding Preferences
+  // Post-Signup Multi-Step Onboarding View when user has empty sectors & regions
+  const needsOnboarding =
+    !onboardingDismissed &&
+    existingProfile.sector_ids.length === 0 &&
+    existingProfile.region_ids.length === 0;
+
+  if (needsOnboarding) {
+    const onboardingSteps: Array<{ id: OnboardingStep; num: string; label: string }> = [
+      { id: 'sectors', num: '1', label: 'Secteurs' },
+      { id: 'regions', num: '2', label: 'Régions' },
+      { id: 'phone', num: '3', label: 'Téléphone & Alertes' },
+    ];
+    const stepIdx = onboardingSteps.findIndex((s) => s.id === onboardingStep);
+
+    return (
+      <div
+        className={
+          inShell
+            ? 'flex-1 flex flex-col min-w-0 max-w-full overflow-x-hidden bg-[#FCFCFD]'
+            : 'min-h-screen bg-[#FCFCFD] text-[#18181B] flex flex-col justify-between overflow-x-hidden'
+        }
+      >
+        {!inShell && (
+          <header className="h-16 bg-[#FCFCFD] border-b border-[#ECEEF2] px-4 lg:px-9 flex items-center justify-between">
+            <button type="button" onClick={() => onNavigate('home')} className="flex items-center">
+              <MarchiaLogo variant="light" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('assistant')}
+              className="text-[13px] font-medium text-[#52525B] hover:text-[#18181B]"
+            >
+              Passer vers Assistant IA →
+            </button>
+          </header>
+        )}
+
+        <main className="flex-1 px-4 py-6 lg:px-10 lg:py-10 max-w-[780px] w-full mx-auto flex flex-col gap-6">
+          {/* Top Progress Card */}
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EFF4FA] border border-[#1A4B84]/15 px-3 py-1 text-[12px] font-medium text-[#1A4B84]">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  Configuration rapide PME
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setOnboardingDismissed(true)}
+                className="text-[12.5px] font-medium text-[#71717A] hover:text-[#18181B] transition-colors"
+              >
+                Paramètres complets →
+              </button>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
+              {onboardingSteps.map((st, idx) => {
+                const active = st.id === onboardingStep;
+                const done = idx < stepIdx;
+                return (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => setOnboardingStep(st.id)}
+                    className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-start transition-all ${
+                      active
+                        ? 'bg-white border-[#1A4B84] shadow-[0_2px_10px_rgba(26,75,132,0.08)]'
+                        : done
+                        ? 'bg-[#EFF4FA]/60 border-[#1A4B84]/30 text-[#1A4B84]'
+                        : 'bg-[#F8F9FB] border-[#ECEEF2] text-[#71717A]'
+                    }`}
+                  >
+                    <span
+                      className={`w-5 h-5 rounded-full text-[11px] font-semibold flex items-center justify-center shrink-0 ${
+                        active
+                          ? 'bg-[#1A4B84] text-white'
+                          : done
+                          ? 'bg-[#1A4B84] text-white'
+                          : 'bg-[#ECEEF2] text-[#52525B]'
+                      }`}
+                    >
+                      {done ? <Check className="w-3 h-3" /> : st.num}
+                    </span>
+                    <span
+                      className={`text-[12.5px] sm:text-[13px] font-medium truncate ${
+                        active ? 'text-[#18181B]' : done ? 'text-[#1A4B84]' : 'text-[#52525B]'
+                      }`}
+                    >
+                      {st.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Step Card */}
+          <div className="rounded-2xl bg-white border border-[#ECEEF2] shadow-[0_4px_24px_rgba(15,23,42,0.04)] p-5 sm:p-7 flex flex-col gap-5">
+            {onboardingStep === 'sectors' && (
+              <>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex flex-col gap-1">
+                    <h1 className="text-[19px] sm:text-[21px] font-semibold tracking-tight text-[#18181B]">
+                      Dans quels secteurs intervenez-vous ?
+                    </h1>
+                    <p className="text-[13.5px] text-[#71717A]">
+                      Sélectionnez vos domaines d&apos;activité pour calibrer votre Assistant IA et votre Scan Normal.
+                    </p>
+                  </div>
+                  <span className="rounded-full bg-[#EFF4FA] px-3 py-1 text-[12px] font-medium text-[#1A4B84] tabular-nums shrink-0">
+                    {selectedSectors.length} sélectionné(s)
+                  </span>
+                </div>
+
+                <div className="relative flex items-center">
+                  <Search className="w-4 h-4 text-[#9CA3AF] absolute start-3.5 pointer-events-none" />
+                  <input
+                    type="search"
+                    value={sectorSearch}
+                    onChange={(e) => setSectorSearch(e.target.value)}
+                    placeholder="Rechercher un secteur (BTP, IT, Énergie, Études, Santé...)"
+                    className="w-full rounded-xl bg-[#F4F5F7] border border-transparent focus:border-[#1A4B84] focus:bg-white ps-10 pe-3.5 py-2.5 text-[13.5px] focus:outline-none"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[340px] overflow-y-auto pe-1">
+                  {visibleSectors.map((sec) => {
+                    const checked = selectedSectors.includes(sec.id);
+                    return (
+                      <button
+                        key={sec.id}
+                        type="button"
+                        onClick={() => toggleId(selectedSectors, sec.id, setSelectedSectors)}
+                        className={`flex items-center justify-between gap-3 rounded-xl border px-3.5 py-3 text-start transition-colors ${
+                          checked
+                            ? 'bg-[#EFF4FA] border-[#1A4B84] text-[#1A4B84]'
+                            : 'bg-white border-[#ECEEF2] hover:border-[#D4D8E0] text-[#18181B]'
+                        }`}
+                      >
+                        <div className="min-w-0 flex flex-col">
+                          <span className="text-[13.5px] font-medium truncate">{sec.name_fr}</span>
+                          <span className="text-[11.5px] text-[#71717A] tabular-nums">
+                            {sec.tender_count} marchés ouverts
+                          </span>
+                        </div>
+                        <span
+                          className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
+                            checked
+                              ? 'bg-[#1A4B84] border-[#1A4B84] text-white'
+                              : 'border-[#D4D8E0] bg-white'
+                          }`}
+                        >
+                          {checked && <Check className="w-3.5 h-3.5" />}
+                        </span>
+                      </button>
+                    );
+                  })}
+                  {visibleSectors.length === 0 && (
+                    <p className="col-span-full py-6 text-center text-[13px] text-[#71717A]">
+                      Aucun secteur ne correspond à « {sectorSearch} ».
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#ECEEF2]">
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('assistant')}
+                    className="text-[13px] font-medium text-[#71717A] hover:text-[#18181B]"
+                  >
+                    Configurer plus tard
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setOnboardingStep('regions')}
+                    className="inline-flex items-center gap-2 rounded-xl bg-[#1A4B84] text-white px-5 py-2.5 text-[13.5px] font-medium hover:bg-[#143A66] transition-colors"
+                  >
+                    <span>Continuer</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </>
+            )}
+
+            {onboardingStep === 'regions' && (
+              <>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex flex-col gap-1">
+                    <h1 className="text-[19px] sm:text-[21px] font-semibold tracking-tight text-[#18181B]">
+                      Quelles régions ciblez-vous ?
+                    </h1>
+                    <p className="text-[13.5px] text-[#71717A]">
+                      Sélectionnez vos régions d&apos;intervention ou gardez « Tout le Maroc » pour une veille nationale.
+                    </p>
+                  </div>
+                  <span className="rounded-full bg-[#EFF4FA] px-3 py-1 text-[12px] font-medium text-[#1A4B84] tabular-nums shrink-0">
+                    {selectedRegions.length === 0 ? 'Tout le Maroc' : `${selectedRegions.length} région(s)`}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedRegions([])}
+                    className={`rounded-full px-3.5 py-1.5 text-[12.5px] font-medium border transition-colors ${
+                      selectedRegions.length === 0
+                        ? 'bg-[#1A4B84] border-[#1A4B84] text-white'
+                        : 'bg-[#F8F9FB] border-[#ECEEF2] text-[#52525B] hover:border-[#D4D8E0]'
+                    }`}
+                  >
+                    Tout le Maroc
+                  </button>
+                  {facets.regions.map((r) => {
+                    const active = selectedRegions.includes(r.id);
+                    return (
+                      <button
+                        key={r.id}
+                        type="button"
+                        onClick={() => toggleId(selectedRegions, r.id, setSelectedRegions)}
+                        className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12.5px] font-medium border transition-colors ${
+                          active
+                            ? 'bg-[#EFF4FA] border-[#1A4B84] text-[#1A4B84]'
+                            : 'bg-white border-[#ECEEF2] text-[#52525B] hover:border-[#D4D8E0]'
+                        }`}
+                      >
+                        <MapPin className="w-3.5 h-3.5 shrink-0 opacity-70" />
+                        <span>{r.name_fr}</span>
+                        <span className="text-[11px] opacity-70 tabular-nums">({r.tender_count})</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#ECEEF2]">
+                  <button
+                    type="button"
+                    onClick={() => setOnboardingStep('sectors')}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#ECEEF2] bg-white px-4 py-2 text-[13px] font-medium text-[#52525B] hover:text-[#18181B] hover:bg-[#F8F9FB]"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                    <span>Retour</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setOnboardingStep('phone')}
+                    className="inline-flex items-center gap-2 rounded-xl bg-[#1A4B84] text-white px-5 py-2.5 text-[13.5px] font-medium hover:bg-[#143A66] transition-colors"
+                  >
+                    <span>Continuer</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </>
+            )}
+
+            {onboardingStep === 'phone' && (
+              <>
+                <div className="flex flex-col gap-1">
+                  <h1 className="text-[19px] sm:text-[21px] font-semibold tracking-tight text-[#18181B]">
+                    Raison sociale &amp; Téléphone WhatsApp
+                  </h1>
+                  <p className="text-[13.5px] text-[#71717A]">
+                    Activez vos alertes instantanées et accédez immédiatement à l&apos;Assistant IA.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor="onb-company" className="text-[12.5px] font-medium text-[#3F3F46]">
+                      Raison sociale / Entreprise
+                    </label>
+                    <div className="relative flex items-center">
+                      <Building2 className="w-4 h-4 text-[#9CA3AF] absolute start-3 pointer-events-none" />
+                      <input
+                        id="onb-company"
+                        type="text"
+                        value={companyName}
+                        onChange={(e) => setCompanyName(e.target.value)}
+                        placeholder="Ex : Atlas Travaux SARL"
+                        className="w-full h-10 rounded-xl bg-[#F8F9FB] border border-[#ECEEF2] ps-9 pe-3 text-[13.5px] focus:bg-white focus:border-[#1A4B84] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor="onb-phone" className="text-[12.5px] font-medium text-[#3F3F46]">
+                      Téléphone (WhatsApp / Alertes)
+                    </label>
+                    <div className="relative flex items-center">
+                      <Phone className="w-4 h-4 text-[#9CA3AF] absolute start-3 pointer-events-none" />
+                      <input
+                        id="onb-phone"
+                        type="tel"
+                        dir="ltr"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        placeholder="+212 6 12 34 56 78"
+                        className="w-full h-10 rounded-xl bg-[#F8F9FB] border border-[#ECEEF2] ps-9 pe-3 text-[13.5px] focus:bg-white focus:border-[#1A4B84] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Summary Pill Row */}
+                <div className="rounded-xl bg-[#F8F9FB] border border-[#ECEEF2] p-4 flex flex-wrap gap-4 text-[12.5px] text-[#52525B]">
+                  <div>
+                    <span className="text-[#71717A]">Secteurs : </span>
+                    <span className="font-semibold text-[#18181B] tabular-nums">
+                      {selectedSectors.length || 'Tous'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[#71717A]">Régions : </span>
+                    <span className="font-semibold text-[#18181B] tabular-nums">
+                      {selectedRegions.length || 'Tout le Maroc'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[#71717A]">Alertes : </span>
+                    <span className="font-semibold text-[#1A4B84]">
+                      {phone.trim() ? 'E-mail + WhatsApp' : 'E-mail'}
+                    </span>
+                  </div>
+                </div>
+
+                {statusMsg && (
+                  <p className={`text-[12.5px] font-medium ${savedOk ? 'text-[#047857]' : 'text-[#B91C1C]'}`}>
+                    {statusMsg}
+                  </p>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#ECEEF2]">
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => setOnboardingStep('regions')}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#ECEEF2] bg-white px-4 py-2 text-[13px] font-medium text-[#52525B] hover:text-[#18181B] hover:bg-[#F8F9FB]"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                    <span>Retour</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => handleProfileSave('assistant')}
+                    className="inline-flex items-center gap-2 rounded-xl bg-[#1A4B84] text-white px-5 py-2.5 text-[13.5px] font-medium hover:bg-[#143A66] disabled:opacity-60 transition-colors"
+                  >
+                    <Sparkles className="w-4 h-4" />
+                    <span>{saving ? 'Enregistrement...' : 'Terminer & ouvrir Assistant IA'}</span>
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  // Signed-in Profile & Preferences Management View
   const navItems: Array<{ id: ProfileSection; label: string; icon: typeof Building2 }> = [
     { id: 'identity', label: 'Profil entreprise', icon: Building2 },
     { id: 'sectors', label: `Secteurs (${selectedSectors.length})`, icon: Tag },
@@ -448,7 +815,7 @@ export function AuthOnboarding({
             <button
               type="button"
               disabled={saving}
-              onClick={() => handleProfileSave(false)}
+              onClick={() => handleProfileSave()}
               className="inline-flex items-center gap-1.5 rounded-lg bg-white border border-[#ECEEF2] px-3.5 py-1.5 text-[13px] font-medium text-[#18181B] hover:bg-[#F8F9FB] disabled:opacity-50"
             >
               <Save className="w-3.5 h-3.5" />
@@ -457,7 +824,7 @@ export function AuthOnboarding({
             <button
               type="button"
               disabled={saving}
-              onClick={() => handleProfileSave(true)}
+              onClick={() => handleProfileSave('normal')}
               className="inline-flex items-center gap-1.5 rounded-lg bg-[#1A4B84] text-white px-3.5 py-1.5 text-[13px] font-medium hover:bg-[#143A66] disabled:opacity-50"
             >
               <Zap className="w-3.5 h-3.5" />
