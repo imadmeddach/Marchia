@@ -111,13 +111,43 @@ export async function fetchSaved() {
   return data.items;
 }
 
-export async function saveTenderItem(tenderId: string, stage = 'to_study') {
+export type SavedStage = 'to_study' | 'preparing' | 'submitted' | 'awarded' | 'archived';
+
+export async function saveTenderItem(tenderId: string, stage: SavedStage = 'to_study') {
   const r = await authFetch('/api/saved', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ tender_id: tenderId, stage }),
   });
   if (!r.ok) throw new Error('Connectez-vous pour suivre un marché');
+  return r.json();
+}
+
+export async function updateSavedItem(tenderId: string, stage: SavedStage, notes?: string) {
+  const r = await authFetch('/api/saved', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      tender_id: tenderId,
+      stage,
+      ...(notes !== undefined ? { notes } : {}),
+    }),
+  });
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({}));
+    throw new Error((err as { error?: string }).error || 'Impossible de mettre à jour le suivi');
+  }
+  return r.json();
+}
+
+export async function removeSavedItem(tenderId: string) {
+  const r = await authFetch(`/api/saved/${encodeURIComponent(tenderId)}`, {
+    method: 'DELETE',
+  });
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({}));
+    throw new Error((err as { error?: string }).error || 'Impossible de retirer ce marché');
+  }
   return r.json();
 }
 
@@ -136,6 +166,17 @@ export async function createAlertRule(payload: Record<string, unknown>) {
     body: JSON.stringify(payload),
   });
   if (!r.ok) throw new Error('Connectez-vous pour créer une alerte');
+  return r.json();
+}
+
+export async function deleteAlertRule(id: number | string) {
+  const r = await authFetch(`/api/alerts/${encodeURIComponent(String(id))}`, {
+    method: 'DELETE',
+  });
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({}));
+    throw new Error((err as { error?: string }).error || 'Impossible de supprimer cette alerte');
+  }
   return r.json();
 }
 
