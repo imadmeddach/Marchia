@@ -215,7 +215,7 @@ export function AuthComponent({
     e.preventDefault();
     const cleaned = email.trim();
     if (!cleaned || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned)) {
-      setErrorMsg('Veuillez saisir une adresse e-mail professionnelle valide.');
+      setErrorMsg('Veuillez saisir une adresse e-mail valide.');
       return;
     }
     setErrorMsg(null);
@@ -408,7 +408,7 @@ export function AuthComponent({
 
                 <form onSubmit={handleEmailNext} className="flex flex-col gap-3">
                   <label htmlFor="glass-signup-email" className="text-[12.5px] font-medium text-foreground ps-1">
-                    Adresse e-mail professionnelle
+                    Adresse e-mail
                   </label>
                   <div className="glass-input-wrap">
                     <div className="glass-input h-12 px-3.5 gap-2.5">
