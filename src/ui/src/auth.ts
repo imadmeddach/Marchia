@@ -74,17 +74,49 @@ export function hasRealJwtSession(): boolean {
   return isJwtValid(localStorage.getItem('marchia_token'));
 }
 
-export async function ensureFreshJwtToken(forceRefresh = false): Promise<string | null> {
+export interface ResolvedAuthSession {
+  hasUser: boolean;
+  jwt: string | null;
+  email?: string;
+  name?: string;
+}
+
+export async function resolveNeonAuthSession(forceRefresh = false): Promise<ResolvedAuthSession> {
+  const hasVerifier =
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).has('neon_auth_session_verifier');
+
   const stored = localStorage.getItem('marchia_token');
-  if (!forceRefresh && isJwtValid(stored)) {
-    return stored;
+  if (!hasVerifier && !forceRefresh && isJwtValid(stored)) {
+    return { hasUser: true, jwt: stored! };
+  }
+
+  let hasUser = false;
+  let userEmail: string | undefined;
+  let userName: string | undefined;
+
+  try {
+    const sess = await authClient.getSession();
+    const user = (sess?.data as { user?: { email?: string; name?: string } } | null)?.user;
+    if (user) {
+      hasUser = true;
+      userEmail = user.email;
+      userName = user.name;
+    }
+    const sessToken = (sess?.data as { session?: { token?: string } } | null)?.session?.token ?? null;
+    if (isJwtValid(sessToken)) {
+      localStorage.setItem('marchia_token', sessToken!);
+      return { hasUser: true, jwt: sessToken, email: userEmail, name: userName };
+    }
+  } catch {
+    // fallback to token() check below
   }
 
   try {
     const tokenRes = await authClient.token();
-    if (tokenRes.data?.token) {
+    if (tokenRes.data?.token && isJwtValid(tokenRes.data.token)) {
       localStorage.setItem('marchia_token', tokenRes.data.token);
-      return tokenRes.data.token;
+      return { hasUser: true, jwt: tokenRes.data.token, email: userEmail, name: userName };
     }
   } catch {
     // ignore when unauthenticated
@@ -98,9 +130,14 @@ export async function ensureFreshJwtToken(forceRefresh = false): Promise<string 
   if (import.meta.env.DEV) {
     const devTok = stored?.startsWith('dev:') ? stored : 'dev:preview-user';
     localStorage.setItem('marchia_token', devTok);
-    return devTok;
+    return { hasUser: false, jwt: devTok };
   }
-  return null;
+  return { hasUser, jwt: null, email: userEmail, name: userName };
+}
+
+export async function ensureFreshJwtToken(forceRefresh = false): Promise<string | null> {
+  const res = await resolveNeonAuthSession(forceRefresh);
+  return res.jwt;
 }
 
 export async function signOutNeonAuth(): Promise<void> {

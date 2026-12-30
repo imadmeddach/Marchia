@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { fetchFacets, fetchProfile } from './api';
-import { ensureFreshJwtToken, hasRealJwtSession } from './auth';
+import { hasRealJwtSession, resolveNeonAuthSession } from './auth';
 import { AssistantChat } from './components/AssistantChat';
 import { AuthOnboarding } from './components/AuthOnboarding';
 import { HomeLanding } from './components/HomeLanding';
@@ -66,6 +66,12 @@ export function App() {
   });
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [hasAuthSession, setHasAuthSession] = useState<boolean>(() => hasRealJwtSession());
+  const [authBootstrapping, setAuthBootstrapping] = useState<boolean>(
+    () =>
+      typeof window !== 'undefined' &&
+      (window.location.search.includes('neon_auth_session_verifier') ||
+        resolveViewFromPath(window.location.pathname) === 'auth')
+  );
   const [searchSeed, setSearchSeed] = useState<{
     q: string;
     sector?: string;
@@ -108,14 +114,24 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    const cameFromOAuth =
+      typeof window !== 'undefined' &&
+      window.location.search.includes('neon_auth_session_verifier');
+
     fetchFacets().then(setFacets).catch(() => {});
-    ensureFreshJwtToken()
-      .then((tok) => {
-        if (tok && !tok.startsWith('dev:')) setHasAuthSession(true);
-        return fetchProfile();
+    resolveNeonAuthSession(cameFromOAuth)
+      .then(async (session) => {
+        if (session.hasUser) {
+          setHasAuthSession(true);
+          const prof = await fetchProfile().catch(() => null);
+          setProfile(prof);
+          if (cameFromOAuth && prof && prof.sector_ids.length > 0) {
+            navigateTo('assistant');
+          }
+        }
       })
-      .then(setProfile)
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setAuthBootstrapping(false));
   }, []);
 
   if (view === 'home') {
@@ -128,6 +144,17 @@ export function App() {
           navigateTo('assistant', true);
         }}
       />
+    );
+  }
+
+  if (view === 'auth' && authBootstrapping && !profile && !hasAuthSession) {
+    return (
+      <div className="min-h-screen bg-[#FAF9F7] text-[#18181B] flex flex-col items-center justify-center gap-3 px-4">
+        <div className="w-6 h-6 rounded-full border-2 border-[#111111] border-t-[#FACC15] animate-spin" />
+        <p className="text-[13.5px] font-medium text-[#52525B]">
+          Vérification de votre session...
+        </p>
+      </div>
     );
   }
 

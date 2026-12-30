@@ -213,9 +213,7 @@ export function AuthOnboarding({
   const needsOnboarding =
     !onboardingDismissed &&
     (onboardingActive ||
-      (Boolean(existingProfile) &&
-        existingProfile!.sector_ids.length === 0 &&
-        !existingProfile!.phone));
+      (Boolean(existingProfile) && existingProfile!.sector_ids.length === 0));
 
   if (needsOnboarding) {
     return (
