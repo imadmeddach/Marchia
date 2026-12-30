@@ -39,17 +39,34 @@ class TangerMedConnector(BaseSourceConnector):
                         continue
                     ref = " ".join(tds[0].get_text(" ", strip=True).split())
                     title = " ".join(tds[1].get_text(" ", strip=True).split())
-                    deadline_txt = " ".join(tds[2].get_text(" ", strip=True).split())
-                    status_txt = " ".join(tds[3].get_text(" ", strip=True).split()).lower()
                     if not ref or not title:
                         continue
+
+                    # Live table may have 4 or 5 columns (with an empty spacer cell before the deadline)
+                    deadline = None
+                    for cell in tds[2:-1]:
+                        cell_txt = " ".join(cell.get_text(" ", strip=True).split())
+                        if cell_txt:
+                            deadline = parse_fr_datetime(cell_txt)
+                            if deadline:
+                                break
+                    if deadline is None and len(tds) > 2:
+                        deadline = parse_fr_datetime(" ".join(tds[2].get_text(" ", strip=True).split()))
+
+                    status_txt = " ".join(tds[-1].get_text(" ", strip=True).split()).lower()
+                    if "adjug" in status_txt:
+                        status = "awarded"
+                    elif "annul" in status_txt:
+                        status = "cancelled"
+                    elif "clot" in status_txt or "clôt" in status_txt or "clos" in status_txt or "infruct" in status_txt:
+                        status = "closed"
+                    else:
+                        status = "open"
 
                     link = tr.select_one("a[href*='formulaire-de-soumission'], a[href]")
                     href = link["href"] if link and link.get("href") else url
                     m_id = re.search(r"idAppelOffre=(\d+)", href)
                     ext_id = m_id.group(1) if m_id else re.sub(r"[^A-Za-z0-9_-]+", "_", ref)
-                    deadline = parse_fr_datetime(deadline_txt)
-                    status = "awarded" if "adjug" in status_txt else "open"
 
                     buyer = "Tanger Med (TMSA)"
                     prefix = ref.split("_")[0].split("-")[0].upper()

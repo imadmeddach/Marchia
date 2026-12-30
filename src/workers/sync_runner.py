@@ -55,7 +55,7 @@ def ingest_tenders(
     for item in items_list:
         title_norm = normalize_text(item.title)
         buyer_norm = normalize_text(item.buyer_name)
-        reg_code, prov_code = resolve_location(f"{item.location_raw or ''} {item.title}")
+        reg_code, prov_code = resolve_location(f"{item.location_raw or ''} {item.buyer_name or ''} {item.title}")
         fp = build_fingerprint(item.reference, item.title, item.buyer_name, item.deadline_at)
         snapshot_dict = {
             "title": item.title,
@@ -169,6 +169,7 @@ def ingest_tenders(
                         (old_buyer is None and item.buyer_name is not None)
                         or (old_loc is None and item.location_raw is not None)
                         or (old_reg is None and region_id is not None)
+                        or (old_dl is None and item.deadline_at is not None)
                         or (old_est is None and item.estimation_mad is not None)
                         or (old_caut is None and item.caution_mad is not None)
                     )
@@ -542,28 +543,22 @@ def run_sync(
                     enriched.extra_json["detail_fetched"] = True
                     enriched_list.append(enriched)
                 tenders = enriched_list
-            elif code in ("pmmp_ao", "adm", "marsa_maroc"):
-                # Selectively fetch details on AO items still missing estimation or caution,
+            elif code in ("pmmp_ao", "adm", "marsa_maroc", "onee"):
+                # Selectively fetch details on AO items still missing key fields,
                 # skipping items already marked detail_fetched in Neon from earlier runs.
-                candidate_ids = [
-                    t.external_id
-                    for t in tenders
-                    if not (t.procedure_type or "").lower().startswith("cons")
-                    and not t.extra_json.get("detail_fetched")
-                    and (t.caution_mad is None or (code == "pmmp_ao" and t.estimation_mad is None))
-                ]
+                def _needs_detail(t: NormalizedTender) -> bool:
+                    if (t.procedure_type or "").lower().startswith("cons") or t.extra_json.get("detail_fetched"):
+                        return False
+                    if code == "onee":
+                        return t.deadline_at is None or t.estimation_mad is None
+                    return t.caution_mad is None or (code == "pmmp_ao" and t.estimation_mad is None)
+
+                candidate_ids = [t.external_id for t in tenders if _needs_detail(t)]
                 already_detail_fetched = _fetch_detail_fetched_ids(code, candidate_ids, dsn=dsn)
                 enriched_count = 0
                 updated_tenders: list[NormalizedTender] = []
                 for t in tenders:
-                    is_concours = (t.procedure_type or "").lower().startswith("cons")
-                    if (
-                        enriched_count < 25
-                        and not is_concours
-                        and not t.extra_json.get("detail_fetched")
-                        and t.external_id not in already_detail_fetched
-                        and (t.caution_mad is None or (code == "pmmp_ao" and t.estimation_mad is None))
-                    ):
+                    if enriched_count < 40 and t.external_id not in already_detail_fetched and _needs_detail(t):
                         enriched = connector.fetch_detail(t)
                         enriched.extra_json["detail_fetched"] = True
                         updated_tenders.append(enriched)

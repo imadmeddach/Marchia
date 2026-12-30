@@ -761,7 +761,7 @@ chatRouter.post('/', async (c) => {
       'Vérification des échéances actives, cautions et estimations...'
     );
 
-    const NO_DEADLINE_PORTALS = new Set(['onee', 'tangermed', 'srm_sm', 'afdb']);
+    const NO_DEADLINE_PORTALS = new Set(['srm_sm', 'afdb']);
     const targetsUndatedPortal = intent.source_codes.some((sc) => NO_DEADLINE_PORTALS.has(sc));
     const allowPast = intent.wants_awards || intent.wants_expired || intent.references.length > 0;
 
@@ -770,7 +770,7 @@ chatRouter.post('/', async (c) => {
       const conds: string[] = [`t.status != 'cancelled'`];
 
       if (!allowPast) {
-        conds.push(`t.status = 'open'`);
+        conds.push(`t.status IN ('open', 'modified')`);
         if (targetsUndatedPortal) {
           conds.push(
             `(t.deadline_at >= NOW() OR (t.deadline_at IS NULL AND t.title_norm NOT LIKE '%annulation%' AND (t.published_at IS NULL OR t.published_at >= NOW() - INTERVAL '45 days')))`

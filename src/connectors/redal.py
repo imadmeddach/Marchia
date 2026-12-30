@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from datetime import datetime, timezone
 from urllib.parse import urljoin
 from bs4 import BeautifulSoup
 import httpx
@@ -32,29 +33,36 @@ class RedalConnector(BaseSourceConnector):
             soup = BeautifulSoup(resp.text, "lxml")
 
             main = soup.select_one("main") or soup
-            cards = main.select("div.card, div.container__inner")
+            blocks = main.select("div.wysiwyg")
             seen: set[str] = set()
             pending_title: tuple[str, str] | None = None
+            now_utc = datetime.now(timezone.utc)
 
-            for blk in cards:
+            for blk in blocks:
                 txt = " ".join(blk.get_text(" ", strip=True).split())
                 if len(txt) < 15 or len(txt) > 3000:
                     continue
 
-                m_ao_head = re.match(r"^(AO\s*N[°º]?\s*[^\s:;]+)\s*[:\-–]\s*(.+)$", txt, re.I)
+                m_ao_head = re.match(r"^(AO\s*(?:N[°ºᵒ]?|n[°ºᵒ]?)?\s*[A-Za-z0-9/-]+)\s*[:\-–]\s*(.+)$", txt, re.I)
                 if m_ao_head and "date de remise" not in txt.lower():
                     pending_title = (m_ao_head.group(1).strip(), m_ao_head.group(2).strip())
                     continue
 
-                if "date de remise" in txt.lower():
-                    m_ref = re.search(r"(AO\s*N?[°º]?\s*[A-Za-z0-9/-]+)", txt, re.I)
-                    ref = (pending_title[0] if pending_title else (m_ref.group(1) if m_ref else None))
+                if "date de remise" in txt.lower() or blk.select_one("a[href*='/files/document/']"):
+                    m_ref = re.search(r"(AO\s*(?:N[°ºᵒ]?)?\s*\d{1,4}[-/][A-Za-z0-9/-]+)", txt, re.I)
+                    ref = pending_title[0] if pending_title else (m_ref.group(1) if m_ref else None)
                     title = pending_title[1] if pending_title else txt[:240]
                     pending_title = None
+                    if not ref:
+                        continue
 
-                    m_rem = re.search(r"Date\s+de\s+remise\s*:\s*([\d-]+)", txt, re.I)
-                    deadline = parse_fr_datetime(m_rem.group(1)) if m_rem else None
-                    ext_id = re.sub(r"[^A-Za-z0-9_-]+", "_", ref or title[:40]).strip("_")
+                    m_rep = re.search(r"report\s*:\s*([\d/-]+)", txt, re.I)
+                    m_rem = re.search(r"Date\s+de\s+remise\s*:\s*([\d/-]+)", txt, re.I)
+                    deadline = parse_fr_datetime(m_rep.group(1)) if m_rep else None
+                    if deadline is None and m_rem:
+                        deadline = parse_fr_datetime(m_rem.group(1))
+
+                    ext_id = re.sub(r"[^A-Za-z0-9_-]+", "_", ref).strip("_")
                     if not ext_id or ext_id in seen:
                         continue
                     seen.add(ext_id)
@@ -64,10 +72,13 @@ class RedalConnector(BaseSourceConnector):
                             doc_type="avis",
                             title=" ".join(a.get_text(" ", strip=True).split()) or "Document Redal",
                             source_url=urljoin(self.base_url, a["href"]),
+                            mime_type="application/pdf",
                         )
                         for a in blk.select("a[href*='/files/document/'], a[href$='.pdf']")
                         if a.get("href")
                     ]
+
+                    status = "closed" if (deadline and deadline < now_utc) else "open"
 
                     items.append(
                         NormalizedTender(
@@ -81,7 +92,7 @@ class RedalConnector(BaseSourceConnector):
                             buyer_name="Redal",
                             location_raw="Rabat-Salé-Kénitra",
                             deadline_at=deadline,
-                            status="open",
+                            status=status,
                             documents=docs,
                             extra_json={"raw_card_excerpt": txt[:400]},
                         )

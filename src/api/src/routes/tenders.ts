@@ -47,7 +47,7 @@ tendersRouter.get('/facets', async (c) => {
       SELECT r.id, r.code, r.name_fr, r.name_ar,
              COUNT(t.id)::int AS tender_count
       FROM regions r
-      LEFT JOIN tenders t ON t.region_id = r.id AND t.status != 'cancelled'
+      LEFT JOIN tenders t ON t.region_id = r.id AND t.status IN ('open', 'modified') AND (t.deadline_at IS NULL OR t.deadline_at >= NOW())
       GROUP BY r.id
       ORDER BY r.name_fr
     `,
@@ -107,6 +107,7 @@ tendersRouter.get('/tenders', async (c) => {
     conds.push(`t.status != 'cancelled'`);
   }
   if (p.includeExpired !== 'true') {
+    conds.push(`t.status IN ('open', 'modified')`);
     conds.push(`(t.deadline_at IS NULL OR t.deadline_at >= NOW())`);
   }
   if (p.kind !== 'all') {

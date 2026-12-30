@@ -1,8 +1,8 @@
-name: Marchia Hourly Portal Sync
+name: Marchia Portal Sync (Every 3h)
 
 on:
   schedule:
-    - cron: '15 * * * *'
+    - cron: '15 */3 * * *'
   workflow_dispatch:
     inputs:
       source:
@@ -12,12 +12,12 @@ on:
       pages:
         description: 'Max pages per source'
         required: false
-        default: '5'
+        default: '8'
 
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -29,4 +29,9 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
-          python scripts/sync.py --source "${{ github.event.inputs.source || 'all' }}" --pages "${{ github.event.inputs.pages || '5' }}" --results
+          python scripts/sync.py --source "${{ github.event.inputs.source || 'all' }}" --pages "${{ github.event.inputs.pages || '8' }}" --results
+      - name: Verify data quality thresholds
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          python scripts/check_data_quality.py

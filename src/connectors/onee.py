@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from datetime import datetime, timezone
 from urllib.parse import urljoin
 from bs4 import BeautifulSoup
 import httpx
@@ -67,3 +68,49 @@ class OneeConnector(BaseSourceConnector):
                         )
                     )
         return items
+
+    def fetch_detail(self, tender: NormalizedTender) -> NormalizedTender:
+        """Enrich ONEE tender with deadline, caution, estimation, domain, and location from detail page."""
+        with httpx.Client(headers=DEFAULT_HEADERS, timeout=25.0, follow_redirects=True) as client:
+            resp = client.get(tender.source_url)
+            if resp.status_code != 200:
+                return tender
+        soup = BeautifulSoup(resp.text, "lxml")
+        main = soup.select_one("main") or soup
+        text = " ".join(main.get_text(" | ", strip=True).split())
+
+        m_dl = re.search(
+            r"Date limite de remise des offres\s*\|\s*(?:le\s+)?(?:[a-zéû]+\s+)?(\d{1,2}\s+[a-zéû.]+\s+\d{4}(?:\s*[àa]\s*\d{1,2}\s*[:h]\s*\d{2})?)",
+            text,
+            re.I,
+        )
+        if m_dl:
+            dl = parse_fr_datetime(m_dl.group(1))
+            if dl:
+                tender.deadline_at = dl
+                if dl < datetime.now(timezone.utc):
+                    tender.status = "closed"
+
+        m_est = re.search(r"Estimation\s*\|\s*([\d\s.,]+\s*(?:DH|MAD))", text, re.I)
+        if m_est:
+            tender.estimation_mad = parse_mad_amount(m_est.group(1)) or tender.estimation_mad
+
+        m_caut = re.search(r"Caution\s*\|\s*(Sans|[\d\s.,]+\s*(?:DH|MAD))", text, re.I)
+        if m_caut and m_caut.group(1).lower() != "sans":
+            tender.caution_mad = parse_mad_amount(m_caut.group(1)) or tender.caution_mad
+
+        m_loc = re.search(r"Lieu de retrait du cahier des charges\s*\|\s*([^|]+)", text, re.I)
+        if m_loc:
+            loc = m_loc.group(1).strip()
+            if loc and len(loc) <= 120:
+                tender.location_raw = loc
+
+        m_dom = re.search(r"Domaine\s*\|\s*([^|]+)", text, re.I)
+        if m_dom:
+            tender.extra_json["domaine"] = m_dom.group(1).strip()
+
+        m_nat = re.search(r"Nature de l[’']achat\s*\|\s*([^|]+)", text, re.I)
+        if m_nat:
+            tender.extra_json["nature"] = m_nat.group(1).strip()
+
+        return tender

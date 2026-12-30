@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from datetime import datetime, timedelta, timezone
 from urllib.parse import urljoin
 from bs4 import BeautifulSoup
 import httpx
@@ -19,6 +20,7 @@ class EbrdConnector(BaseSourceConnector):
 
     def discover(self, max_pages: int = 1) -> list[NormalizedTender]:
         items: list[NormalizedTender] = []
+        now_utc = datetime.now(timezone.utc)
         with httpx.Client(headers=DEFAULT_HEADERS, timeout=30.0, follow_redirects=True) as client:
             resp = client.get(self.list_url)
             resp.raise_for_status()
@@ -41,6 +43,20 @@ class EbrdConnector(BaseSourceConnector):
                 close_txt = " ".join(tds[4].get_text(" ", strip=True).split()) if len(tds) > 4 else None
                 state_txt = " ".join(tds[5].get_text(" ", strip=True).split()).lower() if len(tds) > 5 else "open"
 
+                pub_dt = parse_fr_datetime(pub_txt)
+                close_dt = parse_fr_datetime(close_txt)
+                nt_low = notice_type.lower()
+                if "award" in nt_low:
+                    status = "awarded"
+                elif "cancel" in state_txt or "cancel" in nt_low:
+                    status = "cancelled"
+                elif "closed" in state_txt or (close_dt and close_dt < now_utc) or (
+                    close_dt is None and pub_dt is not None and pub_dt < now_utc - timedelta(days=120)
+                ):
+                    status = "closed"
+                else:
+                    status = "open"
+
                 items.append(
                     NormalizedTender(
                         source_code=self.source_code,
@@ -52,10 +68,10 @@ class EbrdConnector(BaseSourceConnector):
                         reference=ext_id,
                         buyer_name="EBRD / Morocco",
                         location_raw="Morocco",
-                        published_at=parse_fr_datetime(pub_txt),
-                        deadline_at=parse_fr_datetime(close_txt),
+                        published_at=pub_dt,
+                        deadline_at=close_dt,
                         currency="EUR",
-                        status="closed" if "closed" in state_txt else "open",
+                        status=status,
                     )
                 )
         return items
