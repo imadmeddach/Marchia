@@ -21,6 +21,7 @@ import {
   formatShortDate,
   saveTenderItem,
 } from '../api';
+import { DecreeCalculator } from './DecreeCalculator';
 import { COPY } from '../i18n';
 import type {
   FacetsResponse,
@@ -777,6 +778,14 @@ export function TendersWorkspace({
 
                 {actionToast && <p className="text-[12.5px] text-[#1A4B84] font-medium">{actionToast}</p>}
               </div>
+
+              {activeTender.tender_kind === 'ao' && (
+                <DecreeCalculator
+                  key={activeTender.id}
+                  estimationMad={activeTender.estimation_mad}
+                  currency={activeTender.currency}
+                />
+              )}
 
               {detail?.documents && detail.documents.length > 0 && (
                 <section className="rounded-xl bg-[#FAF9F7] border border-[#ECEEF2] p-4 flex flex-col gap-2.5">
