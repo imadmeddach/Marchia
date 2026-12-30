@@ -1,8 +1,8 @@
 # Maroc Telecom — IAM (`iam`)
 
 - **Tier:** T3 Utilities / Gov (Discovered)
-- **Audit Date:** 2026-12-28
-- **Status:** `active_independent`
+- **Audit Date:** 2026-12-28 (re-checked 2026-12-30)
+- **Status:** `active_independent` *(intermittent HTTP 403 `cf-mitigated: challenge` from Cloudflare observed on 2026-12-30; connector skips challenge responses gracefully)*
 - **PMMP Overlap:** `exclusive_outside_pmmp` (0 buyer entries and 0 tenders on PMMP for `Maroc Telecom` / `Itissalat Al-Maghrib` / `PR639457`)
 - **Connector Recommendation:** `httpx_lxml` (Liferay server-rendered HTML cards + detail pages `/w/...`; high-value exclusive private/telecom buyer)
 

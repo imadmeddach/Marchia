@@ -34,18 +34,41 @@ class RamConnector(BaseSourceConnector):
                 html = resp.text
 
             soup = BeautifulSoup(html, "lxml")
-            for tr in soup.select("table tbody tr, table tr"):
+            for tr in soup.select("table.list-table tr, table tbody tr, table tr"):
                 link = tr.select_one("a[href*='/detail.si']")
-                if not link:
+                onclick_link = tr.select_one("a[onclick*='goToDetail']") if not link else None
+                if not link and not onclick_link:
                     continue
-                href = link.get("href", "")
-                m_id = re.search(r"/current/(\d+)/detail\.si", href)
-                ext_id = m_id.group(1) if m_id else href
+
+                if link:
+                    href = link.get("href", "")
+                    m_id = re.search(r"/current/(\d+)/detail\.si", href)
+                    ext_id = m_id.group(1) if m_id else href
+                    title_el = link
+                else:
+                    onclick = onclick_link.get("onclick", "")
+                    m_id = re.search(r"goToDetail\(\s*['\"](\d+)['\"]", onclick)
+                    if not m_id:
+                        continue
+                    ext_id = m_id.group(1)
+                    href = f"/esop/toolkit/opportunity/current/{ext_id}/detail.si"
+                    title_el = onclick_link
+
                 tds = tr.find_all("td")
+                has_row_th = tr.find("th", scope="row") is not None
                 row_txt = " ".join(tr.get_text(" ", strip=True).split())
-                title = " ".join(link.get_text(" ", strip=True).split())
-                buyer = " ".join(tds[2].get_text(" ", strip=True).split()) if len(tds) > 2 else "Royal Air Maroc"
-                category = " ".join(tds[4].get_text(" ", strip=True).split()) if len(tds) > 4 else None
+                title = " ".join(title_el.get_text(" ", strip=True).split())
+
+                if has_row_th or len(tds) == 5:
+                    # Columns: <th>row#</th>, <td>proc</td>, <td>buyer</td>, <td>title</td>, <td>category</td>, <td>deadline</td>
+                    proc_txt = " ".join(tds[0].get_text(" ", strip=True).split()) if len(tds) > 0 else "aoo"
+                    buyer = " ".join(tds[1].get_text(" ", strip=True).split()) if len(tds) > 1 else "Royal Air Maroc"
+                    category = " ".join(tds[3].get_text(" ", strip=True).split()) if len(tds) > 3 else None
+                else:
+                    proc_txt = " ".join(tds[1].get_text(" ", strip=True).split()) if len(tds) > 1 else "aoo"
+                    buyer = " ".join(tds[2].get_text(" ", strip=True).split()) if len(tds) > 2 else "Royal Air Maroc"
+                    category = " ".join(tds[4].get_text(" ", strip=True).split()) if len(tds) > 4 else None
+
                 m_date = re.search(r"(\d{1,2}/\d{1,2}/\d{4}\s+\d{1,2}:\d{2})", row_txt)
 
                 items.append(
@@ -56,12 +79,13 @@ class RamConnector(BaseSourceConnector):
                         source_url=urljoin(self.base_url, href),
                         tender_kind="ao",
                         procedure_type="aoo",
-                        reference=f"DOSSIER_{ext_id}",
-                        buyer_name=buyer,
+                        reference=f"OPP_{ext_id}",
+                        buyer_name=buyer or "Royal Air Maroc",
                         location_raw="Casablanca",
                         deadline_at=parse_fr_datetime(m_date.group(1)) if m_date else None,
                         category_raw=category,
                         status="open",
+                        extra_json={"procedure_label": proc_txt},
                     )
                 )
         return items

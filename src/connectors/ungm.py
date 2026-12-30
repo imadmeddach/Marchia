@@ -21,20 +21,54 @@ class UngmConnector(BaseSourceConnector):
     def discover(self, max_pages: int = 1) -> list[NormalizedTender]:
         items: list[NormalizedTender] = []
         with httpx.Client(headers=DEFAULT_HEADERS, timeout=25.0, follow_redirects=True) as client:
-            client.get(self.notice_page_url)
+            init_resp = client.get(self.notice_page_url)
+            init_resp.raise_for_status()
+            init_soup = BeautifulSoup(init_resp.text, "lxml")
+
+            token_el = init_soup.select_one("input[name='__RequestVerificationToken']")
+            anti_forgery = token_el.get("value", "") if token_el else ""
+
+            country_id = "2431"
+            for opt in init_soup.select("#selNoticeCountry option"):
+                if "morocco" in opt.get_text(" ", strip=True).lower() and opt.get("value"):
+                    country_id = opt["value"].strip()
+                    break
+
+            req_headers = {
+                "X-Requested-With": "XMLHttpRequest",
+                "Content-Type": "application/json; charset=utf-8",
+            }
+            if anti_forgery:
+                req_headers["RequestVerificationToken"] = anti_forgery
+
             for page_idx in range(max_pages):
                 payload = {
                     "PageIndex": page_idx,
                     "PageSize": 15,
-                    "Countries": ["Morocco"],
-                    "IsActive": True,
+                    "Title": "",
+                    "Description": "",
+                    "Reference": "",
+                    "PublishedFrom": "",
+                    "PublishedTo": "",
+                    "DeadlineFrom": "",
+                    "DeadlineTo": "",
+                    "Countries": [country_id],
+                    "Agencies": [],
+                    "UNSPSCs": [],
+                    "NoticeTypes": [],
                     "SortField": "DatePublished",
                     "SortAscending": False,
+                    "isPicker": False,
+                    "IsSustainable": False,
+                    "IsActive": True,
+                    "NoticeDisplayType": None,
+                    "NoticeSearchTotalLabelId": "noticeSearchTotal",
+                    "TypeOfCompetitions": [],
                 }
                 resp = client.post(
                     self.search_url,
                     json=payload,
-                    headers={"X-Requested-With": "XMLHttpRequest", "Content-Type": "application/json"},
+                    headers=req_headers,
                 )
                 resp.raise_for_status()
                 soup = BeautifulSoup(resp.text, "lxml")
@@ -44,18 +78,31 @@ class UngmConnector(BaseSourceConnector):
 
                 for row in rows:
                     ext_id = row.get("data-noticeid", "").strip()
-                    link = row.select_one("a[href*='/Public/Notice/']")
-                    title = " ".join(link.get_text(" ", strip=True).split()) if link else ""
+                    title_el = row.select_one("span.ungm-title")
+                    if title_el:
+                        title = " ".join(title_el.get_text(" ", strip=True).split())
+                    else:
+                        link = row.select_one("a[href*='/Public/Notice/']")
+                        title = " ".join(link.get_text(" ", strip=True).split()) if link else ""
                     if not ext_id or not title:
                         continue
 
                     cells = [" ".join(c.get_text(" ", strip=True).split()) for c in row.select("div[role='cell'], div.tableCell")]
-                    row_txt = " ".join(cells)
-                    m_dates = re.findall(r"(\d{1,2}-[A-Za-z]{3}-\d{4})", row_txt)
-                    deadline = parse_fr_datetime(m_dates[0].replace("-", " ")) if m_dates else None
-                    published = parse_fr_datetime(m_dates[1].replace("-", " ")) if len(m_dates) > 1 else None
-                    org = cells[4] if len(cells) > 4 else "UN Agency"
-                    ref = cells[6] if len(cells) > 6 else ext_id
+                    dl_cell = row.select_one("div.deadline")
+                    dl_txt = " ".join(dl_cell.get_text(" ", strip=True).split()) if dl_cell else " ".join(cells)
+                    m_dl = re.search(r"(\d{1,2}-[A-Za-z]{3}-\d{4}(?:\s+\d{1,2}:\d{2})?)", dl_txt)
+                    deadline = parse_fr_datetime(m_dl.group(1).replace("-", " ")) if m_dl else None
+
+                    pub_txt = cells[3] if len(cells) > 3 else ""
+                    m_pub = re.search(r"(\d{1,2}-[A-Za-z]{3}-\d{4})", pub_txt)
+                    published = parse_fr_datetime(m_pub.group(1).replace("-", " ")) if m_pub else None
+
+                    org_el = row.select_one("div.resultAgency")
+                    org = " ".join(org_el.get_text(" ", strip=True).split()) if org_el else (cells[4] if len(cells) > 4 else "UN Agency")
+                    notice_type = cells[5] if len(cells) > 5 else "ungm"
+                    ref_el = row.select_one("div[data-description='Reference']")
+                    ref = " ".join(ref_el.get_text(" ", strip=True).split()) if ref_el else (cells[6] if len(cells) > 6 else ext_id)
+                    country_txt = cells[7] if len(cells) > 7 else "Morocco"
 
                     items.append(
                         NormalizedTender(
@@ -64,10 +111,10 @@ class UngmConnector(BaseSourceConnector):
                             title=title,
                             source_url=urljoin(self.base_url, f"/Public/Notice/{ext_id}"),
                             tender_kind="donor",
-                            procedure_type="ungm",
-                            reference=ref,
-                            buyer_name=org,
-                            location_raw="Morocco",
+                            procedure_type=notice_type.lower()[:32] if notice_type else "ungm",
+                            reference=ref or ext_id,
+                            buyer_name=org or "UN Agency",
+                            location_raw=country_txt or "Morocco",
                             published_at=published,
                             deadline_at=deadline,
                             currency="USD",

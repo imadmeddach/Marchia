@@ -22,7 +22,7 @@
 
 ## DCE & Gates
 - **DCE Flow:** Notice PDFs and PPM `.xlsx` spreadsheets download directly without login or CAPTCHA. Borrower bid submission/DAO retrieval for Moroccan tenders is routed to `www.marchespublics.gov.ma`.
-- **Gates / Errors:** None.
+- **Gates / Errors:** None on initial browse; Cloudflare (`cf-mitigated: challenge`, HTTP 403) intermittently rate-limits automated `httpx` requests (connector handles 403 gracefully without bypassing).
 
 ## Verified Samples
 - `ppm-maroc-programme-dextension-modernisation-99035` (`30-Nov-2026`, direct `.xlsx`): *PPM - Maroc - Programme d’extension et de modernisation des infrastructures aéroportuaires du Maroc (simplifié) - PEMIA*

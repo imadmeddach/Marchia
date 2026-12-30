@@ -268,6 +268,7 @@ def fetch_prado_detail(
         resp = client.get(tender.source_url)
         if resp.status_code != 200:
             return tender
+        tender.extra_json["detail_fetched"] = True
         html = resp.text
         soup = BeautifulSoup(html, "lxml")
         text = " ".join(soup.get_text(" ", strip=True).split())

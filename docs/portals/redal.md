@@ -1,8 +1,8 @@
 # Redal (`redal`)
 
 - **Tier:** T3 Utilities / Gov
-- **Audit Date:** 2026-12-28
-- **Status:** `active_hybrid`
+- **Audit Date:** 2026-12-28 (re-checked 2026-12-30)
+- **Status:** `captcha_gated` *(was `active_hybrid`; HTTP 403 `cf-mitigated: challenge` / Cloudflare Turnstile observed on 2026-12-30)*
 - **PMMP Overlap:** `partial_overlap` (standard Redal tenders e.g. `58/2026/C` publish actively on PMMP [34 matches]; delegated-management audit notices `03/AD/2026` & `02/AD/2026` were absent from PMMP)
 - **Connector Recommendation:** `httpx_lxml` (single flat Drupal page + `resultats-appels-doffres` with direct PDF links & awardee names; dedup against PMMP)
 
