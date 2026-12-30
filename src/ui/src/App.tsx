@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { fetchFacets, fetchProfile } from './api';
+import { ensureFreshJwtToken, hasRealJwtSession } from './auth';
 import { AssistantChat } from './components/AssistantChat';
 import { AuthOnboarding } from './components/AuthOnboarding';
 import { HomeLanding } from './components/HomeLanding';
@@ -64,6 +65,7 @@ export function App() {
     sectors: [],
   });
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [hasAuthSession, setHasAuthSession] = useState<boolean>(() => hasRealJwtSession());
   const [searchSeed, setSearchSeed] = useState<{
     q: string;
     sector?: string;
@@ -107,7 +109,13 @@ export function App() {
 
   useEffect(() => {
     fetchFacets().then(setFacets).catch(() => {});
-    fetchProfile().then(setProfile).catch(() => {});
+    ensureFreshJwtToken()
+      .then((tok) => {
+        if (tok && !tok.startsWith('dev:')) setHasAuthSession(true);
+        return fetchProfile();
+      })
+      .then(setProfile)
+      .catch(() => {});
   }, []);
 
   if (view === 'home') {
@@ -128,7 +136,11 @@ export function App() {
       <AuthOnboarding
         facets={facets}
         existingProfile={profile}
-        onProfileSaved={setProfile}
+        hasSession={hasAuthSession}
+        onProfileSaved={(p) => {
+          setProfile(p);
+          setHasAuthSession(Boolean(p) || hasRealJwtSession());
+        }}
         onNavigate={navigateTo}
       />
     );
@@ -157,7 +169,11 @@ export function App() {
         <AuthOnboarding
           facets={facets}
           existingProfile={profile}
-          onProfileSaved={setProfile}
+          hasSession={hasAuthSession}
+          onProfileSaved={(p) => {
+            setProfile(p);
+            setHasAuthSession(Boolean(p) || hasRealJwtSession());
+          }}
           onNavigate={navigateTo}
           inShell
         />

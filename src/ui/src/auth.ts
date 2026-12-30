@@ -70,6 +70,10 @@ function isJwtValid(jwt: string | null): boolean {
   return exp * 1000 > Date.now() + 30_000;
 }
 
+export function hasRealJwtSession(): boolean {
+  return isJwtValid(localStorage.getItem('marchia_token'));
+}
+
 export async function ensureFreshJwtToken(forceRefresh = false): Promise<string | null> {
   const stored = localStorage.getItem('marchia_token');
   if (!forceRefresh && isJwtValid(stored)) {

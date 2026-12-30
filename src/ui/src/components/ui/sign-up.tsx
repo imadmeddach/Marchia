@@ -1,17 +1,13 @@
 import { cva, type VariantProps } from 'class-variance-authority';
-import confetti from 'canvas-confetti';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeft,
   ArrowRight,
-  Building2,
-  CheckCircle2,
   Eye,
   EyeOff,
   Loader2,
   Lock,
   Mail,
-  Phone,
   ShieldCheck,
 } from 'lucide-react';
 import * as React from 'react';
@@ -145,28 +141,18 @@ function GoogleMark() {
   );
 }
 
-type SignUpStep = 'email' | 'password' | 'confirmPassword' | 'details' | 'success';
+type SignUpStep = 'email' | 'password' | 'confirmPassword';
 
-const STEP_LABELS: Record<Exclude<SignUpStep, 'success'>, string> = {
+const STEP_LABELS: Record<SignUpStep, string> = {
   email: 'E-mail',
   password: 'Mot de passe',
   confirmPassword: 'Confirmation',
-  details: 'Entreprise',
 };
 
-const STEP_ORDER: Array<Exclude<SignUpStep, 'success'>> = [
-  'email',
-  'password',
-  'confirmPassword',
-  'details',
-];
+const STEP_ORDER: SignUpStep[] = ['email', 'password', 'confirmPassword'];
 
 export interface AuthComponentProps {
-  onComplete?: (data: {
-    email: string;
-    companyName: string;
-    phone: string;
-  }) => Promise<void> | void;
+  onComplete?: (data: { email: string }) => Promise<void> | void;
   onSwitchToLogin?: () => void;
   onNavigateHome?: () => void;
   onNavigatePrivacy?: () => void;
@@ -184,8 +170,6 @@ export function AuthComponent({
   const [email, setEmail] = React.useState('');
   const [password, setPassword] = React.useState('');
   const [confirmPassword, setConfirmPassword] = React.useState('');
-  const [companyName, setCompanyName] = React.useState('');
-  const [phone, setPhone] = React.useState('');
   const [consent, setConsent] = React.useState(true);
 
   const [showPassword, setShowPassword] = React.useState(false);
@@ -194,13 +178,13 @@ export function AuthComponent({
   const [submitting, setSubmitting] = React.useState(false);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
 
-  const currentStepIndex = step === 'success' ? STEP_ORDER.length : STEP_ORDER.indexOf(step);
+  const currentStepIndex = STEP_ORDER.indexOf(step);
 
   async function handleGoogleSignUp() {
     setGoogleLoading(true);
     setErrorMsg(null);
     try {
-      await signInWithGoogle('/assistant');
+      await signInWithGoogle('/login');
     } catch (err) {
       setErrorMsg(
         err instanceof Error
@@ -232,18 +216,12 @@ export function AuthComponent({
     setStep('confirmPassword');
   }
 
-  function handleConfirmNext(e: React.FormEvent) {
+  async function handleFinalSignUp(e: React.FormEvent) {
     e.preventDefault();
     if (confirmPassword !== password) {
       setErrorMsg('Les deux mots de passe ne correspondent pas.');
       return;
     }
-    setErrorMsg(null);
-    setStep('details');
-  }
-
-  async function handleFinalSubmit(e: React.FormEvent) {
-    e.preventDefault();
     if (!consent) {
       setErrorMsg('Veuillez accepter la politique de confidentialité (Loi n° 09-08).');
       return;
@@ -252,34 +230,14 @@ export function AuthComponent({
     setSubmitting(true);
     setErrorMsg(null);
     try {
-      await signUpWithNeonAuth(email.trim(), password, companyName.trim());
-      setStep('success');
-      try {
-        confetti({
-          particleCount: 75,
-          spread: 68,
-          origin: { y: 0.6 },
-          colors: ['#1A4B84', '#FACC15', '#059669', '#0EA5E9'],
-        });
-      } catch {
-        // Confetti is decorative only
-      }
-
+      await signUpWithNeonAuth(email.trim(), password, '');
       if (onComplete) {
-        await new Promise((resolve) => setTimeout(resolve, 650));
-        await onComplete({
-          email: email.trim(),
-          companyName: companyName.trim(),
-          phone: phone.trim(),
-        });
+        await onComplete({ email: email.trim() });
       }
     } catch (err) {
       setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : "Impossible de finaliser l'inscription. Réessayez."
+        err instanceof Error ? err.message : "Impossible de créer le compte. Réessayez."
       );
-      setStep('details');
     } finally {
       setSubmitting(false);
     }
@@ -320,13 +278,12 @@ export function AuthComponent({
               Commencez avec Marchia
             </h1>
             <p className="text-[13.5px] text-muted-foreground leading-relaxed">
-              Créez votre compte PME et configurez votre veille en 4 étapes rapides.
+              Créez votre compte en 3 étapes puis personnalisez votre veille.
             </p>
           </div>
 
           {/* Stepper Indicator */}
-          {step !== 'success' && (
-            <div className="flex items-center justify-between gap-1.5 px-1" aria-label="Progression">
+          <div className="flex items-center justify-between gap-1.5 px-1" aria-label="Progression">
               {STEP_ORDER.map((key, idx) => {
                 const done = idx < currentStepIndex;
                 const active = idx === currentStepIndex;
@@ -354,10 +311,9 @@ export function AuthComponent({
                 );
               })}
             </div>
-          )}
 
-          {/* Selected email pill for steps 2-4 */}
-          {step !== 'email' && step !== 'success' && email && (
+          {/* Selected email pill for steps 2-3 */}
+          {step !== 'email' && email && (
             <div className="flex items-center justify-between gap-2 rounded-full bg-secondary/90 border border-border px-3.5 py-1.5 text-[12.5px]">
               <span className="truncate text-foreground font-medium" dir="ltr">
                 {email}
@@ -506,7 +462,7 @@ export function AuthComponent({
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.2 }}
-                onSubmit={handleConfirmNext}
+                onSubmit={handleFinalSignUp}
                 className="flex flex-col gap-3.5"
               >
                 <label htmlFor="glass-signup-confirm" className="text-[12.5px] font-medium text-foreground ps-1">
@@ -537,79 +493,6 @@ export function AuthComponent({
                         <Eye className="w-4 h-4" />
                       )}
                     </button>
-                    <GlassButton
-                      type="submit"
-                      variant="primary"
-                      size="icon"
-                      aria-label="Continuer"
-                    >
-                      <ArrowRight className="w-4 h-4" />
-                    </GlassButton>
-                  </div>
-                </div>
-                <div className="flex items-center justify-between pt-1">
-                  <GlassButton
-                    variant="ghost"
-                    onClick={() => {
-                      setErrorMsg(null);
-                      setStep('password');
-                    }}
-                    className="gap-1.5 ps-0"
-                  >
-                    <ArrowLeft className="w-3.5 h-3.5" />
-                    <span>Retour</span>
-                  </GlassButton>
-                </div>
-              </motion.form>
-            )}
-
-            {step === 'details' && (
-              <motion.form
-                key="step-details"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.2 }}
-                onSubmit={handleFinalSubmit}
-                className="flex flex-col gap-3.5"
-              >
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="glass-signup-company" className="text-[12.5px] font-medium text-foreground ps-1">
-                    Raison sociale <span className="text-muted-foreground font-normal">(optionnel)</span>
-                  </label>
-                  <div className="glass-input-wrap">
-                    <div className="glass-input h-11 px-3.5 gap-2.5">
-                      <Building2 className="w-4 h-4 text-muted-foreground shrink-0" />
-                      <input
-                        id="glass-signup-company"
-                        type="text"
-                        autoFocus
-                        value={companyName}
-                        onChange={(e) => setCompanyName(e.target.value)}
-                        placeholder="Ex : Atlas Travaux SARL"
-                        className="min-w-0 flex-1 bg-transparent text-[13.5px] text-foreground placeholder:text-muted-foreground focus:outline-none"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="glass-signup-phone" className="text-[12.5px] font-medium text-foreground ps-1">
-                    Téléphone WhatsApp <span className="text-muted-foreground font-normal">(optionnel)</span>
-                  </label>
-                  <div className="glass-input-wrap">
-                    <div className="glass-input h-11 px-3.5 gap-2.5">
-                      <Phone className="w-4 h-4 text-muted-foreground shrink-0" />
-                      <input
-                        id="glass-signup-phone"
-                        type="tel"
-                        dir="ltr"
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                        placeholder="+212 6 12 34 56 78"
-                        className="min-w-0 flex-1 bg-transparent text-[13.5px] text-foreground placeholder:text-muted-foreground focus:outline-none"
-                      />
-                    </div>
                   </div>
                 </div>
 
@@ -643,14 +526,13 @@ export function AuthComponent({
                     disabled={submitting}
                     onClick={() => {
                       setErrorMsg(null);
-                      setStep('confirmPassword');
+                      setStep('password');
                     }}
                     className="gap-1.5 ps-0 shrink-0"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
                     <span>Retour</span>
                   </GlassButton>
-
                   <GlassButton
                     type="submit"
                     variant="primary"
@@ -673,28 +555,6 @@ export function AuthComponent({
                 </div>
               </motion.form>
             )}
-
-            {step === 'success' && (
-              <motion.div
-                key="step-success"
-                initial={{ opacity: 0, scale: 0.96 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.25 }}
-                className="py-4 flex flex-col items-center text-center gap-3"
-              >
-                <div className="w-12 h-12 rounded-full bg-success-container text-on-success-container flex items-center justify-center border border-success/20">
-                  <CheckCircle2 className="w-6 h-6" />
-                </div>
-                <div className="flex flex-col gap-1">
-                  <h2 className="text-[17px] font-semibold text-foreground">
-                    Bienvenue sur Marchia !
-                  </h2>
-                  <p className="text-[13px] text-muted-foreground">
-                    Compte créé avec succès. Préparation de votre configuration personnalisée...
-                  </p>
-                </div>
-              </motion.div>
-            )}
           </AnimatePresence>
 
           {errorMsg && (
@@ -703,7 +563,7 @@ export function AuthComponent({
             </p>
           )}
 
-          {step !== 'success' && onSwitchToLogin && (
+          {onSwitchToLogin && (
             <div className="pt-2 border-t border-border/80 text-center">
               <button
                 type="button"
