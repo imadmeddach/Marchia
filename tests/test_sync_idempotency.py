@@ -9,7 +9,9 @@ from dotenv import load_dotenv
 
 from src.connectors.afdb import AfdbConnector
 from src.connectors.base import BaseSourceConnector, NormalizedDocument, NormalizedTender
+from src.connectors.fst_usmba import parse_fst_usmba_page
 from src.connectors.iam import IamConnector
+from src.connectors.poste_ma import parse_poste_ma_page
 from src.connectors.ram import RamConnector
 from src.connectors.redal import RedalConnector
 from src.connectors.ungm import UngmConnector
@@ -324,3 +326,51 @@ def test_connectors_parse_and_challenge_handling(monkeypatch):
         lambda **kw: FakeClient(lambda m, u, j, h: make_resp(403, "<title>Just a moment...</title>", u, cf_headers)),
     )
     assert IamConnector().discover() == []
+
+
+def test_poste_ma_and_fst_usmba_parsers():
+    poste_html = """
+    <table class="content tundra">
+      <tr><th>N° AO</th><th>Type</th><th>Organisme</th><th>Objet</th><th>Date</th><th>CPS</th><th>Statut</th></tr>
+      <tr>
+        <td class="utilbox"> 01/2027 </td>
+        <td>Ouvert</td>
+        <td>Groupe BAM</td>
+        <td><p>L'exécution de transport du personnel</p></td>
+        <td>06/01/2027 à 10h00</td>
+        <td><a onclick="window.open('/wps/PA_bamao/appeloffre/createResultatClick?appelOffreId=2436','_blank');">DCE_01_2027.zip</a></td>
+        <td>En cours</td>
+      </tr>
+    </table>
+    <a href="/wps/portal/GPM/EFourniss/AO/p=action=listAppelOffre/p=page=2/-/">2</a>
+    """
+    poste_items, pages = parse_poste_ma_page(poste_html)
+    assert len(poste_items) == 1
+    assert poste_items[0].external_id == "2436"
+    assert poste_items[0].reference == "01/2027"
+    assert poste_items[0].deadline_at == datetime(2027, 1, 6, 10, 0, tzinfo=timezone.utc)
+    assert poste_items[0].documents[0].source_url.endswith("appelOffreId=2436")
+    assert 2 in pages
+
+    fst_html = """
+    <table><tbody>
+      <tr>
+        <td>DAOS N°05-2026</td>
+        <td>Achat de matériel informatique et logiciels FST Fès</td>
+        <td>20/12/2026</td>
+        <td><a href="https://drive.google.com/file/d/abc/view">Télécharger</a></td>
+      </tr>
+      <tr>
+        <td>AO N°01-2022</td>
+        <td>Ancien appel d'offres</td>
+        <td>10/01/2022</td>
+        <td><a href="https://fst-usmba.ac.ma/old.zip">Télécharger</a></td>
+      </tr>
+    </tbody></table>
+    """
+    now_ref = datetime(2026, 12, 31, 18, 0, tzinfo=timezone.utc)
+    fst_items = parse_fst_usmba_page(fst_html, now=now_ref)
+    assert len(fst_items) == 2
+    assert fst_items[0].status == "open"
+    assert fst_items[0].documents[0].source_url == "https://drive.google.com/file/d/abc/view"
+    assert fst_items[1].status == "closed"

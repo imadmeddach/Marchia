@@ -1,10 +1,10 @@
 # MEF — Ministère de l'Économie et des Finances (`mef`)
 
 - **Tier:** T3 Utilities / Gov
-- **Audit Date:** 2026-12-28
-- **Status:** `unreachable`
-- **PMMP Overlap:** `unknown_gated` (ministries normally publish on PMMP; site unreachable during audit)
-- **Connector Recommendation:** `blocked_manual_or_auth` (re-check `www.finances.gov.ma` later; likely delegates to PMMP as a central ministry)
+- **Audit Date:** 2026-12-28 (re-checked 2026-12-31)
+- **Status:** `pmmp_delegated` *(site reached HTTP 200 on 2026-12-31; SharePoint table lists 566 historical entries ending `29/08/2023`, zero active notices)*
+- **PMMP Overlap:** `full_overlap` (MEF now publishes current tenders directly on PMMP)
+- **Connector Recommendation:** `skip_pmmp_covered` (legacy 2023 SharePoint archive only)
 
 ## Entry & Endpoints
 - **Tested Listing URL:** `https://www.finances.gov.ma/fr/vous-orientez/Pages/appels-offres.aspx` -> `net::ERR_NAME_NOT_RESOLVED`
