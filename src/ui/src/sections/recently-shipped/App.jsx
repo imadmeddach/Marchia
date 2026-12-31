@@ -1,4 +1,4 @@
-import { MarchiaLogo } from '../../components/MarchiaLogo';
+import { MarchiaEmblem, MarchiaLogo } from '../../components/MarchiaLogo';
 import './style.css';
 
 function Caption({ title, children, showLogo = false }) {
@@ -75,9 +75,9 @@ function Passport() {
                 <span>75 Prov.</span>
               </div>
             </div>
-            <svg className="triangle" viewBox="0 0 75 65">
-              <path d="M37.59.25l36.95 64H.64l36.95-64z" />
-            </svg>
+            <div className="my-1 flex justify-center">
+              <MarchiaEmblem size={44} variant="dark" />
+            </div>
             <span className="issue">Maroc · 2026</span>
           </div>
         </div>
