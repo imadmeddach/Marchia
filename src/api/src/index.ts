@@ -14,7 +14,7 @@ app.use('*', async (c, next) => {
   const origins = rawOrigin === '*' ? '*' : rawOrigin.split(',').map((s) => s.trim()).filter(Boolean);
   const handler = cors({
     origin: origins,
-    allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowHeaders: ['Content-Type', 'Authorization'],
     credentials: rawOrigin !== '*',
   });
@@ -34,10 +34,10 @@ app.get('/api/health', async (c) => {
   return c.json({ ok: true, service: 'marchia-api', tenders_count: rows[0]?.tenders_count ?? 0 });
 });
 
+app.route('/api/telegram', telegramRouter);
+app.route('/api/chat', chatRouter);
 app.route('/api', tendersRouter);
 app.route('/api', userRouter);
-app.route('/api/chat', chatRouter);
-app.route('/api/telegram', telegramRouter);
 
 app.notFound((c) => c.json({ error: 'Not found' }, 404));
 

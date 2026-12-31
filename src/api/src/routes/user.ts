@@ -6,7 +6,9 @@ import { requireAuth, verifyTurnstile } from '../security';
 
 export const userRouter = new Hono<{ Bindings: AppBindings; Variables: AppVariables }>();
 
-userRouter.use('*', requireAuth);
+for (const protectedPath of ['/profile', '/saved', '/saved/*', '/alerts', '/alerts/*', '/account']) {
+  userRouter.use(protectedPath, requireAuth);
+}
 
 const profileSchema = z.object({
   company_name: z.string().trim().max(160).optional(),
