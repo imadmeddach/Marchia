@@ -5,6 +5,7 @@ from __future__ import annotations
 import html
 import logging
 import re
+import time
 import unicodedata
 from collections import deque
 from dataclasses import dataclass
@@ -226,6 +227,7 @@ def format_telegram_alert(
     kind_label = {"bdc": "BDC", "donor": "Bailleur", "concession": "Concession"}.get(kind, "AO")
 
     title_raw = str(tender.get("title") or "Avis sans titre").strip()
+    title_raw = re.sub(r"\s*D[ée]tail\s*(?:\.\.\.|…)?$", "", title_raw, flags=re.IGNORECASE).strip()
     if len(title_raw) > 200:
         title_raw = title_raw[:197].rstrip() + "..."
 
@@ -489,10 +491,21 @@ def _send_telegram_message(
         payload["reply_markup"] = reply_markup
 
     try:
-        resp = client.post(f"https://api.telegram.org/bot{bot_token}/sendMessage", json=payload)
-        if resp.status_code == 200:
-            return True, 200, None
-        return False, resp.status_code, resp.text[:300]
+        for attempt in range(2):
+            resp = client.post(f"https://api.telegram.org/bot{bot_token}/sendMessage", json=payload)
+            if resp.status_code == 200:
+                time.sleep(0.05)
+                return True, 200, None
+            if resp.status_code == 429 and attempt == 0:
+                retry_after = 1.5
+                try:
+                    retry_after = float(resp.json().get("parameters", {}).get("retry_after", 1.5))
+                except Exception:
+                    pass
+                time.sleep(min(max(retry_after, 0.5), 5.0))
+                continue
+            return False, resp.status_code, resp.text[:300]
+        return False, 429, "Rate limited"
     except Exception as exc:
         return False, 0, str(exc)[:300]
 

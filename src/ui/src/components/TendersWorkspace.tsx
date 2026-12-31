@@ -37,6 +37,7 @@ interface TendersWorkspaceProps {
   initialQuery?: string;
   initialSector?: string;
   initialSources?: string[];
+  initialTenderId?: string | null;
   seedVersion?: number;
 }
 
@@ -47,6 +48,7 @@ export function TendersWorkspace({
   initialQuery = '',
   initialSector = '',
   initialSources = [],
+  initialTenderId = null,
   seedVersion = 0,
 }: TendersWorkspaceProps) {
   const t = COPY.fr;
@@ -69,8 +71,9 @@ export function TendersWorkspace({
   const [kpi, setKpi] = useState({ open_count: 0, exclusive_count: 0, closing_week: 0, total_estimation_mad: 0 });
   const [loading, setLoading] = useState(true);
 
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(initialTenderId ?? null);
+  const [pinnedTenderId, setPinnedTenderId] = useState<string | null>(initialTenderId ?? null);
+  const [mobileDetailOpen, setMobileDetailOpen] = useState(Boolean(initialTenderId));
   const [detail, setDetail] = useState<TenderDetailResponse | null>(null);
   const [actionToast, setActionToast] = useState<string | null>(null);
 
@@ -82,8 +85,15 @@ export function TendersWorkspace({
     setSelectedRegions([]);
     setForMeActive(false);
     setPage(1);
-    setMobileDetailOpen(false);
-  }, [seedVersion, kind]);
+    if (initialTenderId) {
+      setPinnedTenderId(initialTenderId);
+      setSelectedId(initialTenderId);
+      setMobileDetailOpen(true);
+    } else {
+      setPinnedTenderId(null);
+      setMobileDetailOpen(false);
+    }
+  }, [seedVersion, kind, initialTenderId]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -132,7 +142,10 @@ export function TendersWorkspace({
           closing_week: res.kpi?.closing_week ?? 0,
           total_estimation_mad: Number(res.kpi?.total_estimation_mad ?? 0),
         });
-        if (res.items.length > 0 && (!selectedId || !res.items.some((i) => i.id === selectedId))) {
+        if (
+          res.items.length > 0 &&
+          (!selectedId || (!pinnedTenderId && !res.items.some((i) => i.id === selectedId)))
+        ) {
           setSelectedId(res.items[0].id);
         }
       })
@@ -552,11 +565,13 @@ export function TendersWorkspace({
                   role="button"
                   tabIndex={0}
                   onClick={() => {
+                    setPinnedTenderId(null);
                     setSelectedId(item.id);
                     setMobileDetailOpen(true);
                   }}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
+                      setPinnedTenderId(null);
                       setSelectedId(item.id);
                       setMobileDetailOpen(true);
                     }

@@ -51,9 +51,15 @@ function resolveViewFromPath(pathname: string): ViewKey {
   if (p === '/saved') return 'saved';
   if (p === '/alerts') return 'alerts';
   if (p === '/login' || p === '/register' || p === '/signup' || p === '/onboarding') return 'auth';
-  if (p === '/ao') return 'ao';
+  if (p === '/ao' || p === '/app') return 'ao';
   if (p === '/bdc') return 'bdc';
   return 'home';
+}
+
+function readTenderParamFromUrl(): string | null {
+  if (typeof window === 'undefined') return null;
+  const val = new URLSearchParams(window.location.search).get('tender')?.trim() || '';
+  return /^[0-9a-f-]{36}$/i.test(val) ? val : null;
 }
 
 const PUBLIC_VIEWS = new Set<ViewKey>(['home', 'auth', 'privacy', 'delete-account']);
@@ -80,8 +86,9 @@ export function App() {
     q: string;
     sector?: string;
     sources?: string[];
+    tenderId?: string | null;
     seedVersion: number;
-  }>({ q: '', seedVersion: 0 });
+  }>(() => ({ q: '', tenderId: readTenderParamFromUrl(), seedVersion: 0 }));
   const [assistantSeed, setAssistantSeed] = useState<{ prompt: string; seedVersion: number }>({
     prompt: '',
     seedVersion: 0,
@@ -149,7 +156,14 @@ export function App() {
           setProfile(prof);
           const pendingPrompt = sessionStorage.getItem('marchia_pending_prompt');
           const pendingView = sessionStorage.getItem('marchia_pending_view') as ViewKey | null;
-          if (pendingPrompt && prof && prof.sector_ids.length > 0) {
+          const pendingTender = sessionStorage.getItem('marchia_pending_tender');
+          if (pendingTender && prof && prof.sector_ids.length > 0) {
+            sessionStorage.removeItem('marchia_pending_tender');
+            sessionStorage.removeItem('marchia_pending_view');
+            setSearchSeed((prev) => ({ q: '', tenderId: pendingTender, seedVersion: prev.seedVersion + 1 }));
+            setView('ao');
+            window.history.replaceState({ view: 'ao' }, '', `${VIEW_ROUTES.ao}?tender=${encodeURIComponent(pendingTender)}`);
+          } else if (pendingPrompt && prof && prof.sector_ids.length > 0) {
             sessionStorage.removeItem('marchia_pending_prompt');
             sessionStorage.removeItem('marchia_pending_view');
             setAssistantSeed((prev) => ({ prompt: pendingPrompt, seedVersion: prev.seedVersion + 1 }));
@@ -164,6 +178,10 @@ export function App() {
         } else {
           setHasAuthSession(false);
           const current = resolveViewFromPath(window.location.pathname);
+          const deepTender = readTenderParamFromUrl();
+          if (deepTender) {
+            sessionStorage.setItem('marchia_pending_tender', deepTender);
+          }
           if (!PUBLIC_VIEWS.has(current)) {
             sessionStorage.setItem('marchia_pending_view', current);
             setView('auth');
@@ -233,6 +251,14 @@ export function App() {
         onNavigate={(nextView: ViewKey) => {
           const pendingPrompt = sessionStorage.getItem('marchia_pending_prompt');
           const pendingView = sessionStorage.getItem('marchia_pending_view') as ViewKey | null;
+          const pendingTender = sessionStorage.getItem('marchia_pending_tender');
+          if (pendingTender) {
+            sessionStorage.removeItem('marchia_pending_tender');
+            sessionStorage.removeItem('marchia_pending_view');
+            setSearchSeed((prev) => ({ q: '', tenderId: pendingTender, seedVersion: prev.seedVersion + 1 }));
+            navigateTo('ao', true);
+            return;
+          }
           if (nextView === 'assistant' && pendingPrompt) {
             sessionStorage.removeItem('marchia_pending_prompt');
             sessionStorage.removeItem('marchia_pending_view');
@@ -317,6 +343,7 @@ export function App() {
           initialQuery={searchSeed.q}
           initialSector={searchSeed.sector}
           initialSources={searchSeed.sources}
+          initialTenderId={searchSeed.tenderId}
           seedVersion={searchSeed.seedVersion}
         />
       )}

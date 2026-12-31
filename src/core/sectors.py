@@ -293,6 +293,7 @@ _STOP_KW = {
     "specifiques", "specifique", "l", "d", "n", "information", "reseau", "reseaux",
     "transport", "location", "controle", "assistance", "maitrise", "conception",
     "fournir", "execution", "maroc", "marocain", "marocaine", "exploitation",
+    "hebergement", "hygiene",
 }
 
 _PMMP_EXTRA_KW: dict[str, tuple[str, ...]] = {
@@ -323,6 +324,9 @@ _PMMP_EXTRA_KW: dict[str, tuple[str, ...]] = {
     "pmmp_2_9": (
         "informatique",
         "reseau informatique",
+        "hebergement web",
+        "hebergement cloud",
+        "hebergement informatique",
         "wi fi",
         "wifi",
         "cybersecurite",

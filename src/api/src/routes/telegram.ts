@@ -127,7 +127,10 @@ function formatTenderCard(row: Record<string, unknown>, webUrl: string): {
   const sourceLabel = escHtml(String(row.source_name || row.source_code || 'PMMP'));
   const refBadge = row.reference ? ` · Réf. <code>${escHtml(String(row.reference))}</code>` : '';
 
-  const titleRaw = String(row.title || 'Avis sans titre').trim();
+  const titleRaw = String(row.title || 'Avis sans titre')
+    .trim()
+    .replace(/\s*D[ée]tail\s*(?:\.\.\.|…)?$/i, '')
+    .trim();
   const titleTrimmed = titleRaw.length > 200 ? `${titleRaw.slice(0, 197).trimEnd()}...` : titleRaw;
 
   const zoneParts = [row.region_name_fr, row.location_raw]
