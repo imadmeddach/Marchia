@@ -282,7 +282,7 @@ export function AuthOnboarding({
 
         <header className="relative z-10 px-4 sm:px-8 h-16 flex items-center justify-between">
           <button type="button" onClick={() => onNavigate('home')} className="flex items-center">
-            <MarchiaLogo variant="dark" />
+            <MarchiaLogo variant="auto" />
           </button>
           <button
             type="button"
@@ -446,7 +446,7 @@ export function AuthOnboarding({
       {!inShell && (
         <header className="h-16 bg-[#0D0E0D] border-b border-white/10 px-4 lg:px-9 flex items-center justify-between">
           <button type="button" onClick={() => onNavigate('home')} className="flex items-center">
-            <MarchiaLogo variant="dark" />
+            <MarchiaLogo variant="auto" />
           </button>
           <div className="flex items-center gap-3">
             <button

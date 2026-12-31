@@ -15,31 +15,39 @@ function Icon({ index, size = 14 }) {
   );
 }
 
+const ASK_PROMPT =
+  "Explique-moi ce qu'est MARCH|IA (marchia-web.aiberg-startup.workers.dev) et comment la plateforme aide les entreprises marocaines à trouver et gagner des marchés publics (PMMP, ONEE, ADM, Marsa Maroc, bailleurs).";
+
 export default function App({ onNavigate }) {
   const [copied, setCopied] = useState(false);
   const timer = useRef(null);
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  async function copyPrompt() {
+  async function askFavoriteAi() {
     try {
-      await navigator.clipboard.writeText(
-        "Analyse les appels d'offres BTP et IT ouverts cette semaine au Maroc sur Marchia et résume les cautions et dates limites."
-      );
+      await navigator.clipboard.writeText(ASK_PROMPT);
       setCopied(true);
       clearTimeout(timer.current);
-      timer.current = setTimeout(() => setCopied(false), 1800);
+      timer.current = setTimeout(() => setCopied(false), 2000);
     } catch {
-      onNavigate?.('normal');
+      // Fallback to opening ChatGPT with prefilled prompt
     }
+    window.open(
+      `https://chatgpt.com/?q=${encodeURIComponent(ASK_PROMPT)}`,
+      '_blank',
+      'noopener,noreferrer'
+    );
   }
 
-  const label = copied ? 'Prompt copié !' : "Copier le prompt d'analyse";
+  const label = copied ? 'Prompt copié · Ouvert !' : 'Demander à ChatGPT / Claude';
 
   return (
     <div className="section-main">
       <section className="deployment-section" aria-labelledby="deployment-title">
-        <h2 id="deployment-title">Piloté par vous, ou votre agent IA</h2>
+        <h2 id="deployment-title">
+          Demandez à votre IA préférée à propos de MARCH|IA
+        </h2>
         <div className="actions">
           <button
             type="button"
@@ -52,7 +60,7 @@ export default function App({ onNavigate }) {
             type="button"
             className="pill onboard"
             aria-label={label}
-            onClick={copyPrompt}
+            onClick={askFavoriteAi}
           >
             <span className="button-content">
               <span className="agents" aria-hidden="true">
@@ -68,10 +76,10 @@ export default function App({ onNavigate }) {
               </span>
               <span className="label">
                 <span className="reserve" aria-hidden="true">
-                  Copier le prompt d&apos;analyse
+                  Demander à ChatGPT / Claude
                 </span>
                 <span className="reserve" aria-hidden="true">
-                  Prompt copié !
+                  Prompt copié · Ouvert !
                 </span>
                 <span className="label-text" key={label}>
                   {label}
@@ -91,7 +99,7 @@ export default function App({ onNavigate }) {
             </span>
           </button>
           <span className="sr-only" aria-live="polite">
-            {copied ? 'Prompt copié dans le presse-papiers' : ''}
+            {copied ? 'Prompt copié et ouvert dans votre IA' : ''}
           </span>
         </div>
       </section>

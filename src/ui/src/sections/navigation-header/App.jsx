@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Moon, Sun } from 'lucide-react';
 import { MarchiaLogo } from '../../components/MarchiaLogo';
+import { useTheme } from '../../theme';
 import './style.css';
 
 const menus = {
@@ -92,6 +94,7 @@ const actions = [
 ];
 
 export default function App({ onNavigate }) {
+  const [theme, , toggleTheme] = useTheme();
   const [open, setOpen] = useState(null);
   const [mobile, setMobile] = useState(false);
   const timer = useRef(null);
@@ -190,7 +193,7 @@ export default function App({ onNavigate }) {
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
         >
-          <MarchiaLogo variant="dark" compact />
+          <MarchiaLogo variant="auto" compact />
         </button>
 
         <nav aria-label="Navigation principale">
@@ -258,6 +261,15 @@ export default function App({ onNavigate }) {
         </nav>
 
         <div className="actions">
+          <button
+            type="button"
+            className="action theme-switch-btn"
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre'}
+            title={theme === 'dark' ? 'Mode clair' : 'Mode sombre'}
+          >
+            {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+          </button>
           {actions.map(([label, view, isPrimary]) => (
             <button
               key={label}
@@ -313,6 +325,13 @@ export default function App({ onNavigate }) {
             </button>
           </div>
           <div className="mobile-actions">
+            <button
+              type="button"
+              className="action"
+              onClick={toggleTheme}
+            >
+              {theme === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre'}
+            </button>
             {actions.map(([label, view, isPrimary]) => (
               <button
                 key={label}

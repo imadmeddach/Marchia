@@ -6,7 +6,7 @@ function Caption({ title, children, showLogo = false }) {
     <header className="caption">
       {showLogo ? (
         <div className="caption-logo">
-          <MarchiaLogo variant="dark" />
+          <MarchiaLogo variant="auto" />
         </div>
       ) : (
         <h3>{title}</h3>

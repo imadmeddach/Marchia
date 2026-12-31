@@ -263,7 +263,7 @@ export function AuthComponent({
           onClick={onNavigateHome}
           className="flex items-center focus:outline-none"
         >
-          <MarchiaLogo variant="dark" />
+          <MarchiaLogo variant="auto" />
         </button>
         {onNavigateAssistant && (
           <button

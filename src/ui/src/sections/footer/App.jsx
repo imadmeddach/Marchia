@@ -1,4 +1,6 @@
+import { Moon, Sun } from 'lucide-react';
 import { MarchiaLogo } from '../../components/MarchiaLogo';
+import { useTheme } from '../../theme';
 import data from './footer-data.json';
 import './style.css';
 
@@ -14,6 +16,7 @@ function Icon({ index, className = '' }) {
 
 /** @param {{ onNavigate?: (view: any) => void; sources?: Array<any> }} props */
 export default function App({ onNavigate, sources = [] }) {
+  const [theme, , toggleTheme] = useTheme();
   const sourceCount = sources.length || 17;
 
   return (
@@ -58,7 +61,7 @@ export default function App({ onNavigate, sources = [] }) {
             aria-label="MARCH|IA — Retour en haut"
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           >
-            <MarchiaLogo variant="dark" />
+            <MarchiaLogo variant="auto" />
           </button>
           <span className="disclaimer">
             Agrégation non officielle à titre informatif. Vérifiez systématiquement les pièces officielles sur le portail source. © 2026 MARCH|IA
@@ -79,10 +82,15 @@ export default function App({ onNavigate, sources = [] }) {
         </button>
 
         <div className="controls">
-          <div className="theme-pill" aria-label="Mode sombre Obsidienne actif">
-            <Icon index={0} />
-            <span>Obsidienne · FR</span>
-          </div>
+          <button
+            type="button"
+            className="theme-pill"
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? 'Activer le mode clair' : 'Activer le mode sombre'}
+          >
+            {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+            <span>{theme === 'dark' ? 'Mode clair' : 'Mode sombre'} · FR</span>
+          </button>
           <div className="agent-container">
             <button
               type="button"

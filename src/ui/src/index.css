@@ -168,6 +168,199 @@ body {
   color: #F4F4F2;
 }
 
+/* ==========================================================================
+   MARCH|IA LIGHT MODE (Obsidian/Forest/Gold tokens inverted cleanly)
+   Canvas: #F4F4F2 | Surface: #FFFFFF | Ink: #0D0E0D | Muted: #525B56
+   Forest: #1B3028 | Gold: #FACC15
+   ========================================================================== */
+html[data-theme="light"] {
+  --background: #F4F4F2;
+  --foreground: #0D0E0D;
+  --card: #FFFFFF;
+  --card-solid: #FFFFFF;
+  --card-foreground: #0D0E0D;
+  --border: rgba(27, 48, 40, 0.14);
+  --input: rgba(27, 48, 40, 0.22);
+  --muted: rgba(27, 48, 40, 0.05);
+  --muted-foreground: #525B56;
+
+  --tw-background: 244 244 242;
+  --tw-foreground: 13 14 13;
+  --tw-card: 255 255 255;
+  --tw-card-foreground: 13 14 13;
+  --tw-border: 214 220 216;
+  --tw-input: 196 205 199;
+  --tw-muted: 235 238 235;
+  --tw-muted-foreground: 82 91 86;
+}
+
+html[data-theme="light"] body {
+  background-color: #F4F4F2;
+  color: #0D0E0D;
+}
+
+/* Homepage 6 Vercel Sections in Light Mode */
+html[data-theme="light"] .navigation-header-root,
+html[data-theme="light"] .navigation-header-root #reconstructed-header {
+  background: rgba(244, 244, 242, 0.92) !important;
+  color: #0D0E0D !important;
+  border-bottom-color: rgba(27, 48, 40, 0.12) !important;
+}
+
+html[data-theme="light"] .navigation-header-root .trigger,
+html[data-theme="light"] .navigation-header-root .nav-link,
+html[data-theme="light"] .navigation-header-root .column-link {
+  color: #525B56 !important;
+}
+
+html[data-theme="light"] .navigation-header-root .trigger:hover,
+html[data-theme="light"] .navigation-header-root .trigger.active,
+html[data-theme="light"] .navigation-header-root .nav-link:hover,
+html[data-theme="light"] .navigation-header-root .column-link:hover,
+html[data-theme="light"] .navigation-header-root .column-title {
+  color: #0D0E0D !important;
+}
+
+html[data-theme="light"] .navigation-header-root .panel,
+html[data-theme="light"] .navigation-header-root .mobile-menu {
+  background: #F4F4F2 !important;
+  border-color: rgba(27, 48, 40, 0.14) !important;
+}
+
+html[data-theme="light"] .navigation-header-root .action:not(.primary) {
+  background: #FFFFFF !important;
+  color: #0D0E0D !important;
+  border-color: rgba(27, 48, 40, 0.16) !important;
+}
+
+html[data-theme="light"] .navigation-header-root .mobile-toggle span {
+  background: #0D0E0D !important;
+}
+
+html[data-theme="light"] .agentic-infrastructure-hero-root,
+html[data-theme="light"] .build-agents-on-root,
+html[data-theme="light"] .recently-shipped-root,
+html[data-theme="light"] .deployment-call-to-action-root,
+html[data-theme="light"] .footer-root,
+html[data-theme="light"] .footer-root .footer {
+  background: #F4F4F2 !important;
+  color: #0D0E0D !important;
+  border-color: rgba(27, 48, 40, 0.12) !important;
+  --bg: #F4F4F2;
+  --muted: #525B56;
+  --border: rgba(27, 48, 40, 0.12);
+  --badge: #1B3028;
+  --hover: rgba(27, 48, 40, 0.08);
+  --tip: #1B3028;
+}
+
+html[data-theme="light"] :is(.agentic-infrastructure-hero-root, .build-agents-on-root, .recently-shipped-root, .deployment-call-to-action-root) :is(h1, h2, h3, .title, .link, .card-title, .stat-value, .heading, .name, .greeting, .chat-question, .portal-title, .doc-title) {
+  color: #0D0E0D !important;
+}
+
+html[data-theme="light"] :is(.agentic-infrastructure-hero-root, .build-agents-on-root, .recently-shipped-root, .deployment-call-to-action-root, .footer-root) :is(.hero-subtitle, .announcement-badge, .description, .body, .summary, .disclaimer, .link-group a, .link-group button, .card-desc) {
+  color: #525B56 !important;
+}
+
+html[data-theme="light"] .agentic-infrastructure-hero-root .hero-search,
+html[data-theme="light"] .agentic-infrastructure-hero-root .capability,
+html[data-theme="light"] .agentic-infrastructure-hero-root .announcement-link,
+html[data-theme="light"] .agentic-infrastructure-hero-root .secondary,
+html[data-theme="light"] .build-agents-on-root .showcase-frame,
+html[data-theme="light"] .build-agents-on-root .app-frame,
+html[data-theme="light"] .build-agents-on-root .window,
+html[data-theme="light"] .build-agents-on-root .mini-card,
+html[data-theme="light"] .recently-shipped-root .card,
+html[data-theme="light"] .recently-shipped-root .terminal,
+html[data-theme="light"] .deployment-call-to-action-root .pill.onboard,
+html[data-theme="light"] .footer-root .theme-pill,
+html[data-theme="light"] .footer-root .agent {
+  background: #FFFFFF !important;
+  border-color: rgba(27, 48, 40, 0.14) !important;
+  color: #0D0E0D !important;
+}
+
+html[data-theme="light"] .agentic-infrastructure-hero-root .hero-search input {
+  color: #0D0E0D !important;
+}
+
+html[data-theme="light"] .agentic-infrastructure-hero-root .customer-logo-btn img.logo-invert {
+  filter: brightness(0) !important;
+}
+
+html[data-theme="light"] .agentic-infrastructure-hero-root .customer-logo-btn img.logo-color {
+  filter: contrast(1.05) !important;
+}
+
+html[data-theme="light"] .build-agents-on-root .frame-fade {
+  background: linear-gradient(to top, #F4F4F2 8%, transparent) !important;
+}
+
+/* Interior App Surfaces in Light Mode (preserving #1B3028 dark green & #FACC15 gold pills!) */
+html[data-theme="light"] .bg-\[\#0D0E0D\],
+html[data-theme="light"] .bg-\[\#0D0E0D\]\/95 {
+  background-color: #F4F4F2 !important;
+}
+
+html[data-theme="light"] .bg-\[\#141615\],
+html[data-theme="light"] .bg-\[\#111312\],
+html[data-theme="light"] .bg-\[\#121413\] {
+  background-color: #FFFFFF !important;
+}
+
+html[data-theme="light"] .bg-white\/\[0\.04\],
+html[data-theme="light"] .bg-white\/\[0\.03\],
+html[data-theme="light"] .bg-white\/\[0\.06\] {
+  background-color: #FFFFFF !important;
+}
+
+html[data-theme="light"] .text-\[\#F4F4F2\] {
+  color: #0D0E0D !important;
+}
+
+/* Keep crisp white text inside Forest Green (#1B3028) containers & badges */
+html[data-theme="light"] .bg-\[\#1B3028\],
+html[data-theme="light"] .bg-\[\#1B3028\] * {
+  color: #F4F4F2;
+}
+
+html[data-theme="light"] .bg-\[\#1B3028\] .text-\[\#FACC15\] {
+  color: #FACC15 !important;
+}
+
+/* Keep dark ink inside Gold (#FACC15) buttons */
+html[data-theme="light"] .bg-\[\#FACC15\],
+html[data-theme="light"] .bg-\[\#FACC15\] * {
+  color: #0D0E0D !important;
+}
+
+html[data-theme="light"] .text-\[\#8F9490\] {
+  color: #525B56 !important;
+}
+
+html[data-theme="light"] .border-white\/\[0\.08\],
+html[data-theme="light"] .border-white\/\[0\.09\],
+html[data-theme="light"] .border-white\/\[0\.10\],
+html[data-theme="light"] .border-white\/\[0\.12\],
+html[data-theme="light"] .border-white\/\[0\.14\],
+html[data-theme="light"] .border-white\/10 {
+  border-color: rgba(27, 48, 40, 0.14) !important;
+}
+
+html[data-theme="light"] .divide-white\/\[0\.08\] > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(27, 48, 40, 0.10) !important;
+}
+
+html[data-theme="light"] .glass-button {
+  background: #FFFFFF !important;
+  color: #0D0E0D !important;
+}
+
+html[data-theme="light"] .glass-input {
+  background: #FFFFFF !important;
+  color: #0D0E0D !important;
+}
+
 @keyframes marquee-scroll {
   0% {
     transform: translateX(0);

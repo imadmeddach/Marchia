@@ -6,18 +6,21 @@ import {
   Gavel,
   Home,
   Menu,
+  Moon,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
   ReceiptText,
   SlidersHorizontal,
   Sparkles,
+  Sun,
   UserCheck,
   X,
   Zap,
 } from 'lucide-react';
 import { useState } from 'react';
 import { COPY } from '../i18n';
+import { useTheme } from '../theme';
 import { MarchiaLogo } from './MarchiaLogo';
 import type { ViewKey } from '../types';
 
@@ -40,6 +43,7 @@ export function NavRail({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [watchOpen, setWatchOpen] = useState(true);
   const [manageOpen, setManageOpen] = useState(true);
+  const [theme, , toggleTheme] = useTheme();
 
   const catalogItems: Array<{ key: ViewKey; label: string; badge?: string; icon: typeof FileText }> = [
     { key: 'ao', label: t.navAo, icon: FileText },
@@ -88,14 +92,14 @@ export function NavRail({
               title="Accueil Marchia"
             >
               {isDrawer ? (
-                <MarchiaLogo variant="dark" compact />
+                <MarchiaLogo variant="auto" compact />
               ) : (
                 <>
                   <span className="lg:hidden font-extrabold text-[14px] text-[#F4F4F2]">
                     M<span className="text-[#FACC15]">|</span>I
                   </span>
                   <span className="hidden lg:inline-flex">
-                    <MarchiaLogo variant="dark" compact />
+                    <MarchiaLogo variant="auto" compact />
                   </span>
                 </>
               )}
@@ -235,8 +239,17 @@ export function NavRail({
           </div>
         </div>
 
-        {/* Bottom Profile Bar */}
-        <div className="pt-3 border-t border-white/[0.08]">
+        {/* Bottom Theme Toggle & Profile Bar */}
+        <div className="pt-3 border-t border-white/[0.08] flex flex-col gap-2">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre'}
+            className={`w-full flex items-center ${isDrawer ? 'justify-between px-2.5' : 'justify-center lg:justify-between lg:px-2.5'} py-1.5 rounded-lg border border-white/[0.09] bg-white/[0.04] text-[12px] font-medium text-[#8F9490] hover:text-[#F4F4F2] hover:bg-white/[0.07] transition-colors`}
+          >
+            <span className={`${labelVis}`}>{theme === 'dark' ? 'Mode clair' : 'Mode sombre'}</span>
+            {theme === 'dark' ? <Sun className="w-3.5 h-3.5 text-[#FACC15] shrink-0" /> : <Moon className="w-3.5 h-3.5 text-[#1B3028] shrink-0" />}
+          </button>
           <button
             type="button"
             onClick={() => handleSelect('auth')}
@@ -278,28 +291,38 @@ export function NavRail({
           className="inline-flex items-center justify-center"
           aria-label="Accueil MARCH|IA"
         >
-          <MarchiaLogo variant="dark" compact />
+          <MarchiaLogo variant="auto" compact />
         </button>
 
-        {view === 'assistant' ? (
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => handleSelect('normal')}
-            className="inline-flex items-center gap-1 rounded-full bg-white/[0.04] border border-white/[0.10] px-2.5 py-1.5 text-[12px] font-medium text-[#F4F4F2] hover:bg-white/[0.07] transition-colors"
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? 'Mode clair' : 'Mode sombre'}
+            className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-white/[0.04] border border-white/[0.10] text-[#F4F4F2]"
           >
-            <Zap className="w-3.5 h-3.5 text-[#FACC15]" />
-            <span>Normal</span>
+            {theme === 'dark' ? <Sun className="w-3.5 h-3.5 text-[#FACC15]" /> : <Moon className="w-3.5 h-3.5 text-[#1B3028]" />}
           </button>
-        ) : (
-          <button
-            type="button"
-            onClick={() => handleSelect('assistant')}
-            className="inline-flex items-center gap-1 rounded-full bg-[#FACC15] text-[#0D0E0D] px-2.5 py-1.5 text-[12px] font-semibold shadow-sm hover:bg-[#FDE047] transition-colors"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-[#0D0E0D]" />
-            <span>IA</span>
-          </button>
-        )}
+          {view === 'assistant' ? (
+            <button
+              type="button"
+              onClick={() => handleSelect('normal')}
+              className="inline-flex items-center gap-1 rounded-full bg-white/[0.04] border border-white/[0.10] px-2.5 py-1.5 text-[12px] font-medium text-[#F4F4F2] hover:bg-white/[0.07] transition-colors"
+            >
+              <Zap className="w-3.5 h-3.5 text-[#FACC15]" />
+              <span>Normal</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => handleSelect('assistant')}
+              className="inline-flex items-center gap-1 rounded-full bg-[#FACC15] text-[#0D0E0D] px-2.5 py-1.5 text-[12px] font-semibold shadow-sm hover:bg-[#FDE047] transition-colors"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-[#0D0E0D]" />
+              <span>IA</span>
+            </button>
+          )}
+        </div>
       </header>
 
       {/* Mobile Slide-Over Obsidian Drawer (<768px) */}

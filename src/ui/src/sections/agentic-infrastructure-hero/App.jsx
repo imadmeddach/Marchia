@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import Triangle from './Triangle';
+import { MarchiaEmblem } from '../../components/MarchiaLogo';
 import './style.css';
 
 const HERO_PROMPTS = [
@@ -160,14 +160,18 @@ export default function App({ onNavigate, onSearch, sources = [] }) {
           }}
           onDrop={drop}
         >
-          <Triangle color={color || drag} onToggle={() => setColor((v) => !v)} />
+          <button
+            type="button"
+            className={'emblem-centerpiece' + (color || drag ? ' lit' : '')}
+            onClick={() => setColor((v) => !v)}
+            aria-label="Basculer l'éclat du logo MARCH|IA"
+          >
+            <span className="emblem-aura" aria-hidden="true" />
+            <MarchiaEmblem size={96} variant="auto" className="emblem-svg" />
+          </button>
 
           <header className="hero-copy">
-            <h1>
-              Veille Marchés
-              <br />
-              du Maroc
-            </h1>
+            <h1>Veille Marchés du Maroc</h1>
             <p className="hero-subtitle">
               PMMP, grands établissements publics et bailleurs — centralisés avec Assistant IA et Scan Normal.
             </p>
@@ -234,10 +238,7 @@ export default function App({ onNavigate, onSearch, sources = [] }) {
                 onClick={() => setActive(active === i ? -1 : i)}
               >
                 <span className="title">{title}</span>
-                <span className="description" aria-hidden={active !== i}>
-                  {' '}
-                  {description}
-                </span>
+                <span className="description">{description}</span>
               </div>
             ))}
           </nav>

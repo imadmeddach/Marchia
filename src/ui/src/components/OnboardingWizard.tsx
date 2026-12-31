@@ -266,7 +266,7 @@ export function OnboardingWizard({
             aria-label="Accueil MARCH|IA"
             className="shrink-0"
           >
-            <MarchiaLogo variant="dark" compact />
+            <MarchiaLogo variant="auto" compact />
           </button>
         )}
 
