@@ -339,7 +339,7 @@ export function TendersWorkspace({
               }}
               className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[13px] font-medium whitespace-nowrap shrink-0 transition-colors ${
                 hideCancelled
-                  ? 'bg-[#1B3028]/70 border-[#2E5244] text-[#F4F4F2]'
+                  ? 'bg-[#1B3028] border-[#2E5244] text-[#F4F4F2]'
                   : 'bg-white/[0.04] border-white/[0.09] text-[#8F9490]'
               }`}
             >

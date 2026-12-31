@@ -274,25 +274,37 @@ html[data-theme="light"] .build-agents-on-root .illustration {
   border-color: rgba(27, 48, 40, 0.14) !important;
 }
 
-html[data-theme="light"] .build-agents-on-root :is(.mock-window, .mock-table-card, .mock-doc-card, .mock-stat) {
+html[data-theme="light"] .build-agents-on-root :is(.mock-chat-front, .mock-browser-bar, .mock-bench-top, .mock-normal-body, .mock-bench-grid, .mock-table-card, .mock-doc-card, .mock-stat) {
   background: #FFFFFF !important;
   border-color: rgba(27, 48, 40, 0.14) !important;
   color: #0D0E0D !important;
   box-shadow: 0 8px 28px rgba(13, 14, 13, 0.06) !important;
 }
 
-html[data-theme="light"] .build-agents-on-root :is(.mock-doc-back, .mock-docs-sidebar, .mock-prompt-pill, .mock-input-bar, .mock-tab) {
+html[data-theme="light"] .build-agents-on-root :is(.mock-doc-back, .mock-docs-sidebar, .mock-chat-actions button, .mock-chat-composer, .mock-prompt-pill, .mock-input-bar, .mock-btn-ghost) {
   background: #F4F4F2 !important;
   border-color: rgba(27, 48, 40, 0.12) !important;
   color: #0D0E0D !important;
 }
 
-html[data-theme="light"] .build-agents-on-root :is(.mock-greeting, .mock-hero-card h4, .mock-stat-val, .mock-doc-card strong, .mock-table-row strong) {
+html[data-theme="light"] .build-agents-on-root :is(.mock-chat-body h3, .mock-normal-body h4, .mock-bench-main h4, .mock-kpis strong, .mock-brand-mono, .mock-greeting, .mock-doc-card strong, .mock-table-row strong) {
   color: #0D0E0D !important;
 }
 
-html[data-theme="light"] .build-agents-on-root :is(.mock-prompt-pill, .mock-input-text, .mock-stat-label, .mock-doc-card span, .mock-window-top) {
+html[data-theme="light"] .build-agents-on-root :is(.mock-chat-top, .mock-placeholder, .mock-normal-body p, .mock-kpis span, .mock-nav-pills, .mock-bench-tabs, .mock-input-text, .mock-doc-card span) {
   color: #525B56 !important;
+}
+
+html[data-theme="light"] .build-agents-on-root .mock-eyebrow {
+  color: #1B3028 !important;
+  font-weight: 700 !important;
+}
+
+html[data-theme="light"] .build-agents-on-root .mock-chip,
+html[data-theme="light"] .build-agents-on-root .mock-nav-pills span.active,
+html[data-theme="light"] .build-agents-on-root .mock-bench-tabs span.active {
+  background: #1B3028 !important;
+  color: #FACC15 !important;
 }
 
 html[data-theme="light"] .recently-shipped-root .card {
@@ -307,6 +319,12 @@ html[data-theme="light"] .recently-shipped-root .card.featured {
 
 html[data-theme="light"] .recently-shipped-root .graph-art path {
   stroke: rgba(27, 48, 40, 0.18) !important;
+}
+
+html[data-theme="light"] .recently-shipped-root .overlay {
+  background:
+    radial-gradient(circle at top left, rgba(255, 255, 255, 0.85) 0%, transparent 40%),
+    radial-gradient(circle at bottom left, rgba(255, 255, 255, 0.94) 0%, transparent 55%) !important;
 }
 
 html[data-theme="light"] .recently-shipped-root .passport-card .book {

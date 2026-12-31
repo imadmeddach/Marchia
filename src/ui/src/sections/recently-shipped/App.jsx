@@ -75,7 +75,7 @@ function Passport() {
                 <span>75 Prov.</span>
               </div>
             </div>
-            <div className="my-1 flex justify-center">
+            <div className="triangle" style={{ display: 'grid', placeItems: 'center' }}>
               <MarchiaEmblem size={44} variant="dark" />
             </div>
             <span className="issue">Maroc · 2026</span>
