@@ -56,6 +56,8 @@ function resolveViewFromPath(pathname: string): ViewKey {
   return 'home';
 }
 
+const PUBLIC_VIEWS = new Set<ViewKey>(['home', 'auth', 'privacy', 'delete-account']);
+
 export function App() {
   const [view, setView] = useState<ViewKey>(() => resolveViewFromPath(window.location.pathname));
   const [facets, setFacets] = useState<FacetsResponse>({
@@ -66,12 +68,14 @@ export function App() {
   });
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [hasAuthSession, setHasAuthSession] = useState<boolean>(() => hasRealJwtSession());
-  const [authBootstrapping, setAuthBootstrapping] = useState<boolean>(
-    () =>
-      typeof window !== 'undefined' &&
-      (window.location.search.includes('neon_auth_session_verifier') ||
-        resolveViewFromPath(window.location.pathname) === 'auth')
-  );
+  const [authBootstrapping, setAuthBootstrapping] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    const initial = resolveViewFromPath(window.location.pathname);
+    return (
+      window.location.search.includes('neon_auth_session_verifier') ||
+      (initial !== 'home' && initial !== 'privacy' && initial !== 'delete-account')
+    );
+  });
   const [searchSeed, setSearchSeed] = useState<{
     q: string;
     sector?: string;
@@ -84,7 +88,19 @@ export function App() {
   });
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
+  const checkAuthenticated = () => hasAuthSession || Boolean(profile) || hasRealJwtSession();
+
   function navigateTo(nextView: ViewKey, preserveSeed = false) {
+    if (!PUBLIC_VIEWS.has(nextView) && !checkAuthenticated()) {
+      sessionStorage.setItem('marchia_pending_view', nextView);
+      setView('auth');
+      if (window.location.pathname !== VIEW_ROUTES.auth) {
+        window.history.pushState({ view: 'auth' }, '', VIEW_ROUTES.auth);
+      }
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      return;
+    }
+
     if (!preserveSeed) {
       setSearchSeed((prev) => ({ q: '', seedVersion: prev.seedVersion + 1 }));
     }
@@ -98,11 +114,17 @@ export function App() {
 
   useEffect(() => {
     const onPopState = () => {
-      setView(resolveViewFromPath(window.location.pathname));
+      const next = resolveViewFromPath(window.location.pathname);
+      if (!PUBLIC_VIEWS.has(next) && !checkAuthenticated()) {
+        sessionStorage.setItem('marchia_pending_view', next);
+        setView('auth');
+        return;
+      }
+      setView(next);
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, []);
+  }, [hasAuthSession, profile]);
 
   useEffect(() => {
     document.title = VIEW_TITLES[view] || 'Marchia — Marchés Publics du Maroc';
@@ -125,12 +147,37 @@ export function App() {
           setHasAuthSession(true);
           const prof = await fetchProfile().catch(() => null);
           setProfile(prof);
-          if (cameFromOAuth && prof && prof.sector_ids.length > 0) {
-            navigateTo('assistant');
+          const pendingPrompt = sessionStorage.getItem('marchia_pending_prompt');
+          const pendingView = sessionStorage.getItem('marchia_pending_view') as ViewKey | null;
+          if (pendingPrompt && prof && prof.sector_ids.length > 0) {
+            sessionStorage.removeItem('marchia_pending_prompt');
+            sessionStorage.removeItem('marchia_pending_view');
+            setAssistantSeed((prev) => ({ prompt: pendingPrompt, seedVersion: prev.seedVersion + 1 }));
+            setView('assistant');
+            window.history.replaceState({ view: 'assistant' }, '', VIEW_ROUTES.assistant);
+          } else if (cameFromOAuth && prof && prof.sector_ids.length > 0) {
+            const target = pendingView && !PUBLIC_VIEWS.has(pendingView) ? pendingView : 'assistant';
+            sessionStorage.removeItem('marchia_pending_view');
+            setView(target);
+            window.history.replaceState({ view: target }, '', VIEW_ROUTES[target]);
+          }
+        } else {
+          setHasAuthSession(false);
+          const current = resolveViewFromPath(window.location.pathname);
+          if (!PUBLIC_VIEWS.has(current)) {
+            sessionStorage.setItem('marchia_pending_view', current);
+            setView('auth');
+            window.history.replaceState({ view: 'auth' }, '', VIEW_ROUTES.auth);
           }
         }
       })
-      .catch(() => {})
+      .catch(() => {
+        const current = resolveViewFromPath(window.location.pathname);
+        if (!PUBLIC_VIEWS.has(current)) {
+          setView('auth');
+          window.history.replaceState({ view: 'auth' }, '', VIEW_ROUTES.auth);
+        }
+      })
       .finally(() => setAuthBootstrapping(false));
   }, []);
 
@@ -140,6 +187,12 @@ export function App() {
         onNavigate={navigateTo}
         sources={facets.sources}
         onSearch={(q) => {
+          if (!checkAuthenticated()) {
+            sessionStorage.setItem('marchia_pending_prompt', q);
+            sessionStorage.setItem('marchia_pending_view', 'assistant');
+            navigateTo('auth');
+            return;
+          }
           setAssistantSeed((prev) => ({ prompt: q, seedVersion: prev.seedVersion + 1 }));
           navigateTo('assistant', true);
         }}
@@ -147,7 +200,16 @@ export function App() {
     );
   }
 
-  if (view === 'auth' && authBootstrapping && !profile && !hasAuthSession) {
+  if (view === 'privacy' || view === 'delete-account') {
+    return (
+      <PrivacyPage
+        mode={view === 'privacy' ? 'privacy' : 'delete'}
+        onNavigate={navigateTo}
+      />
+    );
+  }
+
+  if (authBootstrapping && !profile && !hasAuthSession) {
     return (
       <div className="min-h-screen bg-[#0D0E0D] text-[#F4F4F2] flex flex-col items-center justify-center gap-3 px-4">
         <div className="w-6 h-6 rounded-full border-2 border-[#1B3028] border-t-[#FACC15] animate-spin" />
@@ -158,7 +220,7 @@ export function App() {
     );
   }
 
-  if (view === 'auth' && !profile) {
+  if (!checkAuthenticated() || (view === 'auth' && !profile)) {
     return (
       <AuthOnboarding
         facets={facets}
@@ -168,16 +230,23 @@ export function App() {
           setProfile(p);
           setHasAuthSession(Boolean(p) || hasRealJwtSession());
         }}
-        onNavigate={navigateTo}
-      />
-    );
-  }
-
-  if (view === 'privacy' || view === 'delete-account') {
-    return (
-      <PrivacyPage
-        mode={view === 'privacy' ? 'privacy' : 'delete'}
-        onNavigate={navigateTo}
+        onNavigate={(nextView: ViewKey) => {
+          const pendingPrompt = sessionStorage.getItem('marchia_pending_prompt');
+          const pendingView = sessionStorage.getItem('marchia_pending_view') as ViewKey | null;
+          if (nextView === 'assistant' && pendingPrompt) {
+            sessionStorage.removeItem('marchia_pending_prompt');
+            sessionStorage.removeItem('marchia_pending_view');
+            setAssistantSeed((prev) => ({ prompt: pendingPrompt, seedVersion: prev.seedVersion + 1 }));
+            navigateTo('assistant', true);
+            return;
+          }
+          if (pendingView && !PUBLIC_VIEWS.has(pendingView) && nextView === 'assistant') {
+            sessionStorage.removeItem('marchia_pending_view');
+            navigateTo(pendingView);
+            return;
+          }
+          navigateTo(nextView);
+        }}
       />
     );
   }

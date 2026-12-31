@@ -26,7 +26,8 @@ export async function fetchTenders(params: Record<string, string | number | bool
       qs.set(k, String(v));
     }
   }
-  const r = await fetch(`${API_BASE}/api/tenders?${qs.toString()}`);
+  const r = await authFetch(`/api/tenders?${qs.toString()}`);
+  if (r.status === 401) throw new Error('AUTH_REQUIRED');
   if (!r.ok) throw new Error('Failed to load tenders');
   return r.json() as Promise<{
     items: TenderSummary[];
@@ -43,13 +44,15 @@ export async function fetchTenders(params: Record<string, string | number | bool
 }
 
 export async function fetchTenderDetail(id: string): Promise<TenderDetailResponse> {
-  const r = await fetch(`${API_BASE}/api/tenders/${encodeURIComponent(id)}`);
+  const r = await authFetch(`/api/tenders/${encodeURIComponent(id)}`);
+  if (r.status === 401) throw new Error('AUTH_REQUIRED');
   if (!r.ok) throw new Error('Failed to load tender detail');
   return r.json();
 }
 
 export async function fetchResults() {
-  const r = await fetch(`${API_BASE}/api/results`);
+  const r = await authFetch('/api/results');
+  if (r.status === 401) throw new Error('AUTH_REQUIRED');
   if (!r.ok) throw new Error('Failed to load results');
   return r.json() as Promise<{ items: Array<Record<string, unknown>> }>;
 }

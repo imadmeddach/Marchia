@@ -2,8 +2,14 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { getSql } from '../db';
 import type { AppBindings, AppVariables } from '../env';
+import { requireAuth } from '../security';
 
 export const tendersRouter = new Hono<{ Bindings: AppBindings; Variables: AppVariables }>();
+
+// Enforce verified authentication on all tender listings, details, and PV results
+tendersRouter.use('/tenders', requireAuth);
+tendersRouter.use('/tenders/*', requireAuth);
+tendersRouter.use('/results', requireAuth);
 
 const listQuerySchema = z.object({
   q: z.string().trim().max(200).optional(),
