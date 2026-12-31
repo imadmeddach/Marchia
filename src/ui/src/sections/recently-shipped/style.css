@@ -62,12 +62,12 @@
   }
 
   .cards {
-    margin-top: 56px;
+    margin-top: 40px;
     padding: 1px;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 20px;
-    grid-template-rows: 280px 280px;
+    grid-template-rows: 320px;
   }
 
   .card {
@@ -97,7 +97,7 @@
   }
 
   .eve {
-    grid-row: span 2;
+    grid-row: auto;
   }
 
   .caption {

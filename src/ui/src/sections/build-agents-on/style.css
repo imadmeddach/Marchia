@@ -676,21 +676,23 @@
     }
 
     .platform {
-      gap: 80px;
+      gap: 56px;
     }
 
     .showcase {
-      gap: 28px;
+      gap: 20px;
     }
 
     h2 {
-      font-size: 30px;
+      font-size: 28px;
       line-height: 1.15;
     }
 
     .illustration {
-      aspect-ratio: auto;
-      min-height: 300px;
+      aspect-ratio: 16 / 9;
+      min-height: 0;
+      width: 100%;
+      border-radius: 12px;
     }
 
     .mock-doc-back,

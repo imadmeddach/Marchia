@@ -5,54 +5,24 @@
       "links": [
         { "text": "Appels d'offres", "view": "ao", "badge": null },
         { "text": "Bons de commande", "view": "bdc", "badge": null },
-        { "text": "Scan Normal", "view": "normal", "badge": "IA" },
         { "text": "Assistant IA", "view": "assistant", "badge": null },
-        { "text": "Paramètres IA", "view": "ai-settings", "badge": null }
+        { "text": "Scan Normal", "view": "normal", "badge": "IA" }
       ]
     },
     {
-      "title": "Intelligence",
+      "title": "Portails & Analyse",
       "links": [
-        { "text": "Résultats & PV", "view": "results", "badge": null },
-        { "text": "Repères P25–P75", "view": "results", "badge": null },
-        { "text": "Décret 2-22-431", "view": "results", "badge": null },
-        { "text": "Mes suivis", "view": "saved", "badge": null },
-        { "text": "Alertes temps réel", "view": "alerts", "badge": "Live" }
-      ]
-    },
-    {
-      "title": "Portails Centraux",
-      "links": [
-        { "text": "PMMP — AO & PV", "view": "ao", "badge": null },
-        { "text": "PMMP — BDC", "view": "bdc", "badge": null },
-        { "text": "MEF & AMMPS", "view": "ao", "badge": null },
-        { "text": "Site officiel PMMP", "href": "https://www.marchespublics.gov.ma", "badge": null }
-      ]
-    },
-    {
-      "title": "Grands EEPs",
-      "links": [
-        { "text": "ONEE (Élec. & Eau)", "view": "ao", "badge": null },
-        { "text": "Autoroutes du Maroc", "view": "ao", "badge": null },
-        { "text": "Marsa Maroc", "view": "ao", "badge": null },
-        { "text": "Bank Al-Maghrib", "view": "ao", "badge": null },
-        { "text": "ONCF · RAM · TMSA", "view": "ao", "badge": null }
-      ]
-    },
-    {
-      "title": "Bailleurs & Régions",
-      "links": [
-        { "text": "Banque Mondiale", "view": "ao", "badge": null },
-        { "text": "BERD (ECEPP)", "view": "ao", "badge": null },
-        { "text": "BAD & UNGM", "view": "ao", "badge": null },
-        { "text": "12 Régions du Maroc", "view": "ao", "badge": null },
-        { "text": "75 Provinces", "view": "ao", "badge": null }
+        { "text": "PMMP (Portail central)", "href": "https://www.marchespublics.gov.ma", "badge": null },
+        { "text": "ONEE · Marsa · ADM · IAM", "view": "ao", "badge": null },
+        { "text": "Banque Mondiale · BERD", "view": "ao", "badge": null },
+        { "text": "Résultats, PV & Décret", "view": "results", "badge": null }
       ]
     },
     {
       "title": "Compte & Légal",
       "links": [
         { "text": "Mon compte entreprise", "view": "auth", "badge": null },
+        { "text": "Alertes temps réel", "view": "alerts", "badge": null },
         { "text": "Confidentialité", "view": "privacy", "badge": "09-08" },
         { "text": "Suppression de compte", "view": "delete-account", "badge": null }
       ]

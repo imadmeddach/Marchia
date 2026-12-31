@@ -209,7 +209,8 @@ html[data-theme="light"] .navigation-header-root #reconstructed-header {
 
 html[data-theme="light"] .navigation-header-root .trigger,
 html[data-theme="light"] .navigation-header-root .nav-link,
-html[data-theme="light"] .navigation-header-root .column-link {
+html[data-theme="light"] .navigation-header-root .column-link,
+html[data-theme="light"] .navigation-header-root .mobile-menu li button.column-link {
   color: #525B56 !important;
 }
 
@@ -217,7 +218,9 @@ html[data-theme="light"] .navigation-header-root .trigger:hover,
 html[data-theme="light"] .navigation-header-root .trigger.active,
 html[data-theme="light"] .navigation-header-root .nav-link:hover,
 html[data-theme="light"] .navigation-header-root .column-link:hover,
-html[data-theme="light"] .navigation-header-root .column-title {
+html[data-theme="light"] .navigation-header-root .column-title,
+html[data-theme="light"] .navigation-header-root .mobile-menu summary,
+html[data-theme="light"] .navigation-header-root .mobile-menu .mobile-direct-link {
   color: #0D0E0D !important;
 }
 
@@ -321,10 +324,10 @@ html[data-theme="light"] .recently-shipped-root .graph-art path {
   stroke: rgba(27, 48, 40, 0.18) !important;
 }
 
-html[data-theme="light"] .recently-shipped-root .overlay {
+html[data-theme="light"] .recently-shipped-root .eve-fade {
   background:
     radial-gradient(circle at top left, rgba(255, 255, 255, 0.85) 0%, transparent 40%),
-    radial-gradient(circle at bottom left, rgba(255, 255, 255, 0.94) 0%, transparent 55%) !important;
+    radial-gradient(circle at bottom left, rgba(255, 255, 255, 0.96) 0%, transparent 60%) !important;
 }
 
 html[data-theme="light"] .recently-shipped-root .passport-card .book {

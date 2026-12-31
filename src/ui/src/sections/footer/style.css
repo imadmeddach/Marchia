@@ -65,17 +65,17 @@
   }
 
   .footer {
-    max-width: 1448px;
+    max-width: 1180px;
     margin: 0 auto;
-    padding: 56px 24px 40px;
+    padding: 40px 24px 32px;
     font-size: 14px;
     line-height: 20px;
   }
 
   .directory {
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 24px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px;
   }
 
   .link-group h2 {

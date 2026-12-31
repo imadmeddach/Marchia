@@ -86,25 +86,6 @@ function Passport() {
   );
 }
 
-function Terminal() {
-  return (
-    <div className="terminal" aria-hidden="true">
-      <p>
-        <span>▲ </span>marchia sync --all
-      </p>
-      <p className="muted">Pipeline Horaire · Neon PostgreSQL</p>
-      <ul>
-        <li>PMMP AO &amp; BDC : indexés et normalisés</li>
-        <li>EEPs (ONEE, ADM, Marsa, BAM, IAM) : 0 doublon</li>
-        <li>Diffs rectificatifs &amp; alertes : prêts</li>
-      </ul>
-      <p>
-        <span className="muted">Catalogue: </span>https://marchia.ma/ao
-      </p>
-    </div>
-  );
-}
-
 export default function App({ onNavigate }) {
   return (
     <div className="section-main">
@@ -135,18 +116,6 @@ export default function App({ onNavigate }) {
             <Passport />
             <Caption title="Passeport Conformité">
               Protection Loi n° 09-08, consentement explicite et suppression libre-service.
-            </Caption>
-          </button>
-
-          <button
-            type="button"
-            className="card containers"
-            aria-label="Veille horaire et détection des rectificatifs"
-            onClick={() => onNavigate?.('alerts')}
-          >
-            <Terminal />
-            <Caption title="Sync &amp; Rectificatifs">
-              Synchronisation horaire idempotente, suivi des reports et alertes temps réel.
             </Caption>
           </button>
         </div>
