@@ -149,9 +149,9 @@ export function App() {
 
   if (view === 'auth' && authBootstrapping && !profile && !hasAuthSession) {
     return (
-      <div className="min-h-screen bg-[#FAF9F7] text-[#18181B] flex flex-col items-center justify-center gap-3 px-4">
-        <div className="w-6 h-6 rounded-full border-2 border-[#111111] border-t-[#FACC15] animate-spin" />
-        <p className="text-[13.5px] font-medium text-[#52525B]">
+      <div className="min-h-screen bg-[#0D0E0D] text-[#F4F4F2] flex flex-col items-center justify-center gap-3 px-4">
+        <div className="w-6 h-6 rounded-full border-2 border-[#1B3028] border-t-[#FACC15] animate-spin" />
+        <p className="text-[13.5px] font-medium text-[#8F9490]">
           Vérification de votre session...
         </p>
       </div>
@@ -183,7 +183,7 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row bg-[#FCFCFD] text-[#18181B] w-full max-w-full overflow-x-hidden">
+    <div className="min-h-screen flex flex-col md:flex-row bg-[#0D0E0D] text-[#F4F4F2] w-full max-w-full overflow-x-hidden">
       <NavRail
         view={view}
         onNavigate={navigateTo}

@@ -200,66 +200,66 @@ export function TendersWorkspace({
       {/* Seamless Workspace Header */}
       <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 min-w-0">
         <div>
-          <h1 className="text-[22px] font-semibold text-[#18181B] tracking-tight">
+          <h1 className="text-[22px] font-semibold text-[#F4F4F2] tracking-tight">
             {kind === 'bdc' ? t.navBdc : t.navAo}
           </h1>
-          <p className="hidden sm:block text-[13px] text-[#71717A]">
+          <p className="hidden sm:block text-[13px] text-[#8F9490]">
             {kind === 'bdc' ? t.subtitleBdc : t.subtitleAo}
           </p>
         </div>
 
         <div className="flex items-center gap-3 min-w-0">
           <div className="relative flex-1 md:w-[320px] flex items-center">
-            <Search className="w-4 h-4 text-[#71717A] absolute start-3 pointer-events-none" />
+            <Search className="w-4 h-4 text-[#8F9490] absolute start-3 pointer-events-none" />
             <input
               type="search"
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               placeholder={t.searchPlaceholder}
-              className="w-full rounded-lg bg-white border border-[#ECEEF2] ps-9 pe-3 py-2 text-[13px] text-[#18181B] placeholder:text-[#9CA3AF] focus:border-[#1A4B84] focus:outline-none"
+              className="w-full rounded-lg bg-white/[0.04] border border-white/[0.09] ps-9 pe-3 py-2 text-[13px] text-[#F4F4F2] placeholder:text-[#8F9490] focus:bg-white/[0.06] focus:border-[#FACC15]/70 focus:outline-none"
             />
           </div>
         </div>
       </header>
 
       {/* Spacious 4-Card KPI Strip */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
-        <article className="rounded-[14px] bg-white border border-[#ECEEF2] p-4 lg:p-5 flex flex-col justify-between gap-2">
-          <div className="flex items-center gap-1.5 text-[#71717A] text-[13px]">
-            <FolderOpen className="w-4 h-4 shrink-0" />
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 items-stretch">
+        <article className="rounded-[14px] bg-white/[0.04] border border-white/[0.09] p-4 lg:p-5 flex flex-col justify-between gap-2 min-w-0">
+          <div className="flex items-center gap-1.5 text-[#8F9490] text-[13px]">
+            <FolderOpen className="w-4 h-4 shrink-0 text-[#FACC15]" />
             <span className="truncate">{t.kpiOpen}</span>
           </div>
-          <span className="text-[24px] font-semibold tabular-nums" dir="ltr">
+          <span className="text-[22px] sm:text-[24px] font-semibold text-[#F4F4F2] tabular-nums" dir="ltr">
             {kpi.open_count.toLocaleString('fr-FR')}
           </span>
         </article>
 
-        <article className="rounded-[14px] bg-white border border-[#ECEEF2] p-4 lg:p-5 flex flex-col justify-between gap-2">
-          <div className="flex items-center gap-1.5 text-[#71717A] text-[13px]">
-            <Layers className="w-4 h-4 shrink-0" />
+        <article className="rounded-[14px] bg-white/[0.04] border border-white/[0.09] p-4 lg:p-5 flex flex-col justify-between gap-2 min-w-0">
+          <div className="flex items-center gap-1.5 text-[#8F9490] text-[13px]">
+            <Layers className="w-4 h-4 shrink-0 text-[#FACC15]" />
             <span className="truncate">{t.kpiExclusive}</span>
           </div>
-          <span className="text-[24px] font-semibold tabular-nums" dir="ltr">
+          <span className="text-[22px] sm:text-[24px] font-semibold text-[#F4F4F2] tabular-nums" dir="ltr">
             {kpi.exclusive_count.toLocaleString('fr-FR')}
           </span>
         </article>
 
-        <article className="rounded-[14px] bg-white border border-[#ECEEF2] p-4 lg:p-5 flex flex-col justify-between gap-2">
-          <div className="flex items-center gap-1.5 text-[#71717A] text-[13px]">
-            <Clock className="w-4 h-4 shrink-0" />
+        <article className="rounded-[14px] bg-white/[0.04] border border-white/[0.09] p-4 lg:p-5 flex flex-col justify-between gap-2 min-w-0">
+          <div className="flex items-center gap-1.5 text-[#8F9490] text-[13px]">
+            <Clock className="w-4 h-4 shrink-0 text-[#FACC15]" />
             <span className="truncate">{t.kpiClosing}</span>
           </div>
-          <span className="text-[24px] font-semibold tabular-nums" dir="ltr">
+          <span className="text-[22px] sm:text-[24px] font-semibold text-[#F4F4F2] tabular-nums" dir="ltr">
             {kpi.closing_week.toLocaleString('fr-FR')}
           </span>
         </article>
 
-        <article className="rounded-[14px] bg-white border border-[#ECEEF2] p-4 lg:p-5 flex flex-col justify-between gap-2">
-          <div className="flex items-center gap-1.5 text-[#71717A] text-[13px]">
-            <Wallet className="w-4 h-4 shrink-0" />
+        <article className="rounded-[14px] bg-white/[0.04] border border-white/[0.09] p-4 lg:p-5 flex flex-col justify-between gap-2 min-w-0">
+          <div className="flex items-center gap-1.5 text-[#8F9490] text-[13px]">
+            <Wallet className="w-4 h-4 shrink-0 text-[#FACC15]" />
             <span className="truncate">{t.kpiVolume}</span>
           </div>
-          <span className="text-[22px] lg:text-[24px] font-semibold tabular-nums" dir="ltr">
+          <span className="text-[20px] sm:text-[22px] lg:text-[24px] font-semibold text-[#F4F4F2] tabular-nums" dir="ltr">
             {kpi.total_estimation_mad > 0
               ? `${(kpi.total_estimation_mad / 1_000_000).toFixed(1)} M DH`
               : '—'}
@@ -275,13 +275,13 @@ export function TendersWorkspace({
               <button
                 type="button"
                 onClick={() => setForMeActive((v) => !v)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium border whitespace-nowrap shrink-0 ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium border whitespace-nowrap shrink-0 transition-colors ${
                   forMeActive
-                    ? 'bg-[#EFF4FA] border-[#1A4B84] text-[#1A4B84]'
-                    : 'bg-white border-[#ECEEF2] text-[#52525B]'
+                    ? 'bg-[#1B3028] border-[#FACC15]/60 text-[#F4F4F2]'
+                    : 'bg-white/[0.04] border-white/[0.09] text-[#8F9490] hover:text-[#F4F4F2]'
                 }`}
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-[#1A4B84]" />
+                <span className={`w-1.5 h-1.5 rounded-full ${forMeActive ? 'bg-[#FACC15]' : 'bg-[#8F9490]'}`} />
                 <span>{t.forMe}</span>
               </button>
             )}
@@ -289,46 +289,46 @@ export function TendersWorkspace({
             <button
               type="button"
               onClick={() => setOpenPopover(openPopover === 'source' ? null : 'source')}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium border whitespace-nowrap shrink-0 ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium border whitespace-nowrap shrink-0 transition-colors ${
                 selectedSources.length > 0
-                  ? 'bg-[#EFF4FA] border-[#1A4B84]/40 text-[#1A4B84]'
-                  : 'bg-white border-[#ECEEF2] text-[#18181B]'
+                  ? 'bg-[#1B3028] border-[#2E5244] text-[#F4F4F2]'
+                  : 'bg-white/[0.04] border-white/[0.09] text-[#F4F4F2] hover:bg-white/[0.07]'
               }`}
             >
               <span>
                 {selectedSources.length === 0 ? 'Source: Toutes' : `Sources (${selectedSources.length})`}
               </span>
-              <ChevronDown className="w-3.5 h-3.5 text-[#71717A]" />
+              <ChevronDown className="w-3.5 h-3.5 text-[#8F9490]" />
             </button>
 
             <button
               type="button"
               onClick={() => setOpenPopover(openPopover === 'sector' ? null : 'sector')}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium border whitespace-nowrap shrink-0 ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium border whitespace-nowrap shrink-0 transition-colors ${
                 selectedSectors.length > 0
-                  ? 'bg-[#EFF4FA] border-[#1A4B84]/40 text-[#1A4B84]'
-                  : 'bg-white border-[#ECEEF2] text-[#18181B]'
+                  ? 'bg-[#1B3028] border-[#2E5244] text-[#F4F4F2]'
+                  : 'bg-white/[0.04] border-white/[0.09] text-[#F4F4F2] hover:bg-white/[0.07]'
               }`}
             >
               <span>
                 {selectedSectors.length === 0 ? "Secteur d'activité" : `Secteurs (${selectedSectors.length})`}
               </span>
-              <ChevronDown className="w-3.5 h-3.5 text-[#71717A]" />
+              <ChevronDown className="w-3.5 h-3.5 text-[#8F9490]" />
             </button>
 
             <button
               type="button"
               onClick={() => setOpenPopover(openPopover === 'region' ? null : 'region')}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium border whitespace-nowrap shrink-0 ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium border whitespace-nowrap shrink-0 transition-colors ${
                 selectedRegions.length > 0
-                  ? 'bg-[#EFF4FA] border-[#1A4B84]/40 text-[#1A4B84]'
-                  : 'bg-white border-[#ECEEF2] text-[#18181B]'
+                  ? 'bg-[#1B3028] border-[#2E5244] text-[#F4F4F2]'
+                  : 'bg-white/[0.04] border-white/[0.09] text-[#F4F4F2] hover:bg-white/[0.07]'
               }`}
             >
               <span>
                 {selectedRegions.length === 0 ? 'Région: 12 régions' : `Régions (${selectedRegions.length})`}
               </span>
-              <ChevronDown className="w-3.5 h-3.5 text-[#71717A]" />
+              <ChevronDown className="w-3.5 h-3.5 text-[#8F9490]" />
             </button>
 
             <button
@@ -337,9 +337,13 @@ export function TendersWorkspace({
                 setHideCancelled((v) => !v);
                 setPage(1);
               }}
-              className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#ECEEF2] px-3.5 py-1.5 text-[13px] font-medium whitespace-nowrap shrink-0"
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[13px] font-medium whitespace-nowrap shrink-0 transition-colors ${
+                hideCancelled
+                  ? 'bg-[#1B3028]/70 border-[#2E5244] text-[#F4F4F2]'
+                  : 'bg-white/[0.04] border-white/[0.09] text-[#8F9490]'
+              }`}
             >
-              <Check className={`w-3.5 h-3.5 ${hideCancelled ? 'text-[#059669]' : 'text-[#9CA3AF]'}`} />
+              <Check className={`w-3.5 h-3.5 ${hideCancelled ? 'text-[#FACC15]' : 'text-[#8F9490]'}`} />
               <span>{t.hideCancelled}</span>
             </button>
 
@@ -352,7 +356,7 @@ export function TendersWorkspace({
                   setSelectedRegions([]);
                   setForMeActive(false);
                 }}
-                className="inline-flex items-center gap-1 rounded-full bg-[#F4F5F7] px-3 py-1.5 text-[12px] font-medium text-[#52525B] whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1 rounded-full bg-white/[0.06] border border-white/[0.09] px-3 py-1.5 text-[12px] font-medium text-[#8F9490] hover:text-[#F4F4F2] whitespace-nowrap shrink-0 transition-colors"
               >
                 <X className="w-3 h-3" />
                 <span>Réinitialiser</span>
@@ -361,31 +365,31 @@ export function TendersWorkspace({
           </div>
 
           <div className="flex items-center justify-between lg:justify-end gap-3 shrink-0">
-            <span className="text-[13px] text-[#71717A] tabular-nums" dir="ltr">
+            <span className="text-[13px] text-[#8F9490] tabular-nums" dir="ltr">
               {total.toLocaleString('fr-FR')} marchés
             </span>
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as typeof sort)}
-              className="rounded-full bg-white border border-[#ECEEF2] px-3.5 py-1.5 text-[13px] font-medium text-[#18181B]"
+              className="rounded-full bg-[#141615] border border-white/[0.12] px-3.5 py-1.5 text-[13px] font-medium text-[#F4F4F2] focus:border-[#FACC15]/70 focus:outline-none"
             >
-              <option value="deadline_asc">Clôture proche</option>
-              <option value="recent">Récemment mis à jour</option>
-              <option value="budget_desc">Montant décroissant</option>
+              <option value="deadline_asc" className="bg-[#141615] text-[#F4F4F2]">Clôture proche</option>
+              <option value="recent" className="bg-[#141615] text-[#F4F4F2]">Récemment mis à jour</option>
+              <option value="budget_desc" className="bg-[#141615] text-[#F4F4F2]">Montant décroissant</option>
             </select>
           </div>
         </div>
 
         {/* Searchable Popovers */}
         {openPopover === 'source' && (
-          <div className="rounded-xl bg-white border border-[#ECEEF2] p-4 shadow-sm flex flex-col gap-3">
+          <div className="rounded-xl bg-[#141615] border border-white/[0.12] p-4 shadow-2xl flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[13px] font-semibold">Filtrer par portail (1, plusieurs ou tous)</span>
+              <span className="text-[13px] font-semibold text-[#F4F4F2]">Filtrer par portail (1, plusieurs ou tous)</span>
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={() => setSelectedSources([])}
-                  className="rounded-full bg-[#F4F5F7] px-3 py-1 text-[12px] font-medium"
+                  className="rounded-full bg-white/[0.06] border border-white/[0.09] px-3 py-1 text-[12px] font-medium text-[#F4F4F2] hover:bg-white/[0.10]"
                 >
                   Toutes les sources
                 </button>
@@ -396,14 +400,14 @@ export function TendersWorkspace({
                       facets.sources.filter((s) => s.overlap_mode === 'exclusive').map((s) => s.code)
                     )
                   }
-                  className="rounded-full bg-[#EEF2FF] text-[#3730A3] px-3 py-1 text-[12px] font-medium"
+                  className="rounded-full bg-[#1B3028] border border-[#2E5244] text-[#FACC15] px-3 py-1 text-[12px] font-medium hover:bg-[#234035]"
                 >
                   EEPs Exclusifs hors PMMP
                 </button>
                 <button
                   type="button"
                   onClick={() => setOpenPopover(null)}
-                  className="text-[12px] text-[#1A4B84] font-medium px-2"
+                  className="text-[12px] text-[#FACC15] hover:underline font-medium px-2"
                 >
                   Fermer
                 </button>
@@ -415,8 +419,10 @@ export function TendersWorkspace({
                 return (
                   <label
                     key={s.code}
-                    className={`rounded-lg border px-3 py-2 flex items-center justify-between gap-2 cursor-pointer text-[13px] ${
-                      checked ? 'bg-[#EFF4FA] border-[#1A4B84]' : 'border-[#ECEEF2]'
+                    className={`rounded-lg border px-3 py-2 flex items-center justify-between gap-2 cursor-pointer text-[13px] transition-colors ${
+                      checked
+                        ? 'bg-[#1B3028] border-[#2E5244] text-[#F4F4F2]'
+                        : 'bg-white/[0.03] border-white/[0.08] text-[#F4F4F2] hover:border-white/[0.16]'
                     }`}
                   >
                     <span className="flex items-center gap-2 min-w-0">
@@ -424,10 +430,11 @@ export function TendersWorkspace({
                         type="checkbox"
                         checked={checked}
                         onChange={() => toggleCsv(selectedSources, s.code, setSelectedSources)}
+                        className="accent-[#FACC15]"
                       />
                       <span className="truncate">{s.name}</span>
                     </span>
-                    <span className="text-[12px] text-[#71717A] tabular-nums">{s.tender_count}</span>
+                    <span className="text-[12px] text-[#8F9490] tabular-nums">{s.tender_count}</span>
                   </label>
                 );
               })}
@@ -436,16 +443,16 @@ export function TendersWorkspace({
         )}
 
         {openPopover === 'sector' && (
-          <div className="rounded-xl bg-white border border-[#ECEEF2] p-4 shadow-sm flex flex-col gap-3">
+          <div className="rounded-xl bg-[#141615] border border-white/[0.12] p-4 shadow-2xl flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2">
               <input
                 type="search"
                 value={sectorQuery}
                 onChange={(e) => setSectorQuery(e.target.value)}
                 placeholder="Rechercher un secteur, domaine ou nature BDC..."
-                className="flex-1 max-w-md rounded-lg bg-[#F8F9FB] border border-[#ECEEF2] px-3 py-1.5 text-[13px]"
+                className="flex-1 max-w-md rounded-lg bg-white/[0.04] border border-white/[0.09] px-3 py-1.5 text-[13px] text-[#F4F4F2] placeholder:text-[#8F9490] focus:border-[#FACC15]/70 focus:outline-none"
               />
-              <button type="button" onClick={() => setOpenPopover(null)} className="text-[12px] text-[#1A4B84] font-medium">
+              <button type="button" onClick={() => setOpenPopover(null)} className="text-[12px] text-[#FACC15] hover:underline font-medium">
                 Fermer
               </button>
             </div>
@@ -459,8 +466,10 @@ export function TendersWorkspace({
                   return (
                     <label
                       key={s.code}
-                      className={`rounded-lg border px-3 py-2 flex items-center justify-between gap-2 cursor-pointer text-[13px] ${
-                        checked ? 'bg-[#EFF4FA] border-[#1A4B84]' : 'border-[#ECEEF2]'
+                      className={`rounded-lg border px-3 py-2 flex items-center justify-between gap-2 cursor-pointer text-[13px] transition-colors ${
+                        checked
+                          ? 'bg-[#1B3028] border-[#2E5244] text-[#F4F4F2]'
+                          : 'bg-white/[0.03] border-white/[0.08] text-[#F4F4F2] hover:border-white/[0.16]'
                       }`}
                     >
                       <span className="flex items-center gap-2 min-w-0">
@@ -468,12 +477,13 @@ export function TendersWorkspace({
                           type="checkbox"
                           checked={checked}
                           onChange={() => toggleCsv(selectedSectors, s.code, setSelectedSectors)}
+                          className="accent-[#FACC15]"
                         />
-                        <span className={`${!s.parent_id ? 'font-medium' : 'ps-2 text-[#52525B]'} truncate`}>
+                        <span className={`${!s.parent_id ? 'font-medium text-[#F4F4F2]' : 'ps-2 text-[#8F9490]'} truncate`}>
                           {s.name_fr}
                         </span>
                       </span>
-                      <span className="text-[12px] text-[#71717A] tabular-nums">{s.tender_count}</span>
+                      <span className="text-[12px] text-[#8F9490] tabular-nums">{s.tender_count}</span>
                     </label>
                   );
                 })}
@@ -482,10 +492,10 @@ export function TendersWorkspace({
         )}
 
         {openPopover === 'region' && (
-          <div className="rounded-xl bg-white border border-[#ECEEF2] p-4 shadow-sm flex flex-col gap-3">
+          <div className="rounded-xl bg-[#141615] border border-white/[0.12] p-4 shadow-2xl flex flex-col gap-3">
             <div className="flex items-center justify-between">
-              <span className="text-[13px] font-semibold">12 Régions du Maroc</span>
-              <button type="button" onClick={() => setOpenPopover(null)} className="text-[12px] text-[#1A4B84] font-medium">
+              <span className="text-[13px] font-semibold text-[#F4F4F2]">12 Régions du Maroc</span>
+              <button type="button" onClick={() => setOpenPopover(null)} className="text-[12px] text-[#FACC15] hover:underline font-medium">
                 Fermer
               </button>
             </div>
@@ -495,8 +505,10 @@ export function TendersWorkspace({
                 return (
                   <label
                     key={r.code}
-                    className={`rounded-lg border px-3 py-2 flex items-center justify-between gap-2 cursor-pointer text-[13px] ${
-                      checked ? 'bg-[#EFF4FA] border-[#1A4B84]' : 'border-[#ECEEF2]'
+                    className={`rounded-lg border px-3 py-2 flex items-center justify-between gap-2 cursor-pointer text-[13px] transition-colors ${
+                      checked
+                        ? 'bg-[#1B3028] border-[#2E5244] text-[#F4F4F2]'
+                        : 'bg-white/[0.03] border-white/[0.08] text-[#F4F4F2] hover:border-white/[0.16]'
                     }`}
                   >
                     <span className="flex items-center gap-2 min-w-0">
@@ -504,10 +516,11 @@ export function TendersWorkspace({
                         type="checkbox"
                         checked={checked}
                         onChange={() => toggleCsv(selectedRegions, r.code, setSelectedRegions)}
+                        className="accent-[#FACC15]"
                       />
                       <span className="truncate">{r.name_fr}</span>
                     </span>
-                    <span className="text-[12px] text-[#71717A] tabular-nums">{r.tender_count}</span>
+                    <span className="text-[12px] text-[#8F9490] tabular-nums">{r.tender_count}</span>
                   </label>
                 );
               })}
@@ -521,11 +534,11 @@ export function TendersWorkspace({
         {/* Feed */}
         <section className="flex flex-col gap-4 min-w-0">
           {loading ? (
-            <div className="rounded-[14px] bg-white border border-[#ECEEF2] p-8 text-center text-[14px] text-[#71717A]">
+            <div className="rounded-[14px] bg-white/[0.04] border border-white/[0.09] p-8 text-center text-[14px] text-[#8F9490]">
               Chargement des marchés...
             </div>
           ) : items.length === 0 ? (
-            <div className="rounded-[14px] bg-white border border-[#ECEEF2] p-8 text-center text-[14px] text-[#71717A]">
+            <div className="rounded-[14px] bg-white/[0.04] border border-white/[0.09] p-8 text-center text-[14px] text-[#8F9490]">
               Aucun marché trouvé avec ces filtres.
             </div>
           ) : (
@@ -548,24 +561,24 @@ export function TendersWorkspace({
                       setMobileDetailOpen(true);
                     }
                   }}
-                  className={`rounded-[14px] bg-white p-4 lg:p-5 flex flex-col gap-3 cursor-pointer transition-colors min-w-0 ${
+                  className={`rounded-[14px] p-4 lg:p-5 flex flex-col gap-3 cursor-pointer transition-colors min-w-0 ${
                     selected
-                      ? 'border-[1.5px] border-[#1A4B84]'
-                      : 'border border-[#ECEEF2] hover:border-[#D4D8E0]'
+                      ? 'bg-[#1B3028]/35 border-[1.5px] border-[#FACC15]/80'
+                      : 'bg-white/[0.04] border border-white/[0.09] hover:border-white/[0.18] hover:bg-white/[0.06]'
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                       {item.reference && (
-                        <span className="rounded-md bg-[#F4F5F7] px-2 py-0.5 text-[12px] font-medium tabular-nums" dir="ltr">
+                        <span className="rounded-md bg-white/[0.06] border border-white/[0.09] px-2 py-0.5 text-[12px] font-medium text-[#F4F4F2] tabular-nums" dir="ltr">
                           {item.reference}
                         </span>
                       )}
                       <span
                         className={`rounded-full px-2.5 py-0.5 text-[12px] font-medium ${
                           item.overlap_mode === 'exclusive'
-                            ? 'bg-[#EEF2FF] text-[#3730A3]'
-                            : 'bg-[#F4F5F7] text-[#52525B]'
+                            ? 'bg-[#1B3028] border border-[#2E5244] text-[#FACC15]'
+                            : 'bg-white/[0.06] border border-white/[0.08] text-[#8F9490]'
                         }`}
                       >
                         {item.primary_source_name}
@@ -574,19 +587,19 @@ export function TendersWorkspace({
                       <span
                         className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-medium ${
                           item.status === 'cancelled'
-                            ? 'bg-[#FEF2F2] text-[#B91C1C]'
+                            ? 'bg-red-500/15 text-red-300 border border-red-500/30'
                             : item.status === 'modified'
-                            ? 'bg-[#FEF3C7] text-[#92400E]'
-                            : 'bg-[#ECFDF5] text-[#047857]'
+                            ? 'bg-[#FACC15]/15 text-[#FACC15] border border-[#FACC15]/30'
+                            : 'bg-[#1B3028] text-[#6EE7B7] border border-[#2E5244]'
                         }`}
                       >
                         <span
                           className={`w-1.5 h-1.5 rounded-full ${
                             item.status === 'cancelled'
-                              ? 'bg-[#DC2626]'
+                              ? 'bg-red-400'
                               : item.status === 'modified'
-                              ? 'bg-[#B45309]'
-                              : 'bg-[#059669]'
+                              ? 'bg-[#FACC15]'
+                              : 'bg-[#34D399]'
                           }`}
                         />
                         <span>
@@ -598,26 +611,26 @@ export function TendersWorkspace({
                         </span>
                       </span>
                     </div>
-                    <span className="text-[12px] text-[#71717A] tabular-nums" dir="ltr">
-                      {countdown ? `${countdown} · ` : ''}
+                    <span className="text-[12px] text-[#8F9490] tabular-nums" dir="ltr">
+                      {countdown ? <span className="text-[#FACC15] font-medium">{countdown} · </span> : ''}
                       {formatShortDate(item.deadline_at)}
                     </span>
                   </div>
 
-                  <h2 className="text-[15px] font-semibold leading-snug text-[#18181B] line-clamp-2" dir="auto">
+                  <h2 className="text-[15px] font-semibold leading-snug text-[#F4F4F2] line-clamp-2" dir="auto">
                     {item.title}
                   </h2>
 
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-                    <span className="text-[13px] text-[#52525B]" dir="auto">
+                    <span className="text-[13px] text-[#8F9490]" dir="auto">
                       {item.buyer_name || item.primary_source_name}
                       {item.region_name_fr ? ` · ${item.region_name_fr}` : ''}
                     </span>
                     <div className="flex items-center gap-2 shrink-0 text-[13px] tabular-nums" dir="ltr">
                       {item.estimation_mad ? (
-                        <span className="font-semibold text-[#18181B]">{formatMad(item.estimation_mad, item.currency)}</span>
+                        <span className="font-semibold text-[#F4F4F2]">{formatMad(item.estimation_mad, item.currency)}</span>
                       ) : item.caution_mad ? (
-                        <span className="font-semibold text-[#18181B]">Caution {formatMad(item.caution_mad, item.currency)}</span>
+                        <span className="font-semibold text-[#F4F4F2]">Caution {formatMad(item.caution_mad, item.currency)}</span>
                       ) : null}
                     </div>
                   </div>
@@ -632,18 +645,18 @@ export function TendersWorkspace({
                 type="button"
                 disabled={page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="rounded-lg bg-white border border-[#ECEEF2] px-3.5 py-1.5 text-[13px] disabled:opacity-50"
+                className="rounded-lg bg-white/[0.04] border border-white/[0.09] px-3.5 py-1.5 text-[13px] text-[#F4F4F2] hover:bg-white/[0.08] disabled:opacity-40"
               >
                 Précédent
               </button>
-              <span className="text-[13px] text-[#71717A] tabular-nums">
+              <span className="text-[13px] text-[#8F9490] tabular-nums">
                 Page {page} / {Math.ceil(total / 20)}
               </span>
               <button
                 type="button"
                 disabled={page * 20 >= total}
                 onClick={() => setPage((p) => p + 1)}
-                className="rounded-lg bg-white border border-[#ECEEF2] px-3.5 py-1.5 text-[13px] disabled:opacity-50"
+                className="rounded-lg bg-white/[0.04] border border-white/[0.09] px-3.5 py-1.5 text-[13px] text-[#F4F4F2] hover:bg-white/[0.08] disabled:opacity-40"
               >
                 Suivant
               </button>
@@ -655,91 +668,91 @@ export function TendersWorkspace({
         <aside
           className={`${
             mobileDetailOpen
-              ? 'fixed inset-0 z-40 overflow-y-auto bg-[#FCFCFD] p-5 pb-24 lg:static lg:inset-auto lg:z-auto lg:overflow-visible lg:bg-white lg:p-7'
-              : 'hidden lg:flex lg:p-7'
-          } rounded-none lg:rounded-2xl bg-white border border-[#ECEEF2] flex-col gap-6 min-w-0`}
+              ? 'fixed inset-0 z-40 overflow-y-auto bg-[#0D0E0D] p-4 sm:p-5 pb-24 lg:static lg:inset-auto lg:z-auto lg:overflow-visible lg:bg-white/[0.04] lg:p-7'
+              : 'hidden lg:flex lg:p-7 lg:bg-white/[0.04]'
+          } rounded-none lg:rounded-2xl border-0 lg:border lg:border-white/[0.09] flex-col gap-6 min-w-0`}
         >
           {mobileDetailOpen && (
             <button
               type="button"
               onClick={() => setMobileDetailOpen(false)}
-              className="lg:hidden self-start inline-flex items-center gap-1.5 rounded-lg bg-white border border-[#ECEEF2] px-3 py-1.5 text-[13px] font-medium"
+              className="lg:hidden self-start inline-flex items-center gap-1.5 rounded-lg bg-white/[0.04] border border-white/[0.10] px-3 py-1.5 text-[13px] font-medium text-[#F4F4F2]"
             >
               <X className="w-4 h-4" />
               <span>Retour aux résultats</span>
             </button>
           )}
           {!activeTender ? (
-            <p className="text-[14px] text-[#71717A]">Sélectionnez un marché pour afficher ses détails.</p>
+            <p className="text-[14px] text-[#8F9490]">Sélectionnez un marché pour afficher ses détails.</p>
           ) : (
             <>
-              <header className="flex flex-col gap-3 pb-5 border-b border-[#ECEEF2]">
+              <header className="flex flex-col gap-3 pb-5 border-b border-white/[0.09]">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="rounded-full bg-[#EFF4FA] text-[#1A4B84] px-3 py-1 text-[12px] font-medium">
+                  <span className="rounded-full bg-[#1B3028] border border-[#2E5244] text-[#FACC15] px-3 py-1 text-[12px] font-medium">
                     {activeTender.primary_source_name}
                   </span>
-                  <span className="text-[12.5px] font-medium text-[#71717A] tabular-nums" dir="ltr">
+                  <span className="text-[12.5px] font-medium text-[#8F9490] tabular-nums" dir="ltr">
                     {activeTender.reference || activeTender.tender_kind.toUpperCase()}
                   </span>
                 </div>
-                <h2 className="text-[18px] font-semibold leading-snug text-[#18181B]" dir="auto">
+                <h2 className="text-[18px] font-semibold leading-snug text-[#F4F4F2]" dir="auto">
                   {activeTender.title}
                 </h2>
-                <p className="text-[13.5px] text-[#52525B]" dir="auto">
+                <p className="text-[13.5px] text-[#8F9490]" dir="auto">
                   {activeTender.buyer_name || activeTender.primary_source_name}
                   {activeTender.location_raw ? ` · ${activeTender.location_raw}` : ''}
                 </p>
               </header>
 
               {/* Calm 2x2 Key-Value Metrics Surface */}
-              <div className="rounded-xl bg-[#FAF9F7] border border-[#ECEEF2] p-4 sm:p-5 grid grid-cols-2 gap-x-6 gap-y-4">
-                <div className="flex flex-col gap-1">
-                  <span className="text-[12px] text-[#71717A]">{t.caution}</span>
-                  <span className="text-[14.5px] font-semibold text-[#18181B] tabular-nums" dir="ltr">
+              <div className="rounded-xl bg-white/[0.03] border border-white/[0.08] p-4 sm:p-5 grid grid-cols-2 gap-x-4 sm:gap-x-6 gap-y-4">
+                <div className="flex flex-col gap-1 min-w-0">
+                  <span className="text-[12px] text-[#8F9490]">{t.caution}</span>
+                  <span className="text-[14px] sm:text-[14.5px] font-semibold text-[#F4F4F2] tabular-nums break-words" dir="ltr">
                     {activeTender.caution_mad ? (
                       formatMad(activeTender.caution_mad, activeTender.currency)
                     ) : (
-                      <span className="font-normal text-[#9CA3AF]">Non publiée</span>
+                      <span className="font-normal text-[#8F9490]">Non publiée</span>
                     )}
                   </span>
                 </div>
-                <div className="flex flex-col gap-1">
-                  <span className="text-[12px] text-[#71717A]">{t.deadline}</span>
-                  <span className="text-[14.5px] font-semibold text-[#18181B] tabular-nums" dir="ltr">
+                <div className="flex flex-col gap-1 min-w-0">
+                  <span className="text-[12px] text-[#8F9490]">{t.deadline}</span>
+                  <span className="text-[14px] sm:text-[14.5px] font-semibold text-[#F4F4F2] tabular-nums" dir="ltr">
                     {formatShortDate(activeTender.deadline_at)}
                   </span>
                 </div>
-                <div className="flex flex-col gap-1">
-                  <span className="text-[12px] text-[#71717A]">{t.estimation}</span>
-                  <span className="text-[14.5px] font-semibold text-[#18181B] tabular-nums" dir="ltr">
+                <div className="flex flex-col gap-1 min-w-0">
+                  <span className="text-[12px] text-[#8F9490]">{t.estimation}</span>
+                  <span className="text-[14px] sm:text-[14.5px] font-semibold text-[#FACC15] tabular-nums break-words" dir="ltr">
                     {activeTender.estimation_mad ? (
                       formatMad(activeTender.estimation_mad, activeTender.currency)
                     ) : (
-                      <span className="font-normal text-[#9CA3AF]">Non publiée</span>
+                      <span className="font-normal text-[#8F9490]">Non publiée</span>
                     )}
                   </span>
                 </div>
-                <div className="flex flex-col gap-1">
-                  <span className="text-[12px] text-[#71717A]">{t.modality}</span>
-                  <span className="text-[14.5px] font-semibold text-[#18181B] uppercase">
+                <div className="flex flex-col gap-1 min-w-0">
+                  <span className="text-[12px] text-[#8F9490]">{t.modality}</span>
+                  <span className="text-[14px] sm:text-[14.5px] font-semibold text-[#F4F4F2] uppercase">
                     {activeTender.procedure_type || 'AOO'}
                   </span>
                 </div>
               </div>
 
               {p25 && p75 && (
-                <section className="rounded-xl bg-white border border-[#ECEEF2] p-4 sm:p-5 flex flex-col gap-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[13px] font-medium text-[#18181B]">{t.benchmarkTitle}</span>
-                    <span className="text-[13px] font-semibold text-[#1A4B84] tabular-nums" dir="ltr">
+                <section className="rounded-xl bg-white/[0.03] border border-white/[0.08] p-4 sm:p-5 flex flex-col gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[13px] font-medium text-[#F4F4F2]">{t.benchmarkTitle}</span>
+                    <span className="text-[13px] font-semibold text-[#FACC15] tabular-nums" dir="ltr">
                       {formatMad(p25)} – {formatMad(p75)}
                     </span>
                   </div>
-                  <div className="relative h-2 w-full rounded-full bg-[#F4F5F7] overflow-hidden">
-                    <div className="absolute top-0 bottom-0 left-1/4 w-1/2 rounded-full bg-[#EFF4FA] border border-[#1A4B84]/40" />
-                    <div className="absolute top-0 bottom-0 left-1/2 w-1 rounded-full bg-[#1A4B84]" />
+                  <div className="relative h-2 w-full rounded-full bg-white/[0.08] overflow-hidden">
+                    <div className="absolute top-0 bottom-0 left-1/4 w-1/2 rounded-full bg-[#1B3028] border border-[#FACC15]/50" />
+                    <div className="absolute top-0 bottom-0 left-1/2 w-1 rounded-full bg-[#FACC15]" />
                   </div>
-                  <div className="flex flex-wrap items-center justify-between gap-1 text-[12px] text-[#71717A] tabular-nums" dir="ltr">
+                  <div className="flex flex-wrap items-center justify-between gap-1 text-[12px] text-[#8F9490] tabular-nums" dir="ltr">
                     <span>P25 : {formatMad(p25)}</span>
                     <span>P75 : {formatMad(p75)}</span>
                   </div>
@@ -751,7 +764,7 @@ export function TendersWorkspace({
                   href={activeTender.source_url}
                   target="_blank"
                   rel="noreferrer"
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#1A4B84] text-white px-4 py-2.5 text-[14px] font-medium hover:bg-[#143A66] transition-colors"
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#FACC15] text-[#0D0E0D] px-4 py-2.5 text-[14px] font-semibold hover:bg-[#FDE047] transition-colors"
                 >
                   <span>{t.downloadDce}</span>
                   <ExternalLink className="w-4 h-4 opacity-90" />
@@ -761,22 +774,22 @@ export function TendersWorkspace({
                   <button
                     type="button"
                     onClick={() => handleFollow(activeTender.id)}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-white border border-[#ECEEF2] px-3 py-2 text-[13px] font-medium text-[#18181B] hover:bg-[#FAF9F7] transition-colors"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-white/[0.04] border border-white/[0.09] px-3 py-2 text-[13px] font-medium text-[#F4F4F2] hover:bg-white/[0.08] transition-colors"
                   >
-                    <Bookmark className="w-4 h-4 text-[#71717A]" />
+                    <Bookmark className="w-4 h-4 text-[#FACC15]" />
                     <span>{t.follow}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => handleAlertFromTender(activeTender)}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-white border border-[#ECEEF2] px-3 py-2 text-[13px] font-medium text-[#18181B] hover:bg-[#FAF9F7] transition-colors"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-white/[0.04] border border-white/[0.09] px-3 py-2 text-[13px] font-medium text-[#F4F4F2] hover:bg-white/[0.08] transition-colors"
                   >
-                    <Bell className="w-4 h-4 text-[#71717A]" />
+                    <Bell className="w-4 h-4 text-[#FACC15]" />
                     <span>{t.createAlert}</span>
                   </button>
                 </div>
 
-                {actionToast && <p className="text-[12.5px] text-[#1A4B84] font-medium">{actionToast}</p>}
+                {actionToast && <p className="text-[12.5px] text-[#FACC15] font-medium">{actionToast}</p>}
               </div>
 
               {activeTender.tender_kind === 'ao' && (
@@ -788,8 +801,8 @@ export function TendersWorkspace({
               )}
 
               {detail?.documents && detail.documents.length > 0 && (
-                <section className="rounded-xl bg-[#FAF9F7] border border-[#ECEEF2] p-4 flex flex-col gap-2.5">
-                  <span className="text-[12.5px] font-semibold text-[#18181B]">
+                <section className="rounded-xl bg-white/[0.03] border border-white/[0.08] p-4 flex flex-col gap-2.5">
+                  <span className="text-[12.5px] font-semibold text-[#F4F4F2]">
                     Pièces &amp; Dossiers ({detail.documents.length})
                   </span>
                   <div className="flex flex-col gap-1.5">
@@ -799,10 +812,10 @@ export function TendersWorkspace({
                         href={doc.source_url}
                         target="_blank"
                         rel="noreferrer"
-                        className="flex items-center justify-between gap-2 rounded-lg bg-white border border-[#ECEEF2] px-3 py-2 text-[12.5px] text-[#1A4B84] hover:border-[#1A4B84]/40 transition-colors"
+                        className="flex items-center justify-between gap-2 rounded-lg bg-white/[0.04] border border-white/[0.09] px-3 py-2 text-[12.5px] text-[#F4F4F2] hover:border-[#FACC15]/50 hover:text-[#FACC15] transition-colors"
                       >
                         <span className="truncate">{doc.title || doc.doc_type.toUpperCase()}</span>
-                        <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                        <ExternalLink className="w-3.5 h-3.5 shrink-0 text-[#8F9490]" />
                       </a>
                     ))}
                   </div>
@@ -810,8 +823,8 @@ export function TendersWorkspace({
               )}
 
               {detail?.linked_sources && detail.linked_sources.length > 1 && (
-                <section className="flex flex-col gap-2 pt-2 border-t border-[#ECEEF2]">
-                  <span className="text-[12px] font-medium text-[#71717A]">
+                <section className="flex flex-col gap-2 pt-2 border-t border-white/[0.09]">
+                  <span className="text-[12px] font-medium text-[#8F9490]">
                     Également publié sur
                   </span>
                   <div className="flex flex-wrap gap-2">
@@ -821,10 +834,10 @@ export function TendersWorkspace({
                         href={ls.url || activeTender.source_url}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 rounded-full bg-[#F4F5F7] px-3 py-1 text-[12px] font-medium text-[#18181B] hover:text-[#1A4B84]"
+                        className="inline-flex items-center gap-1 rounded-full bg-white/[0.04] border border-white/[0.09] px-3 py-1 text-[12px] font-medium text-[#F4F4F2] hover:border-[#FACC15]/50 hover:text-[#FACC15] transition-colors"
                       >
                         <span>{ls.name}</span>
-                        <ExternalLink className="w-3 h-3 opacity-60" />
+                        <ExternalLink className="w-3 h-3 opacity-70" />
                       </a>
                     ))}
                   </div>
@@ -832,23 +845,23 @@ export function TendersWorkspace({
               )}
 
               {detail?.versions && detail.versions.some((v) => v.version_no > 1 || v.change_type !== 'initial') && (
-                <section className="rounded-xl bg-[#FFFBEB] border border-[#FDE68A] p-4 flex flex-col gap-1.5">
-                  <span className="text-[12.5px] font-semibold text-[#92400E]">
+                <section className="rounded-xl bg-[#FACC15]/10 border border-[#FACC15]/30 p-4 flex flex-col gap-1.5">
+                  <span className="text-[12.5px] font-semibold text-[#FACC15]">
                     Rectificatifs détectés ({detail.versions.length - 1})
                   </span>
                   {detail.versions
                     .filter((v) => v.version_no > 1 || v.change_type !== 'initial')
                     .slice(0, 3)
                     .map((v) => (
-                      <span key={v.version_no} className="text-[12px] text-[#92400E] tabular-nums">
+                      <span key={v.version_no} className="text-[12px] text-[#F4F4F2] tabular-nums">
                         v{v.version_no} · {v.change_type} · {formatShortDate(v.detected_at)}
                       </span>
                     ))}
                 </section>
               )}
 
-              <footer className="pt-4 border-t border-[#ECEEF2]">
-                <p className="text-[12px] text-[#71717A] leading-relaxed">{t.disclaimer}</p>
+              <footer className="pt-4 border-t border-white/[0.09]">
+                <p className="text-[12px] text-[#8F9490] leading-relaxed">{t.disclaimer}</p>
               </footer>
             </>
           )}

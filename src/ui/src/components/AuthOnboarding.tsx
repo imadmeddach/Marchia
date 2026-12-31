@@ -255,40 +255,64 @@ export function AuthOnboarding({
     }
 
     return (
-      <div className="min-h-screen bg-[#FAF9F7] text-[#18181B] flex flex-col justify-between">
-        <header className="px-4 sm:px-8 h-16 flex items-center justify-between">
+      <div className="relative min-h-screen bg-[#0D0E0D] text-[#F4F4F2] flex flex-col justify-between overflow-x-hidden">
+        {/* Subtle Ambient Obsidian / Forest Slate / Gold Glow */}
+        <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden">
+          <div
+            className="absolute -top-36 -left-24 h-[420px] w-[420px] rounded-full blur-3xl opacity-55"
+            style={{
+              background: 'radial-gradient(circle, rgba(27,48,40,0.7) 0%, transparent 70%)',
+            }}
+          />
+          <div
+            className="absolute top-1/4 -right-28 h-[360px] w-[360px] rounded-full blur-3xl opacity-25"
+            style={{
+              background: 'radial-gradient(circle, rgba(250,204,21,0.16) 0%, transparent 70%)',
+            }}
+          />
+          <div
+            className="absolute inset-0 opacity-[0.22]"
+            style={{
+              backgroundImage:
+                'radial-gradient(circle at 1px 1px, rgba(255,255,255,0.14) 1px, transparent 0)',
+              backgroundSize: '28px 28px',
+            }}
+          />
+        </div>
+
+        <header className="relative z-10 px-4 sm:px-8 h-16 flex items-center justify-between">
           <button type="button" onClick={() => onNavigate('home')} className="flex items-center">
-            <MarchiaLogo variant="light" />
+            <MarchiaLogo variant="dark" />
           </button>
           <button
             type="button"
             onClick={() => onNavigate('assistant')}
-            className="text-[13px] font-medium text-[#52525B] hover:text-[#111111] transition-colors"
+            className="text-[13px] font-medium text-[#8F9490] hover:text-[#F4F4F2] transition-colors"
           >
             Assistant IA →
           </button>
         </header>
 
-        <main className="flex-1 flex items-center justify-center px-4 py-8">
-          <div className="w-full max-w-[420px] rounded-2xl bg-white border border-[#E5E7EB] shadow-[0_8px_36px_rgba(15,23,42,0.06)] p-6 sm:p-8 flex flex-col gap-5">
+        <main className="relative z-10 flex-1 flex items-center justify-center px-4 py-8">
+          <div className="w-full max-w-[420px] rounded-2xl bg-[rgba(255,255,255,0.04)] backdrop-blur-xl border border-white/10 shadow-[0_24px_64px_rgba(0,0,0,0.6)] p-5 sm:p-8 flex flex-col gap-5">
             <div className="flex flex-col gap-1.5 text-center">
-              <h1 className="text-[22px] font-semibold tracking-tight text-[#111111]">
+              <h1 className="text-[22px] font-semibold tracking-tight text-[#F4F4F2]">
                 Connexion à Marchia
               </h1>
-              <p className="text-[13.5px] text-[#71717A]">
+              <p className="text-[13.5px] text-[#8F9490]">
                 Accédez à votre Assistant IA, Scan Normal et suivis.
               </p>
             </div>
 
             {/* Clean Mode Toggle */}
-            <div className="grid grid-cols-2 rounded-xl bg-[#F4F5F7] p-1 border border-[#ECEEF2]">
+            <div className="grid grid-cols-2 rounded-xl bg-[rgba(255,255,255,0.04)] p-1 border border-white/10">
               <button
                 type="button"
                 onClick={() => {
                   setMode('login');
                   setStatusMsg(null);
                 }}
-                className="rounded-lg py-2 text-[13px] font-medium transition-all bg-white text-[#111111] shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
+                className="rounded-lg py-2 text-[13px] font-medium transition-all bg-[#1B3028] text-[#F4F4F2] border border-[#FACC15]/25 shadow-[0_1px_4px_rgba(0,0,0,0.4)]"
               >
                 Connexion
               </button>
@@ -298,7 +322,7 @@ export function AuthOnboarding({
                   setMode('signup');
                   setStatusMsg(null);
                 }}
-                className="rounded-lg py-2 text-[13px] font-medium transition-all text-[#71717A] hover:text-[#18181B]"
+                className="rounded-lg py-2 text-[13px] font-medium transition-all text-[#8F9490] hover:text-[#F4F4F2]"
               >
                 Inscription
               </button>
@@ -309,23 +333,23 @@ export function AuthOnboarding({
               type="button"
               disabled={googleLoading || saving}
               onClick={handleGoogleAuth}
-              className="w-full h-11 rounded-xl bg-white border border-[#D4D8E0] hover:bg-[#F8F9FB] hover:border-[#A1A1AA] text-[13.5px] font-medium text-[#18181B] flex items-center justify-center gap-2.5 transition-colors disabled:opacity-60"
+              className="w-full h-11 rounded-xl bg-[rgba(255,255,255,0.04)] border border-white/10 hover:bg-[#1B3028]/60 hover:border-white/20 text-[13.5px] font-medium text-[#F4F4F2] flex items-center justify-center gap-2.5 transition-colors disabled:opacity-60"
             >
               <GoogleMark />
               <span>{googleLoading ? 'Redirection vers Google...' : 'Continuer avec Google'}</span>
             </button>
 
-            <div className="relative flex items-center justify-center">
-              <div className="w-full border-t border-[#ECEEF2]" />
-              <span className="bg-white px-3 text-[12px] text-[#9CA3AF] whitespace-nowrap">
+            <div className="flex items-center gap-3">
+              <div className="h-px flex-1 bg-white/10" />
+              <span className="text-[12px] text-[#8F9490] whitespace-nowrap">
                 ou par e-mail
               </span>
-              <div className="w-full border-t border-[#ECEEF2]" />
+              <div className="h-px flex-1 bg-white/10" />
             </div>
 
             <form onSubmit={handleLoginSubmit} className="flex flex-col gap-3.5">
               <div className="flex flex-col gap-1.5">
-                <label htmlFor="auth-email" className="text-[12.5px] font-medium text-[#3F3F46]">
+                <label htmlFor="auth-email" className="text-[12.5px] font-medium text-[#F4F4F2]">
                   Adresse e-mail
                 </label>
                 <input
@@ -336,12 +360,12 @@ export function AuthOnboarding({
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="nom@entreprise.ma"
                   dir="ltr"
-                  className="w-full h-10 rounded-xl bg-[#F8F9FB] border border-[#E5E7EB] px-3.5 text-[13.5px] text-[#18181B] focus:bg-white focus:border-[#111111] focus:outline-none"
+                  className="w-full h-10 rounded-xl bg-[rgba(255,255,255,0.04)] border border-white/10 px-3.5 text-[13.5px] text-[#F4F4F2] placeholder:text-[#8F9490] focus:bg-[#141615] focus:border-[#FACC15]/60 focus:outline-none transition-colors"
                 />
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label htmlFor="auth-password" className="text-[12.5px] font-medium text-[#3F3F46]">
+                <label htmlFor="auth-password" className="text-[12.5px] font-medium text-[#F4F4F2]">
                   Mot de passe
                 </label>
                 <input
@@ -351,12 +375,12 @@ export function AuthOnboarding({
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full h-10 rounded-xl bg-[#F8F9FB] border border-[#E5E7EB] px-3.5 text-[13.5px] text-[#18181B] focus:bg-white focus:border-[#111111] focus:outline-none"
+                  className="w-full h-10 rounded-xl bg-[rgba(255,255,255,0.04)] border border-white/10 px-3.5 text-[13.5px] text-[#F4F4F2] placeholder:text-[#8F9490] focus:bg-[#141615] focus:border-[#FACC15]/60 focus:outline-none transition-colors"
                 />
               </div>
 
               {statusMsg && (
-                <p className={`text-[12.5px] font-medium ${savedOk ? 'text-[#047857]' : 'text-[#B91C1C]'}`}>
+                <p className={`text-[12.5px] font-medium ${savedOk ? 'text-[#34D399]' : 'text-[#F87171]'}`}>
                   {statusMsg}
                 </p>
               )}
@@ -364,34 +388,34 @@ export function AuthOnboarding({
               <button
                 type="submit"
                 disabled={saving || googleLoading}
-                className="mt-1 w-full h-11 rounded-xl bg-[#111111] text-white text-[13.5px] font-medium hover:bg-slate-800 disabled:opacity-60 transition-colors"
+                className="mt-1 w-full h-11 rounded-xl bg-[#FACC15] text-[#0D0E0D] text-[13.5px] font-semibold hover:bg-[#FDE047] disabled:opacity-60 transition-colors shadow-[0_6px_20px_rgba(250,204,21,0.18)]"
               >
                 {saving ? 'Connexion...' : 'Se connecter'}
               </button>
             </form>
 
-            <div className="pt-2 border-t border-[#ECEEF2] text-center">
+            <div className="pt-2 border-t border-white/10 text-center">
               <button
                 type="button"
                 onClick={() => {
                   setStatusMsg(null);
                   setMode('signup');
                 }}
-                className="text-[13px] text-[#71717A] hover:text-[#18181B] transition-colors"
+                className="text-[13px] text-[#8F9490] hover:text-[#F4F4F2] transition-colors"
               >
                 Pas encore de compte ?{' '}
-                <span className="font-semibold text-[#1A4B84] hover:underline">Créer un compte</span>
+                <span className="font-semibold text-[#FACC15] hover:underline">Créer un compte</span>
               </button>
             </div>
           </div>
         </main>
 
-        <footer className="py-5 px-4 text-center text-[12px] text-[#71717A] flex flex-wrap items-center justify-center gap-4">
-          <button type="button" onClick={() => onNavigate('privacy')} className="hover:text-[#18181B]">
+        <footer className="relative z-10 py-5 px-4 text-center text-[12px] text-[#8F9490] flex flex-wrap items-center justify-center gap-4">
+          <button type="button" onClick={() => onNavigate('privacy')} className="hover:text-[#F4F4F2] transition-colors">
             Confidentialité (Loi n° 09-08)
           </button>
           <span>·</span>
-          <button type="button" onClick={() => onNavigate('home')} className="hover:text-[#18181B]">
+          <button type="button" onClick={() => onNavigate('home')} className="hover:text-[#F4F4F2] transition-colors">
             Retour à l&apos;accueil
           </button>
         </footer>
@@ -415,20 +439,20 @@ export function AuthOnboarding({
     <div
       className={
         inShell
-          ? 'flex-1 flex flex-col min-w-0 max-w-full overflow-x-hidden'
-          : 'min-h-screen bg-[#FCFCFD] text-[#18181B] w-full max-w-full overflow-x-hidden'
+          ? 'flex-1 flex flex-col min-w-0 max-w-full overflow-x-hidden bg-[#0D0E0D] text-[#F4F4F2]'
+          : 'min-h-screen bg-[#0D0E0D] text-[#F4F4F2] w-full max-w-full overflow-x-hidden'
       }
     >
       {!inShell && (
-        <header className="h-16 bg-[#FCFCFD] border-b border-[#ECEEF2] px-4 lg:px-9 flex items-center justify-between">
+        <header className="h-16 bg-[#0D0E0D] border-b border-white/10 px-4 lg:px-9 flex items-center justify-between">
           <button type="button" onClick={() => onNavigate('home')} className="flex items-center">
-            <MarchiaLogo variant="light" />
+            <MarchiaLogo variant="dark" />
           </button>
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => onNavigate('assistant')}
-              className="text-[13px] font-medium text-[#1A4B84] hover:underline"
+              className="text-[13px] font-medium text-[#FACC15] hover:underline"
             >
               Assistant IA
             </button>
@@ -437,13 +461,13 @@ export function AuthOnboarding({
       )}
 
       <div className="flex-1 px-4 py-6 lg:px-10 lg:py-8 pb-10 max-w-[1040px] w-full mx-auto flex flex-col gap-6 min-w-0">
-        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#ECEEF2] pb-4">
-          <h1 className="text-[20px] font-semibold tracking-tight text-[#18181B]">
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
+          <h1 className="text-[20px] font-semibold tracking-tight text-[#F4F4F2]">
             Compte &amp; Profil
           </h1>
           <div className="flex flex-wrap items-center gap-2">
             {statusMsg && (
-              <span className={`text-[12.5px] font-medium ${savedOk ? 'text-[#047857]' : 'text-[#B91C1C]'}`}>
+              <span className={`text-[12.5px] font-medium ${savedOk ? 'text-[#34D399]' : 'text-[#F87171]'}`}>
                 {statusMsg}
               </span>
             )}
@@ -451,7 +475,7 @@ export function AuthOnboarding({
               type="button"
               disabled={saving}
               onClick={() => handleProfileSave()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-white border border-[#ECEEF2] px-3.5 py-1.5 text-[13px] font-medium text-[#18181B] hover:bg-[#F8F9FB] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[rgba(255,255,255,0.04)] border border-white/10 px-3.5 py-1.5 text-[13px] font-medium text-[#F4F4F2] hover:bg-white/[0.08] disabled:opacity-50 transition-colors"
             >
               <Save className="w-3.5 h-3.5" />
               <span>{saving ? 'Enregistrement...' : 'Enregistrer'}</span>
@@ -460,7 +484,7 @@ export function AuthOnboarding({
               type="button"
               disabled={saving}
               onClick={() => handleProfileSave('normal')}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1A4B84] text-white px-3.5 py-1.5 text-[13px] font-medium hover:bg-[#143A66] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#FACC15] text-[#0D0E0D] px-3.5 py-1.5 text-[13px] font-semibold hover:bg-[#FDE047] disabled:opacity-50 transition-colors"
             >
               <Zap className="w-3.5 h-3.5" />
               <span>Enregistrer &amp; Scan Normal</span>
@@ -471,13 +495,13 @@ export function AuthOnboarding({
         <div className="flex flex-col md:flex-row gap-6 md:gap-8 items-start min-w-0 w-full">
           <aside className="w-full min-w-0 md:w-56 shrink-0 flex flex-col gap-3">
             <div className="relative flex items-center">
-              <Search className="w-3.5 h-3.5 text-[#9CA3AF] absolute start-3 pointer-events-none" />
+              <Search className="w-3.5 h-3.5 text-[#8F9490] absolute start-3 pointer-events-none" />
               <input
                 type="search"
                 value={navSearch}
                 onChange={(e) => setNavSearch(e.target.value)}
                 placeholder="Rechercher"
-                className="w-full rounded-lg bg-[#F4F5F7] border border-transparent focus:border-[#D4D8E0] focus:bg-white ps-8 pe-3 py-1.5 text-[13px] placeholder:text-[#9CA3AF] focus:outline-none"
+                className="w-full rounded-lg bg-[rgba(255,255,255,0.04)] border border-white/10 focus:border-[#FACC15]/50 focus:bg-[#141615] ps-8 pe-3 py-1.5 text-[13px] text-[#F4F4F2] placeholder:text-[#8F9490] focus:outline-none"
               />
             </div>
 
@@ -489,13 +513,13 @@ export function AuthOnboarding({
                     key={id}
                     type="button"
                     onClick={() => setSection(id)}
-                    className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13.5px] whitespace-nowrap transition-colors ${
+                    className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13.5px] whitespace-nowrap border transition-colors ${
                       active
-                        ? 'bg-[#F4F5F7] text-[#18181B] font-medium'
-                        : 'text-[#52525B] hover:bg-[#F8F9FB] hover:text-[#18181B]'
+                        ? 'bg-[#1B3028] border-[#FACC15]/25 text-[#F4F4F2] font-medium'
+                        : 'border-transparent text-[#8F9490] hover:bg-[rgba(255,255,255,0.04)] hover:text-[#F4F4F2]'
                     }`}
                   >
-                    <Icon className="w-4 h-4 shrink-0 text-[#71717A]" />
+                    <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#FACC15]' : 'text-[#8F9490]'}`} />
                     <span>{label}</span>
                   </button>
                 );
@@ -506,31 +530,31 @@ export function AuthOnboarding({
           <main className="flex-1 min-w-0 w-full">
             {section === 'identity' && (
               <section className="flex flex-col">
-                <h2 className="text-[16px] font-semibold text-[#18181B] pb-3">Profil entreprise</h2>
-                <div className="divide-y divide-[#ECEEF2] border-t border-[#ECEEF2]">
+                <h2 className="text-[16px] font-semibold text-[#F4F4F2] pb-3">Profil entreprise</h2>
+                <div className="divide-y divide-white/10 border-t border-white/10">
                   <div className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <label className="text-[14px] text-[#18181B]">Raison sociale / Entreprise</label>
+                    <label className="text-[14px] text-[#F4F4F2]">Raison sociale / Entreprise</label>
                     <input
                       type="text"
                       value={companyName}
                       onChange={(e) => setCompanyName(e.target.value)}
                       placeholder="Ex : Atlas Travaux SARL"
-                      className="w-full sm:w-72 rounded-lg bg-[#F4F5F7] border border-[#ECEEF2] px-3 py-2 text-[13.5px] focus:bg-white focus:border-[#1A4B84] focus:outline-none"
+                      className="w-full sm:w-72 rounded-lg bg-[rgba(255,255,255,0.04)] border border-white/10 px-3 py-2 text-[13.5px] text-[#F4F4F2] placeholder:text-[#8F9490] focus:bg-[#141615] focus:border-[#FACC15]/60 focus:outline-none"
                     />
                   </div>
                   <div className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <label className="text-[14px] text-[#18181B]">Téléphone (WhatsApp / Alertes)</label>
+                    <label className="text-[14px] text-[#F4F4F2]">Téléphone (WhatsApp / Alertes)</label>
                     <input
                       type="tel"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="+212 6 12 34 56 78"
                       dir="ltr"
-                      className="w-full sm:w-72 rounded-lg bg-[#F4F5F7] border border-[#ECEEF2] px-3 py-2 text-[13.5px] focus:bg-white focus:border-[#1A4B84] focus:outline-none"
+                      className="w-full sm:w-72 rounded-lg bg-[rgba(255,255,255,0.04)] border border-white/10 px-3 py-2 text-[13.5px] text-[#F4F4F2] placeholder:text-[#8F9490] focus:bg-[#141615] focus:border-[#FACC15]/60 focus:outline-none"
                     />
                   </div>
-                  <div className="py-4 flex items-center justify-between gap-4">
-                    <span className="text-[14px] text-[#18181B]">Session active</span>
+                  <div className="py-4 flex flex-wrap items-center justify-between gap-4">
+                    <span className="text-[14px] text-[#F4F4F2]">Session active</span>
                     <button
                       type="button"
                       onClick={async () => {
@@ -538,7 +562,7 @@ export function AuthOnboarding({
                         onProfileSaved(null);
                         setStatusMsg('Déconnecté.');
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#F4F5F7] px-3 py-1.5 text-[13px] font-medium text-[#52525B] hover:text-[#18181B]"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[rgba(255,255,255,0.04)] border border-white/10 px-3 py-1.5 text-[13px] font-medium text-[#8F9490] hover:text-[#F4F4F2] hover:bg-white/[0.08] transition-colors"
                     >
                       <LogOut className="w-3.5 h-3.5" />
                       <span>Se déconnecter</span>
@@ -551,8 +575,8 @@ export function AuthOnboarding({
             {section === 'sectors' && (
               <section className="flex flex-col gap-4">
                 <div className="flex items-center justify-between gap-3">
-                  <h2 className="text-[16px] font-semibold text-[#18181B]">Secteurs d&apos;activité</h2>
-                  <span className="text-[12.5px] font-medium text-[#1A4B84] tabular-nums">
+                  <h2 className="text-[16px] font-semibold text-[#F4F4F2]">Secteurs d&apos;activité</h2>
+                  <span className="text-[12.5px] font-medium text-[#FACC15] tabular-nums">
                     {selectedSectors.length} sélectionné(s)
                   </span>
                 </div>
@@ -561,25 +585,25 @@ export function AuthOnboarding({
                   value={sectorSearch}
                   onChange={(e) => setSectorSearch(e.target.value)}
                   placeholder="Filtrer (BTP, IT, Énergie, Études...)"
-                  className="rounded-lg bg-[#F4F5F7] border border-[#ECEEF2] px-3 py-2 text-[13px] focus:bg-white focus:border-[#1A4B84] focus:outline-none"
+                  className="rounded-lg bg-[rgba(255,255,255,0.04)] border border-white/10 px-3 py-2 text-[13px] text-[#F4F4F2] placeholder:text-[#8F9490] focus:bg-[#141615] focus:border-[#FACC15]/60 focus:outline-none"
                 />
-                <div className="divide-y divide-[#ECEEF2] border-t border-[#ECEEF2]">
+                <div className="divide-y divide-white/10 border-t border-white/10">
                   {visibleSectors.map((sec) => {
                     const checked = selectedSectors.includes(sec.id);
                     return (
                       <label
                         key={sec.id}
-                        className="py-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-[#FAF9F7] px-1 transition-colors"
+                        className="py-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-[rgba(255,255,255,0.04)] px-2 rounded-lg transition-colors"
                       >
-                        <div className="flex flex-col">
-                          <span className="text-[14px] text-[#18181B]">{sec.name_fr}</span>
-                          <span className="text-[12px] text-[#71717A] tabular-nums">{sec.tender_count} marchés</span>
+                        <div className="flex flex-col min-w-0">
+                          <span className="text-[14px] text-[#F4F4F2] truncate">{sec.name_fr}</span>
+                          <span className="text-[12px] text-[#8F9490] tabular-nums">{sec.tender_count} marchés</span>
                         </div>
                         <input
                           type="checkbox"
                           checked={checked}
                           onChange={() => toggleId(selectedSectors, sec.id, setSelectedSectors)}
-                          className="rounded text-[#1A4B84]"
+                          className="rounded border-white/20 bg-white/5 accent-[#FACC15] text-[#FACC15] focus:ring-[#FACC15]"
                         />
                       </label>
                     );
@@ -591,12 +615,12 @@ export function AuthOnboarding({
             {section === 'regions' && (
               <section className="flex flex-col gap-4">
                 <div className="flex items-center justify-between gap-3">
-                  <h2 className="text-[16px] font-semibold text-[#18181B]">Régions cibles</h2>
-                  <span className="text-[12.5px] font-medium text-[#1A4B84] tabular-nums">
+                  <h2 className="text-[16px] font-semibold text-[#F4F4F2]">Régions cibles</h2>
+                  <span className="text-[12.5px] font-medium text-[#FACC15] tabular-nums">
                     {selectedRegions.length || 'Toutes'}
                   </span>
                 </div>
-                <div className="flex flex-wrap gap-2 pt-3 border-t border-[#ECEEF2]">
+                <div className="flex flex-wrap gap-2 pt-3 border-t border-white/10">
                   {facets.regions.map((r) => {
                     const active = selectedRegions.includes(r.id);
                     return (
@@ -606,8 +630,8 @@ export function AuthOnboarding({
                         onClick={() => toggleId(selectedRegions, r.id, setSelectedRegions)}
                         className={`rounded-full px-3.5 py-1.5 text-[12.5px] font-medium border transition-colors ${
                           active
-                            ? 'bg-[#EFF4FA] border-[#1A4B84] text-[#1A4B84]'
-                            : 'bg-white border-[#ECEEF2] text-[#52525B] hover:border-[#D4D8E0]'
+                            ? 'bg-[#1B3028] border-[#FACC15]/60 text-[#F4F4F2]'
+                            : 'bg-[rgba(255,255,255,0.04)] border-white/10 text-[#8F9490] hover:text-[#F4F4F2] hover:border-white/25'
                         }`}
                       >
                         {r.name_fr}
@@ -621,10 +645,10 @@ export function AuthOnboarding({
             {section === 'sources' && (
               <section className="flex flex-col gap-4">
                 <div className="flex items-center justify-between gap-3">
-                  <h2 className="text-[16px] font-semibold text-[#18181B]">Portails surveillés</h2>
-                  <span className="text-[12px] text-[#71717A]">Vide = tous les portails</span>
+                  <h2 className="text-[16px] font-semibold text-[#F4F4F2]">Portails surveillés</h2>
+                  <span className="text-[12px] text-[#8F9490]">Vide = tous les portails</span>
                 </div>
-                <div className="flex flex-wrap gap-2 pt-3 border-t border-[#ECEEF2]">
+                <div className="flex flex-wrap gap-2 pt-3 border-t border-white/10">
                   {facets.sources.map((s) => {
                     const active = selectedSources.includes(s.code);
                     return (
@@ -634,8 +658,8 @@ export function AuthOnboarding({
                         onClick={() => toggleSource(s.code)}
                         className={`rounded-full px-3.5 py-1.5 text-[12.5px] font-medium border transition-colors ${
                           active
-                            ? 'bg-[#EFF4FA] border-[#1A4B84] text-[#1A4B84]'
-                            : 'bg-white border-[#ECEEF2] text-[#52525B] hover:border-[#D4D8E0]'
+                            ? 'bg-[#1B3028] border-[#FACC15]/60 text-[#F4F4F2]'
+                            : 'bg-[rgba(255,255,255,0.04)] border-white/10 text-[#8F9490] hover:text-[#F4F4F2] hover:border-white/25'
                         }`}
                       >
                         {s.name}
@@ -648,24 +672,24 @@ export function AuthOnboarding({
 
             {section === 'security' && (
               <section className="flex flex-col">
-                <h2 className="text-[16px] font-semibold text-[#18181B] pb-3">Confidentialité &amp; Données</h2>
-                <div className="divide-y divide-[#ECEEF2] border-t border-[#ECEEF2]">
-                  <div className="py-4 flex items-center justify-between gap-4">
-                    <span className="text-[14px] text-[#18181B]">Politique Loi n° 09-08</span>
+                <h2 className="text-[16px] font-semibold text-[#F4F4F2] pb-3">Confidentialité &amp; Données</h2>
+                <div className="divide-y divide-white/10 border-t border-white/10">
+                  <div className="py-4 flex flex-wrap items-center justify-between gap-4">
+                    <span className="text-[14px] text-[#F4F4F2]">Politique Loi n° 09-08</span>
                     <button
                       type="button"
                       onClick={() => onNavigate('privacy')}
-                      className="rounded-lg bg-[#F4F5F7] px-3 py-1.5 text-[13px] font-medium text-[#18181B] hover:bg-[#ECEEF2]"
+                      className="rounded-lg bg-[rgba(255,255,255,0.04)] border border-white/10 px-3 py-1.5 text-[13px] font-medium text-[#F4F4F2] hover:bg-white/[0.08] transition-colors"
                     >
                       Consulter
                     </button>
                   </div>
-                  <div className="py-4 flex items-center justify-between gap-4">
-                    <span className="text-[14px] text-[#18181B]">Supprimer mon compte &amp; mes données</span>
+                  <div className="py-4 flex flex-wrap items-center justify-between gap-4">
+                    <span className="text-[14px] text-[#F4F4F2]">Supprimer mon compte &amp; mes données</span>
                     <button
                       type="button"
                       onClick={() => onNavigate('delete-account')}
-                      className="rounded-lg bg-[#FEF2F2] px-3 py-1.5 text-[13px] font-medium text-[#B91C1C] hover:bg-[#FEE2E2]"
+                      className="rounded-lg bg-red-500/10 border border-red-500/25 px-3 py-1.5 text-[13px] font-medium text-[#F87171] hover:bg-red-500/20 transition-colors"
                     >
                       Gérer
                     </button>

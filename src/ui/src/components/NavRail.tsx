@@ -50,7 +50,7 @@ export function NavRail({
 
   const watchItems: Array<{ key: ViewKey; label: string; accent: string; icon: typeof Bookmark }> = [
     { key: 'saved', label: t.navSaved, accent: 'text-[#FACC15]', icon: Bookmark },
-    { key: 'alerts', label: t.navAlerts, accent: 'text-sky-400', icon: BellRing },
+    { key: 'alerts', label: t.navAlerts, accent: 'text-[#FACC15]', icon: BellRing },
   ];
 
   const manageItems: Array<{ key: ViewKey; label: string; icon: typeof FileText }> = [
@@ -72,8 +72,8 @@ export function NavRail({
     const itemClass = (active: boolean) =>
       `flex items-center ${itemJustify} gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[13.5px] border transition-colors ${
         active
-          ? 'bg-[#25272C] border-white/[0.15] text-white font-medium shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
-          : 'border-transparent text-[#A1A1AA] hover:bg-white/[0.05] hover:text-white'
+          ? 'bg-[#1B3028] border-white/[0.10] text-[#F4F4F2] font-medium shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+          : 'border-transparent text-[#8F9490] hover:bg-white/[0.07] hover:text-[#F4F4F2]'
       }`;
 
     return (
@@ -91,7 +91,7 @@ export function NavRail({
                 <MarchiaLogo variant="dark" compact />
               ) : (
                 <>
-                  <span className="lg:hidden font-extrabold text-[14px] text-white">
+                  <span className="lg:hidden font-extrabold text-[14px] text-[#F4F4F2]">
                     M<span className="text-[#FACC15]">|</span>I
                   </span>
                   <span className="hidden lg:inline-flex">
@@ -106,7 +106,7 @@ export function NavRail({
                 type="button"
                 onClick={() => setMobileOpen(false)}
                 aria-label="Fermer le menu"
-                className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-white/[0.1] text-[#A1A1AA] hover:text-white hover:bg-white/[0.08] transition-colors"
+                className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-white/[0.04] border border-white/[0.10] text-[#8F9490] hover:text-[#F4F4F2] hover:bg-white/[0.07] transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -117,7 +117,7 @@ export function NavRail({
                   onClick={onToggleCollapse}
                   aria-label="Masquer le menu"
                   title="Masquer le menu"
-                  className="hidden lg:inline-flex items-center justify-center w-7 h-7 rounded-md border border-white/[0.08] text-[#A1A1AA] hover:text-white hover:bg-white/[0.07] hover:border-white/[0.18] transition-colors shrink-0"
+                  className="hidden lg:inline-flex items-center justify-center w-7 h-7 rounded-md bg-white/[0.04] border border-white/[0.09] text-[#8F9490] hover:text-[#F4F4F2] hover:bg-white/[0.07] hover:border-white/[0.18] transition-colors shrink-0"
                 >
                   <PanelLeftClose className="w-3.5 h-3.5" />
                 </button>
@@ -131,8 +131,8 @@ export function NavRail({
             onClick={() => handleSelect('assistant')}
             className={`flex items-center ${isDrawer ? 'justify-start' : 'justify-center lg:justify-start'} gap-2.5 rounded-lg px-2.5 lg:px-3 py-2 text-[13.5px] font-medium border transition-colors ${
               view === 'assistant'
-                ? 'bg-[#26282E] border-[#FACC15]/50 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
-                : 'bg-[#1E2025] border-white/[0.12] text-white hover:bg-[#26282E] hover:border-white/[0.22]'
+                ? 'bg-[#1B3028] border-[#FACC15]/50 text-[#F4F4F2] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
+                : 'bg-white/[0.04] border-white/[0.10] text-[#F4F4F2] hover:bg-white/[0.07] hover:border-white/[0.18]'
             }`}
           >
             <Plus className="w-4 h-4 text-[#FACC15] shrink-0" />
@@ -151,11 +151,17 @@ export function NavRail({
                   className={itemClass(active)}
                 >
                   <span className="flex items-center gap-2.5 min-w-0">
-                    <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#FACC15]' : 'text-[#8E8E98]'}`} />
+                    <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#FACC15]' : 'text-[#8F9490]'}`} />
                     <span className={`${labelVis} truncate`}>{label}</span>
                   </span>
                   {badge && (
-                    <span className={`${labelVis} rounded bg-white/[0.08] border border-white/[0.1] px-1.5 py-0.5 text-[10px] font-medium text-[#D4D4D8]`}>
+                    <span
+                      className={`${labelVis} rounded px-1.5 py-0.5 text-[10px] font-semibold border ${
+                        active
+                          ? 'bg-[#FACC15] border-[#FACC15] text-[#0D0E0D]'
+                          : 'bg-white/[0.04] border-white/[0.10] text-[#FACC15]'
+                      }`}
+                    >
                       {badge}
                     </span>
                   )}
@@ -169,7 +175,7 @@ export function NavRail({
             <button
               type="button"
               onClick={() => setWatchOpen((v) => !v)}
-              className={`${sectionHeaderVis} items-center justify-between px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#71717A] hover:text-[#A1A1AA] transition-colors`}
+              className={`${sectionHeaderVis} items-center justify-between px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#8F9490] hover:text-[#F4F4F2] transition-colors`}
             >
               <span>Veille &amp; Suivi</span>
               <ChevronDown className={`w-3.5 h-3.5 transition-transform ${watchOpen ? '' : '-rotate-90'}`} />
@@ -186,7 +192,7 @@ export function NavRail({
                       className={itemClass(active)}
                     >
                       <span className="flex items-center gap-2.5 min-w-0">
-                        <Icon className={`w-4 h-4 shrink-0 ${active ? accent : 'text-[#8E8E98]'}`} />
+                        <Icon className={`w-4 h-4 shrink-0 ${active ? accent : 'text-[#8F9490]'}`} />
                         <span className={`${labelVis} truncate`}>{label}</span>
                       </span>
                     </button>
@@ -201,7 +207,7 @@ export function NavRail({
             <button
               type="button"
               onClick={() => setManageOpen((v) => !v)}
-              className={`${sectionHeaderVis} items-center justify-between px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#71717A] hover:text-[#A1A1AA] transition-colors`}
+              className={`${sectionHeaderVis} items-center justify-between px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#8F9490] hover:text-[#F4F4F2] transition-colors`}
             >
               <span>Entreprise</span>
               <ChevronDown className={`w-3.5 h-3.5 transition-transform ${manageOpen ? '' : '-rotate-90'}`} />
@@ -218,7 +224,7 @@ export function NavRail({
                       className={itemClass(active)}
                     >
                       <span className="flex items-center gap-2.5 min-w-0">
-                        <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#FACC15]' : 'text-[#8E8E98]'}`} />
+                        <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#FACC15]' : 'text-[#8F9490]'}`} />
                         <span className={`${labelVis} truncate`}>{label}</span>
                       </span>
                     </button>
@@ -234,16 +240,16 @@ export function NavRail({
           <button
             type="button"
             onClick={() => handleSelect('auth')}
-            className={`w-full flex items-center ${isDrawer ? 'justify-start' : 'justify-center lg:justify-start'} gap-2.5 rounded-lg border border-white/[0.08] bg-[#1D1F23] px-2.5 py-2 hover:bg-[#25272C] hover:border-white/[0.16] transition-colors`}
+            className={`w-full flex items-center ${isDrawer ? 'justify-start' : 'justify-center lg:justify-start'} gap-2.5 rounded-lg border border-white/[0.09] bg-white/[0.04] px-2.5 py-2 hover:bg-white/[0.07] hover:border-white/[0.16] transition-colors`}
           >
-            <span className="w-7 h-7 rounded-md bg-[#2A2D34] border border-white/10 text-[#FACC15] flex items-center justify-center text-[11.5px] font-bold shrink-0">
+            <span className="w-7 h-7 rounded-md bg-[#1B3028] border border-white/[0.10] text-[#FACC15] flex items-center justify-center text-[11.5px] font-bold shrink-0">
               {(companyName || 'M').slice(0, 2).toUpperCase()}
             </span>
             <div className={`${isDrawer ? 'flex' : 'hidden lg:flex'} flex-col text-start min-w-0`}>
-              <span className="text-[12.5px] font-medium text-white truncate">
+              <span className="text-[12.5px] font-medium text-[#F4F4F2] truncate">
                 {companyName || 'Connexion / Inscription'}
               </span>
-              <span className="text-[11px] text-[#8E8E98] truncate">
+              <span className="text-[11px] text-[#8F9490] truncate">
                 {companyName ? 'Profil & Secteurs' : 'Google ou E-mail'}
               </span>
             </div>
@@ -255,13 +261,13 @@ export function NavRail({
 
   return (
     <>
-      {/* Unified Mobile Top Bar (<768px) — Claude / Gemini drawer pattern */}
-      <header className="md:hidden sticky top-0 z-30 h-13 w-full bg-[#FAF9F7]/95 backdrop-blur-md border-b border-[#E5E7EB] px-3 py-2 flex items-center justify-between gap-2">
+      {/* Unified Mobile Top Bar (<768px) — Obsidian Vercel-crisp header */}
+      <header className="md:hidden sticky top-0 z-30 h-[52px] w-full bg-[#0D0E0D]/95 backdrop-blur-xl border-b border-white/[0.09] px-3 py-2 flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={() => setMobileOpen(true)}
           aria-label="Ouvrir le menu de navigation"
-          className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-white border border-[#E5E7EB] text-[#111111] shadow-[0_1px_2px_rgba(0,0,0,0.04)] active:scale-95 transition-transform"
+          className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-white/[0.04] border border-white/[0.10] text-[#F4F4F2] hover:bg-white/[0.07] active:scale-95 transition-all"
         >
           <Menu className="w-[18px] h-[18px]" />
         </button>
@@ -272,25 +278,25 @@ export function NavRail({
           className="inline-flex items-center justify-center"
           aria-label="Accueil MARCH|IA"
         >
-          <MarchiaLogo variant="light" compact />
+          <MarchiaLogo variant="dark" compact />
         </button>
 
         {view === 'assistant' ? (
           <button
             type="button"
             onClick={() => handleSelect('normal')}
-            className="inline-flex items-center gap-1 rounded-full bg-white border border-[#E5E7EB] px-2.5 py-1.5 text-[12px] font-medium text-[#18181B] shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
+            className="inline-flex items-center gap-1 rounded-full bg-white/[0.04] border border-white/[0.10] px-2.5 py-1.5 text-[12px] font-medium text-[#F4F4F2] hover:bg-white/[0.07] transition-colors"
           >
-            <Zap className="w-3.5 h-3.5 text-[#1A4B84]" />
+            <Zap className="w-3.5 h-3.5 text-[#FACC15]" />
             <span>Normal</span>
           </button>
         ) : (
           <button
             type="button"
             onClick={() => handleSelect('assistant')}
-            className="inline-flex items-center gap-1 rounded-full bg-[#16171A] text-white px-2.5 py-1.5 text-[12px] font-medium shadow-sm"
+            className="inline-flex items-center gap-1 rounded-full bg-[#FACC15] text-[#0D0E0D] px-2.5 py-1.5 text-[12px] font-semibold shadow-sm hover:bg-[#FDE047] transition-colors"
           >
-            <Sparkles className="w-3.5 h-3.5 text-[#FACC15]" />
+            <Sparkles className="w-3.5 h-3.5 text-[#0D0E0D]" />
             <span>IA</span>
           </button>
         )}
@@ -302,11 +308,11 @@ export function NavRail({
           <div
             role="presentation"
             onClick={() => setMobileOpen(false)}
-            className="fixed inset-0 bg-black/50 backdrop-blur-[1.5px] transition-opacity"
+            className="fixed inset-0 bg-black/70 backdrop-blur-[2px] transition-opacity"
           />
           <aside
             aria-label="Menu principal"
-            className="relative z-10 w-[282px] max-w-[85vw] h-full bg-[#16171A] text-[#E4E4E7] border-e border-black shadow-2xl flex flex-col justify-between p-3.5 overflow-y-auto animate-fade-slide-up"
+            className="relative z-10 w-[282px] max-w-[85vw] h-full bg-[#0D0E0D] text-[#F4F4F2] border-e border-white/[0.09] shadow-2xl flex flex-col justify-between p-3.5 overflow-y-auto animate-fade-slide-up"
           >
             {renderSidebarBody(true)}
           </aside>
@@ -320,7 +326,7 @@ export function NavRail({
           onClick={onToggleCollapse}
           aria-label="Afficher le menu"
           title="Afficher le menu"
-          className="hidden md:inline-flex fixed top-4 start-4 z-30 items-center justify-center w-9 h-9 rounded-lg bg-[#16171A] border border-white/15 text-[#E4E4E7] hover:text-white hover:border-white/30 shadow-md transition-colors"
+          className="hidden md:inline-flex fixed top-4 start-4 z-30 items-center justify-center w-9 h-9 rounded-lg bg-[#0D0E0D]/95 backdrop-blur-md border border-white/[0.10] text-[#F4F4F2] hover:bg-white/[0.07] hover:border-white/[0.20] shadow-[0_4px_16px_rgba(0,0,0,0.45)] transition-colors"
         >
           <PanelLeftOpen className="w-4 h-4" />
         </button>
@@ -330,7 +336,7 @@ export function NavRail({
       <aside
         className={`${
           collapsed ? 'hidden' : 'hidden md:flex md:w-[68px] lg:w-[244px]'
-        } shrink-0 min-h-screen bg-[#16171A] text-[#E4E4E7] border-e border-black flex-col justify-between p-3 lg:p-3.5 select-none`}
+        } shrink-0 min-h-screen bg-[#0D0E0D] text-[#F4F4F2] border-e border-white/[0.09] flex-col justify-between p-3 lg:p-3.5 select-none`}
       >
         {renderSidebarBody(false)}
       </aside>

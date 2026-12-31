@@ -67,14 +67,18 @@ function renderInlineRich(text: string) {
   return parts.map((part, i) => {
     if (part.startsWith('**') && part.endsWith('**')) {
       return (
-        <strong key={i} className="font-semibold text-[#18181B]">
+        <strong key={i} className="font-semibold text-[#F4F4F2]">
           {part.slice(2, -2)}
         </strong>
       );
     }
     if (part.startsWith('`') && part.endsWith('`')) {
       return (
-        <code key={i} className="rounded bg-[#F4F5F7] px-1.5 py-0.5 text-[13px] font-medium text-[#1A4B84]" dir="ltr">
+        <code
+          key={i}
+          className="rounded bg-white/[0.06] border border-white/[0.09] px-1.5 py-0.5 text-[13px] font-medium text-[#FACC15]"
+          dir="ltr"
+        >
           {part.slice(1, -1)}
         </code>
       );
@@ -95,7 +99,7 @@ function renderRichText(text: string) {
     <div className="flex flex-col gap-1.5">
       {lines.map((line, i) => (
         <div key={i} className="flex items-start gap-2 leading-relaxed">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#1A4B84] shrink-0 mt-2" aria-hidden="true" />
+          <span className="w-1.5 h-1.5 rounded-full bg-[#FACC15] shrink-0 mt-2" aria-hidden="true" />
           <span className="min-w-0">{renderInlineRich(line)}</span>
         </div>
       ))}
@@ -105,9 +109,9 @@ function renderRichText(text: string) {
 
 function PriorityDot({ score }: { score: number }) {
   const color =
-    score >= 75 ? 'bg-emerald-500' : score >= 55 ? 'bg-amber-400' : 'bg-rose-500';
+    score >= 75 ? 'bg-emerald-400' : score >= 55 ? 'bg-[#FACC15]' : 'bg-rose-400';
   return (
-    <span className="inline-flex items-center justify-end gap-1.5 tabular-nums font-semibold text-[#18181B]" dir="ltr">
+    <span className="inline-flex items-center justify-end gap-1.5 tabular-nums font-semibold text-[#F4F4F2]" dir="ltr">
       <span className={`w-2 h-2 rounded-full shrink-0 ${color}`} />
       <span>{score}</span>
     </span>
@@ -133,53 +137,60 @@ function ThinkingBar({
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
-        className="self-start inline-flex items-center gap-2 rounded-lg py-1 text-[13px] text-[#52525B] hover:text-[#18181B] transition-colors"
+        className="self-start inline-flex items-center gap-2 rounded-lg px-2 py-1 -ms-2 text-[13px] text-[#8F9490] hover:text-[#F4F4F2] hover:bg-white/[0.04] transition-colors"
       >
         <Sparkles
           className={`w-4 h-4 shrink-0 ${
-            isStreaming ? 'text-[#1A4B84] animate-sparkle-spin' : 'text-[#059669]'
+            isStreaming ? 'text-[#FACC15] animate-sparkle-spin' : 'text-emerald-400'
           }`}
         />
-        <span className={isStreaming ? 'font-medium animate-shimmer-text' : 'font-medium text-[#71717A]'}>
+        <span className={isStreaming ? 'font-medium text-[#F4F4F2] animate-pulse' : 'font-medium text-[#8F9490]'}>
           {isStreaming
             ? `${activeStep?.title || 'Recherche approfondie'}${secs > 0 ? ` · ${secs}s` : ''}`
             : `Analyse terminée · ${((elapsedMs || 2800) / 1000).toFixed(1)}s`}
         </span>
         <ChevronRight
-          className={`w-3.5 h-3.5 text-[#9CA3AF] transition-transform ${expanded ? 'rotate-90' : ''}`}
+          className={`w-3.5 h-3.5 text-[#8F9490] transition-transform ${expanded ? 'rotate-90' : ''}`}
         />
       </button>
 
       {expanded && (
-        <div className="rounded-xl bg-white border border-[#ECEEF2] p-3.5 flex flex-col gap-2 shadow-[0_1px_2px_rgba(0,0,0,0.03)] animate-fade-slide-up">
+        <div className="rounded-xl bg-white/[0.04] border border-white/[0.09] p-3.5 flex flex-col gap-2 backdrop-blur-sm animate-fade-slide-up">
           {steps.map((st) => (
-            <div key={st.id} className="flex items-start gap-2.5">
+            <div
+              key={st.id}
+              className={`flex items-start gap-2.5 rounded-lg px-2 py-1.5 transition-colors ${
+                st.status === 'in_progress'
+                  ? 'bg-[#1B3028] border border-white/[0.10]'
+                  : 'border border-transparent'
+              }`}
+            >
               {st.status === 'done' ? (
-                <CheckCircle2 className="w-4 h-4 text-[#059669] shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
               ) : st.status === 'in_progress' ? (
                 <span className="grid grid-cols-2 gap-0.5 shrink-0 mt-1" aria-hidden="true">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#1A4B84] animate-ping" />
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#1A4B84]" />
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#1A4B84]" />
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#1A4B84]/40" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#FACC15] animate-ping" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#FACC15]" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#FACC15]" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#FACC15]/40" />
                 </span>
               ) : (
-                <Circle className="w-4 h-4 text-[#D4D8E0] shrink-0 mt-0.5" />
+                <Circle className="w-4 h-4 text-white/20 shrink-0 mt-0.5" />
               )}
               <div className="flex flex-col min-w-0">
                 <span
                   className={`text-[13px] ${
                     st.status === 'in_progress'
-                      ? 'font-semibold text-[#18181B]'
+                      ? 'font-semibold text-[#F4F4F2]'
                       : st.status === 'done'
-                      ? 'text-[#52525B]'
-                      : 'text-[#9CA3AF]'
+                      ? 'text-[#F4F4F2]/85'
+                      : 'text-[#8F9490]/70'
                   }`}
                 >
                   {st.title}
                 </span>
                 {st.detail && st.status !== 'pending' && (
-                  <span className="text-[12px] text-[#71717A]">{st.detail}</span>
+                  <span className="text-[12px] text-[#8F9490]">{st.detail}</span>
                 )}
               </div>
             </div>
@@ -201,21 +212,21 @@ function ComparativeTenderTable({
   return (
     <div className="flex flex-col gap-2 animate-fade-slide-up">
       <div className="flex items-center justify-between">
-        <h3 className="text-[15px] font-semibold text-[#18181B]">Tableau comparatif</h3>
+        <h3 className="text-[15px] font-semibold text-[#F4F4F2]">Tableau comparatif</h3>
         <button
           type="button"
           onClick={onOpenFeed}
-          className="text-[12.5px] font-medium text-[#1A4B84] hover:underline"
+          className="text-[12.5px] font-medium text-[#FACC15] hover:text-[#FDE047] hover:underline transition-colors"
         >
           Consulter les avis →
         </button>
       </div>
 
       {/* Desktop clean hairline table (fits cleanly without horizontal clipping) */}
-      <div className="hidden md:block rounded-xl bg-white border border-[#ECEEF2] overflow-x-auto shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+      <div className="hidden md:block rounded-xl bg-white/[0.04] border border-white/[0.09] overflow-x-auto">
         <table className="w-full text-left border-collapse text-[12.5px] table-fixed">
           <thead>
-            <tr className="border-b border-[#ECEEF2] bg-[#F8F9FB] text-[#52525B] font-semibold">
+            <tr className="border-b border-white/[0.09] bg-white/[0.03] text-[#8F9490] font-semibold">
               <th className="py-2.5 px-2.5 w-[108px]">Référence</th>
               <th className="py-2.5 px-2.5 w-[138px]">Portail / Entité</th>
               <th className="py-2.5 px-2.5">Objet</th>
@@ -225,53 +236,53 @@ function ComparativeTenderTable({
               <th className="py-2.5 px-2.5 text-right w-[74px]">Priorité</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#ECEEF2]">
+          <tbody className="divide-y divide-white/[0.07]">
             {tenders.map((t, i) => (
               <tr
                 key={t.id}
                 style={{ animationDelay: `${i * 45}ms` }}
-                className="hover:bg-[#F8F9FB]/80 transition-colors animate-fade-slide-up"
+                className="hover:bg-white/[0.07] transition-colors animate-fade-slide-up"
               >
                 <td className="py-2.5 px-2.5 font-medium truncate" dir="ltr">
                   <a
                     href={t.source_url}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-[#1A4B84] hover:underline tabular-nums truncate max-w-full"
+                    className="inline-flex items-center gap-1 text-[#FACC15] hover:text-[#FDE047] hover:underline tabular-nums truncate max-w-full"
                   >
                     <span className="truncate">{t.reference || t.tender_kind.toUpperCase()}</span>
-                    <ExternalLink className="w-3 h-3 opacity-60 shrink-0" />
+                    <ExternalLink className="w-3 h-3 opacity-70 shrink-0" />
                   </a>
                 </td>
-                <td className="py-2.5 px-2.5 text-[#52525B]">
-                  <div className="font-medium text-[#18181B] truncate">{t.primary_source_name}</div>
+                <td className="py-2.5 px-2.5 text-[#8F9490]">
+                  <div className="font-medium text-[#F4F4F2] truncate">{t.primary_source_name}</div>
                   {t.buyer_name && t.buyer_name !== t.primary_source_name && (
-                    <div className="text-[11px] text-[#71717A] truncate">{t.buyer_name}</div>
+                    <div className="text-[11px] text-[#8F9490] truncate">{t.buyer_name}</div>
                   )}
                 </td>
-                <td className="py-2.5 px-2.5 text-[#18181B]" dir="auto">
+                <td className="py-2.5 px-2.5 text-[#F4F4F2]" dir="auto">
                   <span className="line-clamp-2 leading-snug">{t.title}</span>
                 </td>
-                <td className="py-2.5 px-2.5 whitespace-nowrap tabular-nums text-[#52525B]" dir="ltr">
+                <td className="py-2.5 px-2.5 whitespace-nowrap tabular-nums text-[#8F9490]" dir="ltr">
                   <div>{formatShortDate(t.deadline_at)}</div>
                   {typeof t.days_left === 'number' && t.days_left >= 0 && (
-                    <span className="text-[11px] font-medium text-[#1A4B84]">J-{t.days_left}</span>
+                    <span className="text-[11px] font-medium text-[#FACC15]">J-{t.days_left}</span>
                   )}
                 </td>
-                <td className="py-2.5 px-2.5 text-right whitespace-nowrap tabular-nums font-medium text-[#18181B]" dir="ltr">
+                <td className="py-2.5 px-2.5 text-right whitespace-nowrap tabular-nums font-medium text-[#F4F4F2]" dir="ltr">
                   {t.estimation_mad ? (
                     formatMad(t.estimation_mad, t.currency)
                   ) : (
-                    <span className="text-[11.5px] font-normal text-[#9CA3AF]" title="Non publiée par le portail source">
+                    <span className="text-[11.5px] font-normal text-[#8F9490]/75" title="Non publiée par le portail source">
                       Non pub.
                     </span>
                   )}
                 </td>
-                <td className="py-2.5 px-2.5 text-right whitespace-nowrap tabular-nums text-[#52525B]" dir="ltr">
+                <td className="py-2.5 px-2.5 text-right whitespace-nowrap tabular-nums text-[#8F9490]" dir="ltr">
                   {t.caution_mad ? (
                     formatMad(t.caution_mad, t.currency)
                   ) : (
-                    <span className="text-[11.5px] font-normal text-[#9CA3AF]" title="Caution non publiée sur la fiche">
+                    <span className="text-[11.5px] font-normal text-[#8F9490]/75" title="Caution non publiée sur la fiche">
                       Non pub.
                     </span>
                   )}
@@ -290,23 +301,23 @@ function ComparativeTenderTable({
         {tenders.map((t) => (
           <div
             key={t.id}
-            className="rounded-xl bg-white border border-[#ECEEF2] p-3.5 flex flex-col gap-2"
+            className="rounded-xl bg-white/[0.04] border border-white/[0.09] hover:bg-white/[0.07] p-3.5 flex flex-col gap-2 transition-colors"
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="rounded bg-[#F4F5F7] px-2 py-0.5 text-[12px] font-medium tabular-nums" dir="ltr">
+                <span className="rounded bg-white/[0.06] border border-white/[0.09] px-2 py-0.5 text-[12px] font-medium text-[#F4F4F2] tabular-nums" dir="ltr">
                   {t.reference || t.tender_kind.toUpperCase()}
                 </span>
-                <span className="rounded-full bg-[#EEF2FF] text-[#3730A3] px-2 py-0.5 text-[11px] font-medium truncate">
+                <span className="rounded-full bg-[#1B3028] border border-white/[0.10] text-[#F4F4F2] px-2 py-0.5 text-[11px] font-medium truncate">
                   {t.primary_source_name}
                 </span>
               </div>
               <PriorityDot score={t.priority_score ?? 70} />
             </div>
-            <h4 className="text-[14px] font-semibold text-[#18181B] leading-snug" dir="auto">
+            <h4 className="text-[14px] font-semibold text-[#F4F4F2] leading-snug" dir="auto">
               {t.title}
             </h4>
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#52525B] tabular-nums" dir="ltr">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#8F9490] tabular-nums" dir="ltr">
               <span>{formatShortDate(t.deadline_at)}</span>
               <span>Est: {t.estimation_mad ? formatMad(t.estimation_mad, t.currency) : 'Non pub.'}</span>
               <span>Caut: {t.caution_mad ? formatMad(t.caution_mad, t.currency) : 'Non pub.'}</span>
@@ -315,7 +326,7 @@ function ComparativeTenderTable({
               href={t.source_url}
               target="_blank"
               rel="noreferrer"
-              className="self-start inline-flex items-center gap-1 text-[12.5px] font-medium text-[#1A4B84] hover:underline"
+              className="self-start inline-flex items-center gap-1 text-[12.5px] font-medium text-[#FACC15] hover:underline"
             >
               <span>Portail source</span>
               <ExternalLink className="w-3 h-3" />
@@ -563,19 +574,19 @@ export function AssistantChat({ initialPrompt = '', seedVersion = 0, onNavigate,
       }}
       className="w-full"
     >
-      <div className="rounded-full bg-white border border-[#E5E7EB] px-2.5 sm:px-3.5 py-1.5 sm:py-2 flex items-center gap-1.5 sm:gap-2 focus-within:border-[#1A4B84] shadow-[0_2px_14px_rgba(0,0,0,0.04)] transition-shadow">
+      <div className="rounded-full bg-white/[0.04] border border-white/[0.10] px-2.5 sm:px-3.5 py-1.5 sm:py-2 flex items-center gap-1.5 sm:gap-2 focus-within:border-[#FACC15]/60 focus-within:bg-[#1B3028]/25 shadow-[0_8px_28px_rgba(0,0,0,0.45)] backdrop-blur-md transition-all">
         <button
           type="button"
           onClick={() => setUseProfile((v) => !v)}
           title={useProfile ? 'Profil IA actif' : 'Catalogue complet'}
           aria-label={useProfile ? 'Mon profil actif' : 'Catalogue complet'}
-          className={`inline-flex items-center gap-1.5 rounded-full p-2 sm:px-2.5 sm:py-1.5 text-[12px] font-medium shrink-0 transition-colors ${
+          className={`inline-flex items-center gap-1.5 rounded-full border p-2 sm:px-2.5 sm:py-1.5 text-[12px] font-medium shrink-0 transition-colors ${
             useProfile
-              ? 'bg-[#EFF4FA] text-[#1A4B84]'
-              : 'bg-[#F4F5F7] text-[#71717A] hover:text-[#18181B]'
+              ? 'bg-[#1B3028] border-[#1B3028]/90 text-[#F4F4F2] hover:border-white/[0.16]'
+              : 'bg-white/[0.04] border-white/[0.09] text-[#8F9490] hover:bg-white/[0.07] hover:text-[#F4F4F2]'
           }`}
         >
-          <UserCheck className="w-3.5 h-3.5 shrink-0" />
+          <UserCheck className={`w-3.5 h-3.5 shrink-0 ${useProfile ? 'text-[#FACC15]' : ''}`} />
           <span className="hidden sm:inline">{useProfile ? 'Mon profil' : 'Catalogue'}</span>
         </button>
 
@@ -583,8 +594,8 @@ export function AssistantChat({ initialPrompt = '', seedVersion = 0, onNavigate,
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Posez une question sur un AO, BDC..."
-          className="flex-1 min-w-0 border-0 bg-transparent px-1.5 py-1.5 text-[14px] text-[#18181B] placeholder:text-[#9CA3AF] focus:outline-none"
+          placeholder="Posez votre question..."
+          className="flex-1 min-w-0 border-0 bg-transparent px-1.5 py-1.5 text-[13.5px] sm:text-[14px] text-[#F4F4F2] placeholder:text-[#8F9490] focus:outline-none"
         />
 
         <button
@@ -592,7 +603,7 @@ export function AssistantChat({ initialPrompt = '', seedVersion = 0, onNavigate,
           onClick={() => onNavigate('ai-settings')}
           title="Réglages IA"
           aria-label="Réglages IA"
-          className="inline-flex items-center justify-center w-8 h-8 rounded-full text-[#71717A] hover:bg-[#F4F5F7] hover:text-[#18181B] shrink-0 transition-colors"
+          className="inline-flex items-center justify-center w-8 h-8 rounded-full text-[#8F9490] hover:bg-white/[0.07] hover:text-[#F4F4F2] shrink-0 transition-colors"
         >
           <SlidersHorizontal className="w-4 h-4" />
         </button>
@@ -601,7 +612,7 @@ export function AssistantChat({ initialPrompt = '', seedVersion = 0, onNavigate,
           type="submit"
           disabled={sending || !input.trim()}
           aria-label="Envoyer"
-          className="w-8 h-8 rounded-full bg-[#1A4B84] text-white flex items-center justify-center hover:bg-[#143A66] disabled:opacity-40 shrink-0 transition-colors"
+          className="w-8 h-8 rounded-full bg-[#FACC15] text-[#0D0E0D] flex items-center justify-center hover:bg-[#FDE047] disabled:opacity-35 shrink-0 transition-colors"
         >
           <ArrowUp className="w-4 h-4" />
         </button>
@@ -610,7 +621,7 @@ export function AssistantChat({ initialPrompt = '', seedVersion = 0, onNavigate,
   );
 
   return (
-    <div className="flex-1 min-w-0 flex flex-col min-h-[calc(100dvh-52px)] md:min-h-screen bg-[#FAF9F7]/50">
+    <div className="flex-1 min-w-0 flex flex-col min-h-[calc(100dvh-52px)] md:min-h-screen bg-[#0D0E0D] text-[#F4F4F2]">
       {/* Ultra-minimal desktop top bar (mobile uses unified sticky NavRail bar) */}
       <header className="hidden md:flex px-4 py-3.5 lg:px-8 items-center justify-end gap-2">
         {!isEmpty && (
@@ -620,7 +631,7 @@ export function AssistantChat({ initialPrompt = '', seedVersion = 0, onNavigate,
               setConversationId(undefined);
               setMessages([]);
             }}
-            className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#ECEEF2] px-3 py-1.5 text-[12px] font-medium text-[#52525B] hover:text-[#18181B]"
+            className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.04] border border-white/[0.09] px-3 py-1.5 text-[12px] font-medium text-[#8F9490] hover:bg-white/[0.07] hover:text-[#F4F4F2] transition-colors"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Nouveau</span>
@@ -629,9 +640,9 @@ export function AssistantChat({ initialPrompt = '', seedVersion = 0, onNavigate,
         <button
           type="button"
           onClick={() => onNavigate('normal')}
-          className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#ECEEF2] px-3 py-1.5 text-[12px] font-medium text-[#52525B] hover:text-[#18181B]"
+          className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.04] border border-white/[0.09] px-3 py-1.5 text-[12px] font-medium text-[#F4F4F2] hover:bg-white/[0.07] hover:border-white/[0.16] transition-colors"
         >
-          <Zap className="w-3.5 h-3.5 text-[#1A4B84]" />
+          <Zap className="w-3.5 h-3.5 text-[#FACC15]" />
           <span>Normal</span>
         </button>
       </header>
@@ -639,21 +650,21 @@ export function AssistantChat({ initialPrompt = '', seedVersion = 0, onNavigate,
       {isEmpty ? (
         <main className="flex-1 flex flex-col items-center justify-center px-4 pb-10 sm:pb-14">
           <div className="w-full max-w-[660px] flex flex-col items-center gap-6">
-            <h1 className="text-[24px] sm:text-[28px] font-medium tracking-tight text-[#18181B] text-center">
+            <h1 className="text-[24px] sm:text-[28px] font-medium tracking-tight text-[#F4F4F2] text-center">
               Quel marché voulez-vous analyser aujourd’hui ?
             </h1>
 
             {pillComposer}
 
-            <div className="w-full max-w-[540px] flex flex-col gap-1 pt-1">
+            <div className="w-full max-w-[540px] flex flex-col gap-1.5 pt-1">
               {starterActions.map(({ icon: Icon, text }) => (
                 <button
                   key={text}
                   type="button"
                   onClick={() => sendPrompt(text)}
-                  className="flex items-start sm:items-center gap-3 rounded-xl px-3.5 py-2.5 text-start text-[13.5px] text-[#52525B] hover:bg-white hover:text-[#18181B] transition-colors"
+                  className="flex items-start sm:items-center gap-3 rounded-xl border border-white/[0.07] bg-white/[0.04] px-3.5 py-2.5 text-start text-[13.5px] text-[#8F9490] hover:bg-white/[0.07] hover:border-white/[0.14] hover:text-[#F4F4F2] transition-colors"
                 >
-                  <Icon className="w-4 h-4 text-[#71717A] shrink-0 mt-0.5 sm:mt-0" />
+                  <Icon className="w-4 h-4 text-[#FACC15]/85 shrink-0 mt-0.5 sm:mt-0" />
                   <span className="leading-snug">{text}</span>
                 </button>
               ))}
@@ -666,13 +677,13 @@ export function AssistantChat({ initialPrompt = '', seedVersion = 0, onNavigate,
             {messages.map((m, idx) =>
               m.role === 'user' ? (
                 <div key={idx} className="flex justify-end">
-                  <div className="max-w-[85%] sm:max-w-2xl rounded-2xl bg-[#16171A] text-white px-4 py-2.5 text-[14.5px] leading-relaxed shadow-sm">
+                  <div className="max-w-[85%] sm:max-w-2xl rounded-2xl bg-[#1B3028] border border-white/[0.10] text-[#F4F4F2] px-4 py-2.5 text-[14.5px] leading-relaxed shadow-sm">
                     {m.content}
                   </div>
                 </div>
               ) : (
                 <article key={idx} className="flex items-start gap-2.5 sm:gap-3">
-                  <div className="w-7 h-7 rounded-lg bg-[#16171A] text-[#FACC15] flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
+                  <div className="w-7 h-7 rounded-lg bg-[#1B3028] border border-white/[0.10] text-[#FACC15] flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
                     <Sparkles className="w-3.5 h-3.5" />
                   </div>
                   <div className="flex-1 min-w-0 flex flex-col gap-4">
@@ -686,7 +697,7 @@ export function AssistantChat({ initialPrompt = '', seedVersion = 0, onNavigate,
 
                     {/* Clean Executive Summary */}
                     {m.content && (
-                      <div className="text-[14.5px] leading-relaxed text-[#18181B] animate-fade-slide-up">
+                      <div className="text-[14.5px] leading-relaxed text-[#F4F4F2] animate-fade-slide-up">
                         {renderRichText(m.content)}
                       </div>
                     )}
@@ -718,15 +729,15 @@ export function AssistantChat({ initialPrompt = '', seedVersion = 0, onNavigate,
 
                     {/* Vigilance Points */}
                     {m.vigilance && m.vigilance.length > 0 && (
-                      <section className="rounded-xl bg-white border border-[#ECEEF2] p-4 flex flex-col gap-2 animate-fade-slide-up">
-                        <div className="flex items-center gap-1.5 text-[13px] font-semibold text-[#18181B]">
-                          <AlertCircle className="w-4 h-4 text-[#1A4B84]" />
+                      <section className="rounded-xl bg-white/[0.04] border border-white/[0.09] p-4 flex flex-col gap-2 animate-fade-slide-up">
+                        <div className="flex items-center gap-1.5 text-[13px] font-semibold text-[#F4F4F2]">
+                          <AlertCircle className="w-4 h-4 text-[#FACC15]" />
                           <span>Points de vigilance</span>
                         </div>
-                        <ul className="flex flex-col gap-1.5 text-[13px] text-[#52525B] ps-1">
+                        <ul className="flex flex-col gap-1.5 text-[13px] text-[#8F9490] ps-1">
                           {m.vigilance.map((vp) => (
                             <li key={vp.label} className="leading-snug">
-                              • <strong className="font-semibold text-[#18181B]">{vp.label} :</strong> {vp.detail}
+                              • <strong className="font-semibold text-[#F4F4F2]">{vp.label} :</strong> {vp.detail}
                             </li>
                           ))}
                         </ul>
@@ -741,9 +752,10 @@ export function AssistantChat({ initialPrompt = '', seedVersion = 0, onNavigate,
                             key={fq}
                             type="button"
                             onClick={() => sendPrompt(fq)}
-                            className="text-start rounded-xl bg-white border border-[#ECEEF2] px-3.5 py-2 text-[13px] text-[#1A4B84] hover:bg-[#EFF4FA] hover:border-[#1A4B84]/40 transition-colors"
+                            className="text-start rounded-xl bg-white/[0.04] border border-white/[0.09] px-3.5 py-2 text-[13px] text-[#F4F4F2] hover:bg-[#1B3028] hover:border-white/[0.14] transition-colors"
                           >
-                            {fIdx + 1}. {fq}
+                            <span className="text-[#FACC15] font-semibold me-1">{fIdx + 1}.</span>
+                            {fq}
                           </button>
                         ))}
                       </div>
@@ -755,7 +767,7 @@ export function AssistantChat({ initialPrompt = '', seedVersion = 0, onNavigate,
             <div ref={bottomAnchorRef} />
           </div>
 
-          <div className="w-full max-w-4xl mx-auto pt-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] sticky bottom-0 bg-gradient-to-t from-[#FAF9F7] via-[#FAF9F7]/95 to-transparent">
+          <div className="w-full max-w-4xl mx-auto pt-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] sticky bottom-0 bg-gradient-to-t from-[#0D0E0D] via-[#0D0E0D]/95 to-transparent">
             {pillComposer}
           </div>
         </main>

@@ -1,19 +1,19 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: ['./index.html', './src/**/*.{ts,tsx}'],
+  content: ['./index.html', './src/**/*.{ts,tsx,js,jsx}'],
   theme: {
     extend: {
       colors: {
-        canvas: '#FCFCFD',
-        rail: '#F8F9FB',
-        surface: '#FFFFFF',
-        'on-surface': '#18181B',
-        'on-surface-variant': '#52525B',
-        'surface-mist': '#F4F5F7',
-        outline: '#ECEEF2',
-        'outline-hover': '#D4D8E0',
-        'primary-hover': '#143A66',
-        'primary-container': '#EFF4FA',
+        canvas: '#0D0E0D',
+        rail: '#0D0E0D',
+        surface: 'rgba(255, 255, 255, 0.04)',
+        'on-surface': '#F4F4F2',
+        'on-surface-variant': '#8F9490',
+        'surface-mist': 'rgba(255, 255, 255, 0.04)',
+        outline: 'rgba(255, 255, 255, 0.09)',
+        'outline-hover': '#1B3028',
+        'primary-hover': '#254237',
+        'primary-container': '#1B3028',
         success: '#059669',
         'success-container': '#ECFDF5',
         'on-success-container': '#047857',

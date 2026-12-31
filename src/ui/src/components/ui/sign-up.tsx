@@ -16,13 +16,13 @@ import { MarchiaLogo } from '@/components/MarchiaLogo';
 import { cn } from '@/lib/utils';
 
 const glassButtonVariants = cva(
-  'glass-button cursor-pointer select-none font-medium text-[13.5px] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-55',
+  'glass-button cursor-pointer select-none font-medium text-[13.5px] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15]/60 disabled:pointer-events-none disabled:opacity-55',
   {
     variants: {
       variant: {
-        default: 'glass-button text-foreground',
-        primary: 'glass-button-primary text-primary-foreground',
-        ghost: 'bg-transparent backdrop-blur-none text-muted-foreground hover:text-foreground',
+        default: 'glass-button text-[#F4F4F2]',
+        primary: 'glass-button-primary text-[#0D0E0D] font-semibold',
+        ghost: 'bg-transparent backdrop-blur-none text-[#8F9490] hover:text-[#F4F4F2]',
       },
       size: {
         default: 'h-11 px-5',
@@ -52,7 +52,7 @@ export const GlassButton = React.forwardRef<HTMLButtonElement, GlassButtonProps>
           ref={ref}
           type={type}
           className={cn(
-            'inline-flex items-center justify-center rounded-full px-3 py-1.5 text-[13px] font-medium text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50',
+            'inline-flex items-center justify-center rounded-full px-3 py-1.5 text-[13px] font-medium text-[#8F9490] hover:text-[#F4F4F2] transition-colors disabled:opacity-50',
             className
           )}
           {...props}
@@ -82,35 +82,45 @@ export function GradientBackground({ className }: { className?: string }) {
   return (
     <div
       aria-hidden="true"
-      className={cn('pointer-events-none fixed inset-0 overflow-hidden -z-10', className)}
-      style={{ backgroundColor: 'var(--background)' }}
+      className={cn('pointer-events-none fixed inset-0 overflow-hidden -z-10 bg-[#0D0E0D]', className)}
     >
+      <svg
+        className="absolute inset-0 h-full w-full"
+        viewBox="0 0 1440 900"
+        preserveAspectRatio="xMidYMid slice"
+        fill="none"
+      >
+        <defs>
+          <radialGradient id="marchia-blob-forest-tl" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#1B3028" stopOpacity="0.68" />
+            <stop offset="65%" stopColor="#1B3028" stopOpacity="0.18" />
+            <stop offset="100%" stopColor="#0D0E0D" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id="marchia-blob-gold-tr" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#FACC15" stopOpacity="0.11" />
+            <stop offset="55%" stopColor="#1B3028" stopOpacity="0.14" />
+            <stop offset="100%" stopColor="#0D0E0D" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id="marchia-blob-forest-bc" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#1B3028" stopOpacity="0.54" />
+            <stop offset="70%" stopColor="#1B3028" stopOpacity="0.12" />
+            <stop offset="100%" stopColor="#0D0E0D" stopOpacity="0" />
+          </radialGradient>
+          <filter id="marchia-blob-blur" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="72" />
+          </filter>
+        </defs>
+        <g filter="url(#marchia-blob-blur)">
+          <ellipse cx="260" cy="140" rx="440" ry="340" fill="url(#marchia-blob-forest-tl)" />
+          <ellipse cx="1180" cy="280" rx="380" ry="310" fill="url(#marchia-blob-gold-tr)" />
+          <ellipse cx="720" cy="820" rx="520" ry="320" fill="url(#marchia-blob-forest-bc)" />
+        </g>
+      </svg>
       <div
-        className="absolute -top-36 -left-24 h-[420px] w-[420px] rounded-full blur-3xl opacity-45"
-        style={{
-          background:
-            'radial-gradient(circle, color-mix(in srgb, var(--color-primary) 26%, transparent) 0%, transparent 70%)',
-        }}
-      />
-      <div
-        className="absolute top-1/4 -right-28 h-[380px] w-[380px] rounded-full blur-3xl opacity-50"
-        style={{
-          background:
-            'radial-gradient(circle, color-mix(in srgb, var(--color-secondary) 28%, transparent) 0%, transparent 70%)',
-        }}
-      />
-      <div
-        className="absolute -bottom-32 left-1/3 h-[400px] w-[460px] rounded-full blur-3xl opacity-40"
-        style={{
-          background:
-            'radial-gradient(circle, color-mix(in srgb, var(--color-chart-5) 22%, transparent) 0%, transparent 72%)',
-        }}
-      />
-      <div
-        className="absolute inset-0 opacity-[0.35]"
+        className="absolute inset-0 opacity-[0.22]"
         style={{
           backgroundImage:
-            'radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--color-primary) 16%, transparent) 1px, transparent 0)',
+            'radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.14) 1px, transparent 0)',
           backgroundSize: '28px 28px',
         }}
       />
@@ -244,7 +254,7 @@ export function AuthComponent({
   }
 
   return (
-    <div className="relative min-h-screen w-full text-foreground flex flex-col justify-between overflow-x-hidden">
+    <div className="relative min-h-screen w-full bg-[#0D0E0D] text-[#F4F4F2] flex flex-col justify-between overflow-x-hidden">
       <GradientBackground />
 
       <header className="relative z-10 px-4 sm:px-8 h-16 flex items-center justify-between">
@@ -253,13 +263,13 @@ export function AuthComponent({
           onClick={onNavigateHome}
           className="flex items-center focus:outline-none"
         >
-          <MarchiaLogo variant="light" />
+          <MarchiaLogo variant="dark" />
         </button>
         {onNavigateAssistant && (
           <button
             type="button"
             onClick={onNavigateAssistant}
-            className="text-[13px] font-medium text-muted-foreground hover:text-foreground transition-colors"
+            className="text-[13px] font-medium text-[#8F9490] hover:text-[#F4F4F2] transition-colors"
           >
             Assistant IA →
           </button>
@@ -267,55 +277,55 @@ export function AuthComponent({
       </header>
 
       <main className="relative z-10 flex-1 flex items-center justify-center px-4 py-8">
-        <div className="w-full max-w-[440px] rounded-3xl bg-card/80 backdrop-blur-xl border border-border/90 shadow-[0_18px_50px_rgba(15,23,42,0.08)] p-6 sm:p-8 flex flex-col gap-5">
+        <div className="w-full max-w-[440px] rounded-3xl bg-[rgba(255,255,255,0.04)] backdrop-blur-xl border border-white/10 shadow-[0_24px_64px_rgba(0,0,0,0.65)] p-5 sm:p-8 flex flex-col gap-5">
           {/* Header */}
           <div className="flex flex-col items-center text-center gap-1.5">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-[11.5px] font-medium text-accent-foreground border border-primary/15">
-              <ShieldCheck className="w-3.5 h-3.5" />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1B3028]/70 px-3 py-1 text-[11.5px] font-medium text-[#F4F4F2] border border-[#1B3028]">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#FACC15]" />
               Veille Marchés Publics Maroc
             </span>
-            <h1 className="mt-1 text-[23px] font-semibold tracking-tight text-foreground">
+            <h1 className="mt-1 text-[23px] font-semibold tracking-tight text-[#F4F4F2]">
               Commencez avec Marchia
             </h1>
-            <p className="text-[13.5px] text-muted-foreground leading-relaxed">
+            <p className="text-[13.5px] text-[#8F9490] leading-relaxed">
               Créez votre compte en 3 étapes puis personnalisez votre veille.
             </p>
           </div>
 
           {/* Stepper Indicator */}
           <div className="flex items-center justify-between gap-1.5 px-1" aria-label="Progression">
-              {STEP_ORDER.map((key, idx) => {
-                const done = idx < currentStepIndex;
-                const active = idx === currentStepIndex;
-                return (
-                  <div key={key} className="flex-1 flex flex-col items-center gap-1">
-                    <div
-                      className={cn(
-                        'h-1.5 w-full rounded-full transition-all duration-300',
-                        done
-                          ? 'bg-primary'
-                          : active
-                          ? 'bg-primary/75'
-                          : 'bg-secondary'
-                      )}
-                    />
-                    <span
-                      className={cn(
-                        'text-[11px] font-medium transition-colors',
-                        active || done ? 'text-foreground' : 'text-muted-foreground'
-                      )}
-                    >
-                      {STEP_LABELS[key]}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
+            {STEP_ORDER.map((key, idx) => {
+              const done = idx < currentStepIndex;
+              const active = idx === currentStepIndex;
+              return (
+                <div key={key} className="flex-1 flex flex-col items-center gap-1">
+                  <div
+                    className={cn(
+                      'h-1.5 w-full rounded-full transition-all duration-300',
+                      done
+                        ? 'bg-[#FACC15]'
+                        : active
+                        ? 'bg-[#FACC15]/80 shadow-[0_0_10px_rgba(250,204,21,0.35)]'
+                        : 'bg-white/10'
+                    )}
+                  />
+                  <span
+                    className={cn(
+                      'text-[11px] font-medium transition-colors',
+                      active || done ? 'text-[#F4F4F2]' : 'text-[#8F9490]'
+                    )}
+                  >
+                    {STEP_LABELS[key]}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
 
           {/* Selected email pill for steps 2-3 */}
           {step !== 'email' && email && (
-            <div className="flex items-center justify-between gap-2 rounded-full bg-secondary/90 border border-border px-3.5 py-1.5 text-[12.5px]">
-              <span className="truncate text-foreground font-medium" dir="ltr">
+            <div className="flex items-center justify-between gap-2 rounded-full bg-[rgba(255,255,255,0.04)] border border-white/10 px-3.5 py-1.5 text-[12.5px]">
+              <span className="truncate text-[#F4F4F2] font-medium" dir="ltr">
                 {email}
               </span>
               <button
@@ -324,7 +334,7 @@ export function AuthComponent({
                   setErrorMsg(null);
                   setStep('email');
                 }}
-                className="shrink-0 text-[12px] font-medium text-primary hover:underline"
+                className="shrink-0 text-[12px] font-medium text-[#FACC15] hover:underline"
               >
                 Modifier
               </button>
@@ -354,21 +364,21 @@ export function AuthComponent({
                   </span>
                 </GlassButton>
 
-                <div className="relative flex items-center justify-center">
-                  <div className="w-full border-t border-border" />
-                  <span className="bg-card/85 px-3 text-[12px] text-muted-foreground whitespace-nowrap rounded-full">
+                <div className="flex items-center gap-3">
+                  <div className="h-px flex-1 bg-white/10" />
+                  <span className="text-[12px] text-[#8F9490] whitespace-nowrap">
                     ou par e-mail
                   </span>
-                  <div className="w-full border-t border-border" />
+                  <div className="h-px flex-1 bg-white/10" />
                 </div>
 
                 <form onSubmit={handleEmailNext} className="flex flex-col gap-3">
-                  <label htmlFor="glass-signup-email" className="text-[12.5px] font-medium text-foreground ps-1">
+                  <label htmlFor="glass-signup-email" className="text-[12.5px] font-medium text-[#F4F4F2] ps-1">
                     Adresse e-mail
                   </label>
                   <div className="glass-input-wrap">
                     <div className="glass-input h-12 px-3.5 gap-2.5">
-                      <Mail className="w-4 h-4 text-muted-foreground shrink-0" />
+                      <Mail className="w-4 h-4 text-[#8F9490] shrink-0" />
                       <input
                         id="glass-signup-email"
                         type="email"
@@ -378,7 +388,7 @@ export function AuthComponent({
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="nom@entreprise.ma"
                         dir="ltr"
-                        className="min-w-0 flex-1 bg-transparent text-[14px] text-foreground placeholder:text-muted-foreground focus:outline-none"
+                        className="min-w-0 flex-1 bg-transparent text-[14px] text-[#F4F4F2] placeholder:text-[#8F9490] focus:outline-none"
                       />
                       <GlassButton
                         type="submit"
@@ -386,7 +396,7 @@ export function AuthComponent({
                         size="icon"
                         aria-label="Continuer avec cet e-mail"
                       >
-                        <ArrowRight className="w-4 h-4" />
+                        <ArrowRight className="w-4 h-4 text-[#0D0E0D]" />
                       </GlassButton>
                     </div>
                   </div>
@@ -404,12 +414,12 @@ export function AuthComponent({
                 onSubmit={handlePasswordNext}
                 className="flex flex-col gap-3.5"
               >
-                <label htmlFor="glass-signup-password" className="text-[12.5px] font-medium text-foreground ps-1">
+                <label htmlFor="glass-signup-password" className="text-[12.5px] font-medium text-[#F4F4F2] ps-1">
                   Choisissez votre mot de passe
                 </label>
                 <div className="glass-input-wrap">
                   <div className="glass-input h-12 px-3.5 gap-2">
-                    <Lock className="w-4 h-4 text-muted-foreground shrink-0" />
+                    <Lock className="w-4 h-4 text-[#8F9490] shrink-0" />
                     <input
                       id="glass-signup-password"
                       type={showPassword ? 'text' : 'password'}
@@ -418,13 +428,13 @@ export function AuthComponent({
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Minimum 6 caractères"
-                      className="min-w-0 flex-1 bg-transparent text-[14px] text-foreground placeholder:text-muted-foreground focus:outline-none"
+                      className="min-w-0 flex-1 bg-transparent text-[14px] text-[#F4F4F2] placeholder:text-[#8F9490] focus:outline-none"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
                       aria-label={showPassword ? 'Masquer' : 'Afficher'}
-                      className="p-1.5 text-muted-foreground hover:text-foreground transition-colors"
+                      className="p-1.5 text-[#8F9490] hover:text-[#F4F4F2] transition-colors"
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -434,7 +444,7 @@ export function AuthComponent({
                       size="icon"
                       aria-label="Continuer"
                     >
-                      <ArrowRight className="w-4 h-4" />
+                      <ArrowRight className="w-4 h-4 text-[#0D0E0D]" />
                     </GlassButton>
                   </div>
                 </div>
@@ -450,7 +460,7 @@ export function AuthComponent({
                     <ArrowLeft className="w-3.5 h-3.5" />
                     <span>Retour</span>
                   </GlassButton>
-                  <span className="text-[11.5px] text-muted-foreground">6 caractères minimum</span>
+                  <span className="text-[11.5px] text-[#8F9490]">6 caractères minimum</span>
                 </div>
               </motion.form>
             )}
@@ -465,12 +475,12 @@ export function AuthComponent({
                 onSubmit={handleFinalSignUp}
                 className="flex flex-col gap-3.5"
               >
-                <label htmlFor="glass-signup-confirm" className="text-[12.5px] font-medium text-foreground ps-1">
+                <label htmlFor="glass-signup-confirm" className="text-[12.5px] font-medium text-[#F4F4F2] ps-1">
                   Confirmez votre mot de passe
                 </label>
                 <div className="glass-input-wrap">
                   <div className="glass-input h-12 px-3.5 gap-2">
-                    <Lock className="w-4 h-4 text-muted-foreground shrink-0" />
+                    <Lock className="w-4 h-4 text-[#8F9490] shrink-0" />
                     <input
                       id="glass-signup-confirm"
                       type={showConfirmPassword ? 'text' : 'password'}
@@ -479,13 +489,13 @@ export function AuthComponent({
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="Ressaisissez votre mot de passe"
-                      className="min-w-0 flex-1 bg-transparent text-[14px] text-foreground placeholder:text-muted-foreground focus:outline-none"
+                      className="min-w-0 flex-1 bg-transparent text-[14px] text-[#F4F4F2] placeholder:text-[#8F9490] focus:outline-none"
                     />
                     <button
                       type="button"
                       onClick={() => setShowConfirmPassword((v) => !v)}
                       aria-label={showConfirmPassword ? 'Masquer' : 'Afficher'}
-                      className="p-1.5 text-muted-foreground hover:text-foreground transition-colors"
+                      className="p-1.5 text-[#8F9490] hover:text-[#F4F4F2] transition-colors"
                     >
                       {showConfirmPassword ? (
                         <EyeOff className="w-4 h-4" />
@@ -502,17 +512,17 @@ export function AuthComponent({
                     type="checkbox"
                     checked={consent}
                     onChange={(e) => setConsent(e.target.checked)}
-                    className="mt-0.5 rounded border-input text-primary focus:ring-ring"
+                    className="mt-0.5 rounded border-white/20 bg-white/5 accent-[#FACC15] text-[#FACC15] focus:ring-[#FACC15]"
                   />
                   <label
                     htmlFor="glass-consent-0908"
-                    className="text-[12px] text-muted-foreground leading-snug cursor-pointer"
+                    className="text-[12px] text-[#8F9490] leading-snug cursor-pointer"
                   >
                     J&apos;accepte la{' '}
                     <button
                       type="button"
                       onClick={onNavigatePrivacy}
-                      className="text-primary underline hover:opacity-80"
+                      className="text-[#FACC15] underline hover:text-[#FDE047]"
                     >
                       politique de confidentialité (Loi n° 09-08)
                     </button>
@@ -542,13 +552,13 @@ export function AuthComponent({
                   >
                     {submitting ? (
                       <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <Loader2 className="w-4 h-4 animate-spin text-[#0D0E0D]" />
                         <span>Création du compte...</span>
                       </>
                     ) : (
                       <>
                         <span>Créer mon compte</span>
-                        <ArrowRight className="w-4 h-4" />
+                        <ArrowRight className="w-4 h-4 text-[#0D0E0D]" />
                       </>
                     )}
                   </GlassButton>
@@ -558,35 +568,35 @@ export function AuthComponent({
           </AnimatePresence>
 
           {errorMsg && (
-            <p className="text-[12.5px] font-medium text-destructive text-center px-2" role="alert">
+            <p className="text-[12.5px] font-medium text-[#F87171] text-center px-2" role="alert">
               {errorMsg}
             </p>
           )}
 
           {onSwitchToLogin && (
-            <div className="pt-2 border-t border-border/80 text-center">
+            <div className="pt-2 border-t border-white/10 text-center">
               <button
                 type="button"
                 onClick={onSwitchToLogin}
-                className="text-[13px] text-muted-foreground hover:text-foreground transition-colors"
+                className="text-[13px] text-[#8F9490] hover:text-[#F4F4F2] transition-colors"
               >
                 Déjà inscrit ?{' '}
-                <span className="font-semibold text-primary hover:underline">Se connecter</span>
+                <span className="font-semibold text-[#FACC15] hover:underline">Se connecter</span>
               </button>
             </div>
           )}
         </div>
       </main>
 
-      <footer className="relative z-10 py-5 px-4 text-center text-[12px] text-muted-foreground flex flex-wrap items-center justify-center gap-4">
+      <footer className="relative z-10 py-5 px-4 text-center text-[12px] text-[#8F9490] flex flex-wrap items-center justify-center gap-4">
         {onNavigatePrivacy && (
-          <button type="button" onClick={onNavigatePrivacy} className="hover:text-foreground transition-colors">
+          <button type="button" onClick={onNavigatePrivacy} className="hover:text-[#F4F4F2] transition-colors">
             Confidentialité (Loi n° 09-08)
           </button>
         )}
         {onNavigatePrivacy && onNavigateHome && <span>·</span>}
         {onNavigateHome && (
-          <button type="button" onClick={onNavigateHome} className="hover:text-foreground transition-colors">
+          <button type="button" onClick={onNavigateHome} className="hover:text-[#F4F4F2] transition-colors">
             Retour à l&apos;accueil
           </button>
         )}

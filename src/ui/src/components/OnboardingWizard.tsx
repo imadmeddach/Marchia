@@ -205,7 +205,7 @@ export function OnboardingWizard({
           particleCount: 70,
           spread: 65,
           origin: { y: 0.55 },
-          colors: ['#111111', '#FACC15', '#059669', '#1A4B84'],
+          colors: ['#FACC15', '#1B3028', '#F4F4F2', '#10B981'],
         });
       } catch {
         // Decorative only
@@ -225,12 +225,28 @@ export function OnboardingWizard({
     <div
       className={
         inShell
-          ? 'flex-1 min-w-0 flex flex-col justify-between bg-[#FAF9F7] text-[#18181B]'
-          : 'min-h-screen w-full flex flex-col justify-between bg-[#FAF9F7] text-[#18181B] overflow-x-hidden'
+          ? 'relative flex-1 min-w-0 flex flex-col justify-between bg-[#0D0E0D] text-[#F4F4F2] overflow-x-hidden'
+          : 'relative min-h-screen w-full flex flex-col justify-between bg-[#0D0E0D] text-[#F4F4F2] overflow-x-hidden'
       }
     >
+      {/* Subtle Ambient Obsidian / Forest Slate / Gold Glow */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div
+          className="absolute -top-40 left-1/2 -translate-x-1/2 h-[380px] w-[620px] rounded-full blur-3xl opacity-55"
+          style={{
+            background: 'radial-gradient(circle, rgba(27,48,40,0.65) 0%, transparent 72%)',
+          }}
+        />
+        <div
+          className="absolute top-1/3 -right-32 h-[300px] w-[300px] rounded-full blur-3xl opacity-25"
+          style={{
+            background: 'radial-gradient(circle, rgba(250,204,21,0.18) 0%, transparent 70%)',
+          }}
+        />
+      </div>
+
       {/* Top Minimal Duolingo-style Progress Header */}
-      <header className="w-full max-w-[640px] mx-auto px-4 sm:px-6 pt-5 pb-3 flex items-center gap-3.5">
+      <header className="relative z-10 w-full max-w-[640px] mx-auto px-4 sm:px-6 pt-5 pb-3 flex items-center gap-3.5">
         {step === 'phone' ? (
           <button
             type="button"
@@ -239,7 +255,7 @@ export function OnboardingWizard({
               setStep('industry');
             }}
             aria-label="Étape précédente"
-            className="w-9 h-9 rounded-full bg-white border border-[#E5E7EB] flex items-center justify-center text-[#52525B] hover:text-[#111111] hover:border-[#D4D8E0] shrink-0 transition-colors"
+            className="w-9 h-9 rounded-full bg-[rgba(255,255,255,0.04)] border border-white/10 flex items-center justify-center text-[#8F9490] hover:text-[#F4F4F2] hover:border-white/25 shrink-0 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
@@ -250,45 +266,43 @@ export function OnboardingWizard({
             aria-label="Accueil MARCH|IA"
             className="shrink-0"
           >
-            <MarchiaLogo variant="light" compact />
+            <MarchiaLogo variant="dark" compact />
           </button>
         )}
 
         {/* Sleek Minimal Progress Bar */}
         <div
-          className="flex-1 h-1.5 rounded-full bg-black/[0.08] overflow-hidden"
+          className="flex-1 h-1.5 rounded-full bg-white/10 overflow-hidden"
           role="progressbar"
           aria-valuenow={progressPct}
           aria-valuemin={0}
           aria-valuemax={100}
         >
           <motion.div
-            className="h-full rounded-full bg-[#111111] relative"
+            className="h-full rounded-full bg-[#FACC15] shadow-[0_0_12px_rgba(250,204,21,0.45)]"
             initial={false}
             animate={{ width: `${progressPct}%` }}
             transition={{ type: 'spring', stiffness: 260, damping: 28 }}
-          >
-            <span className="absolute right-0 top-0 bottom-0 w-2 rounded-full bg-[#FACC15]" />
-          </motion.div>
+          />
         </div>
 
         {step !== 'welcome' ? (
           <button
             type="button"
             onClick={onSkip}
-            className="text-[12.5px] font-medium text-[#71717A] hover:text-[#111111] whitespace-nowrap shrink-0 transition-colors"
+            className="text-[12.5px] font-medium text-[#8F9490] hover:text-[#F4F4F2] whitespace-nowrap shrink-0 transition-colors"
           >
             Passer
           </button>
         ) : (
-          <span className="text-[12px] font-semibold text-[#047857] whitespace-nowrap shrink-0">
+          <span className="text-[12px] font-semibold text-[#34D399] whitespace-nowrap shrink-0">
             Prêt
           </span>
         )}
       </header>
 
       {/* Main Centered Onboarding Stage */}
-      <main className="flex-1 flex flex-col justify-center px-4 sm:px-6 py-4 sm:py-8">
+      <main className="relative z-10 flex-1 flex flex-col justify-center px-4 sm:px-6 py-4 sm:py-8">
         <div className="w-full max-w-[540px] mx-auto">
           <AnimatePresence mode="wait">
             {step === 'industry' && (
@@ -301,26 +315,26 @@ export function OnboardingWizard({
                 className="flex flex-col gap-5"
               >
                 {/* Mature Construction / Jardinage / Infrastructure Identity Header */}
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#E5E7EB] px-3 py-1 text-[11.5px] font-medium text-[#18181B] shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-                    <HardHat className="w-3.5 h-3.5 text-[#EAB308]" />
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[rgba(255,255,255,0.04)] border border-white/10 px-3 py-1 text-[11.5px] font-medium text-[#F4F4F2]">
+                    <HardHat className="w-3.5 h-3.5 text-[#FACC15]" />
                     <span>BTP &amp; Travaux</span>
                   </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#E5E7EB] px-3 py-1 text-[11.5px] font-medium text-[#18181B] shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-                    <Trees className="w-3.5 h-3.5 text-[#059669]" />
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[rgba(255,255,255,0.04)] border border-white/10 px-3 py-1 text-[11.5px] font-medium text-[#F4F4F2]">
+                    <Trees className="w-3.5 h-3.5 text-[#34D399]" />
                     <span>Jardinage</span>
                   </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#E5E7EB] px-3 py-1 text-[11.5px] font-medium text-[#18181B] shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-                    <Zap className="w-3.5 h-3.5 text-[#1A4B84]" />
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[rgba(255,255,255,0.04)] border border-white/10 px-3 py-1 text-[11.5px] font-medium text-[#F4F4F2]">
+                    <Zap className="w-3.5 h-3.5 text-[#FACC15]" />
                     <span>Multi-secteurs</span>
                   </span>
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <h1 className="text-[24px] sm:text-[28px] font-semibold tracking-tight leading-tight text-[#111111]">
+                  <h1 className="text-[24px] sm:text-[28px] font-semibold tracking-tight leading-tight text-[#F4F4F2]">
                     Dans quel secteur opérez-vous ?
                   </h1>
-                  <p className="text-[14px] text-[#52525B] leading-relaxed">
+                  <p className="text-[14px] text-[#8F9490] leading-relaxed">
                     Choisissez vos domaines principaux, vos spécialités ou précisez une autre activité.
                   </p>
                 </div>
@@ -331,21 +345,23 @@ export function OnboardingWizard({
                     type="button"
                     onClick={() => setDropdownOpen((v) => !v)}
                     aria-expanded={dropdownOpen}
-                    className={`w-full min-h-[54px] rounded-2xl bg-white border-2 px-4 py-3 flex items-center justify-between gap-3 text-start shadow-[0_4px_20px_rgba(15,23,42,0.04)] transition-all ${
-                      dropdownOpen ? 'border-[#111111]' : 'border-[#E5E7EB] hover:border-[#A1A1AA]'
+                    className={`w-full min-h-[54px] rounded-2xl bg-[rgba(255,255,255,0.04)] border px-4 py-3 flex items-center justify-between gap-3 text-start backdrop-blur-xl shadow-[0_8px_28px_rgba(0,0,0,0.4)] transition-all ${
+                      dropdownOpen
+                        ? 'border-[#FACC15]/70 bg-[#1B3028]/35'
+                        : 'border-white/10 hover:border-white/25'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <Building2 className="w-4 h-4 text-[#71717A] shrink-0" />
-                      <span className="text-[14.5px] font-medium text-[#18181B] truncate">
+                      <Building2 className="w-4 h-4 text-[#8F9490] shrink-0" />
+                      <span className="text-[14.5px] font-medium text-[#F4F4F2] truncate">
                         {selectedLabels.length === 0 && !otherSelected
                           ? 'Sélectionner vos secteurs d’activité...'
                           : `${selectedLabels.length + (otherSelected ? 1 : 0)} choix sélectionné(s)`}
                       </span>
                     </div>
                     <ChevronDown
-                      className={`w-4 h-4 text-[#52525B] shrink-0 transition-transform duration-200 ${
-                        dropdownOpen ? 'rotate-180' : ''
+                      className={`w-4 h-4 text-[#8F9490] shrink-0 transition-transform duration-200 ${
+                        dropdownOpen ? 'rotate-180 text-[#FACC15]' : ''
                       }`}
                     />
                   </button>
@@ -358,22 +374,22 @@ export function OnboardingWizard({
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: -6, scale: 0.99 }}
                         transition={{ duration: 0.16 }}
-                        className="rounded-2xl bg-white border border-[#E5E7EB] shadow-[0_18px_50px_rgba(15,23,42,0.12)] overflow-hidden flex flex-col"
+                        className="rounded-2xl bg-[rgba(255,255,255,0.04)] backdrop-blur-xl border border-white/10 shadow-[0_20px_56px_rgba(0,0,0,0.65)] overflow-hidden flex flex-col"
                       >
-                        <div className="p-2.5 border-b border-[#ECEEF2] bg-[#FAF9F7]">
+                        <div className="p-2.5 border-b border-white/10 bg-[rgba(255,255,255,0.02)]">
                           <div className="relative flex items-center">
-                            <Search className="w-4 h-4 text-[#9CA3AF] absolute start-3 pointer-events-none" />
+                            <Search className="w-4 h-4 text-[#8F9490] absolute start-3 pointer-events-none" />
                             <input
                               type="search"
                               value={searchQuery}
                               onChange={(e) => setSearchQuery(e.target.value)}
                               placeholder="Rechercher BTP, jardinage, voirie, IT, fournitures..."
-                              className="w-full h-10 rounded-xl bg-white border border-[#E5E7EB] ps-9 pe-3 text-[13.5px] text-[#18181B] placeholder:text-[#9CA3AF] focus:border-[#111111] focus:outline-none"
+                              className="w-full h-10 rounded-xl bg-[rgba(255,255,255,0.04)] border border-white/10 ps-9 pe-3 text-[13.5px] text-[#F4F4F2] placeholder:text-[#8F9490] focus:border-[#FACC15]/60 focus:bg-[#141615] focus:outline-none"
                             />
                           </div>
                         </div>
 
-                        <div className="max-h-[300px] sm:max-h-[330px] overflow-y-auto divide-y divide-[#F1F2F6]">
+                        <div className="max-h-[300px] sm:max-h-[330px] overflow-y-auto divide-y divide-white/[0.07]">
                           {filteredTree.map(({ parent, children, autoExpand }) => {
                             const parentChecked = selectedSectorIds.includes(parent.id);
                             const hasChildren = children.length > 0;
@@ -382,7 +398,11 @@ export function OnboardingWizard({
 
                             return (
                               <div key={parent.id} className="flex flex-col">
-                                <div className="px-3 py-2.5 flex items-center justify-between gap-2 hover:bg-[#FAF9F7] transition-colors">
+                                <div
+                                  className={`px-3 py-2.5 flex items-center justify-between gap-2 transition-colors ${
+                                    parentChecked ? 'bg-[#1B3028]/50' : 'hover:bg-white/[0.04]'
+                                  }`}
+                                >
                                   <button
                                     type="button"
                                     onClick={() => toggleSector(parent.id)}
@@ -391,20 +411,24 @@ export function OnboardingWizard({
                                     <span
                                       className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
                                         parentChecked
-                                          ? 'bg-[#111111] border-[#111111] text-[#FACC15]'
-                                          : 'border-[#D4D8E0] bg-white'
+                                          ? 'bg-[#1B3028] border-[#FACC15] text-[#FACC15]'
+                                          : 'border-white/20 bg-white/[0.03]'
                                       }`}
                                     >
                                       {parentChecked && <Check className="w-3.5 h-3.5" />}
                                     </span>
-                                    <Icon className="w-4 h-4 text-[#52525B] shrink-0" />
-                                    <span className="text-[13.5px] font-semibold text-[#18181B] truncate">
+                                    <Icon
+                                      className={`w-4 h-4 shrink-0 ${
+                                        parentChecked ? 'text-[#FACC15]' : 'text-[#8F9490]'
+                                      }`}
+                                    />
+                                    <span className="text-[13.5px] font-semibold text-[#F4F4F2] truncate">
                                       {parent.name_fr}
                                     </span>
                                   </button>
 
                                   <div className="flex items-center gap-2 shrink-0">
-                                    <span className="text-[11.5px] text-[#71717A] tabular-nums">
+                                    <span className="text-[11.5px] text-[#8F9490] tabular-nums">
                                       {parent.tender_count}
                                     </span>
                                     {hasChildren && (
@@ -412,7 +436,7 @@ export function OnboardingWizard({
                                         type="button"
                                         onClick={() => toggleExpand(parent.id)}
                                         aria-label={`Afficher les sous-secteurs de ${parent.name_fr}`}
-                                        className="inline-flex items-center gap-0.5 rounded-lg bg-[#F4F5F7] px-2 py-1 text-[11px] font-medium text-[#52525B] hover:text-[#111111]"
+                                        className="inline-flex items-center gap-0.5 rounded-lg bg-[rgba(255,255,255,0.05)] border border-white/10 px-2 py-1 text-[11px] font-medium text-[#8F9490] hover:text-[#F4F4F2]"
                                       >
                                         <span>{children.length}</span>
                                         <ChevronRight
@@ -426,7 +450,7 @@ export function OnboardingWizard({
                                 </div>
 
                                 {hasChildren && isExpanded && (
-                                  <div className="bg-[#FAF9F7]/70 border-t border-[#F1F2F6] ps-8 pe-3 py-1.5 flex flex-col gap-1">
+                                  <div className="bg-[#0D0E0D]/60 border-t border-white/[0.07] ps-5 sm:ps-8 pe-3 py-1.5 flex flex-col gap-1">
                                     {children.map((child) => {
                                       const childChecked = selectedSectorIds.includes(child.id);
                                       return (
@@ -434,23 +458,25 @@ export function OnboardingWizard({
                                           key={child.id}
                                           type="button"
                                           onClick={() => toggleSector(child.id)}
-                                          className="py-1.5 px-2 rounded-lg flex items-center justify-between gap-2 text-start hover:bg-white transition-colors"
+                                          className={`py-1.5 px-2 rounded-lg flex items-center justify-between gap-2 text-start transition-colors ${
+                                            childChecked ? 'bg-[#1B3028]/50' : 'hover:bg-white/[0.04]'
+                                          }`}
                                         >
                                           <span className="flex items-center gap-2 min-w-0">
                                             <span
                                               className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 ${
                                                 childChecked
-                                                  ? 'bg-[#111111] border-[#111111] text-[#FACC15]'
-                                                  : 'border-[#D4D8E0] bg-white'
+                                                  ? 'bg-[#1B3028] border-[#FACC15] text-[#FACC15]'
+                                                  : 'border-white/20 bg-white/[0.03]'
                                               }`}
                                             >
                                               {childChecked && <Check className="w-3 h-3" />}
                                             </span>
-                                            <span className="text-[13px] text-[#3F3F46] truncate">
+                                            <span className="text-[13px] text-[#F4F4F2]/90 truncate">
                                               {child.name_fr}
                                             </span>
                                           </span>
-                                          <span className="text-[11px] text-[#9CA3AF] tabular-nums shrink-0">
+                                          <span className="text-[11px] text-[#8F9490] tabular-nums shrink-0">
                                             {child.tender_count}
                                           </span>
                                         </button>
@@ -463,7 +489,7 @@ export function OnboardingWizard({
                           })}
 
                           {filteredTree.length === 0 && (
-                            <p className="py-5 px-4 text-center text-[13px] text-[#71717A]">
+                            <p className="py-5 px-4 text-center text-[13px] text-[#8F9490]">
                               Aucun domaine trouvé — utilisez « Autre » ci-dessous.
                             </p>
                           )}
@@ -476,21 +502,21 @@ export function OnboardingWizard({
                               setOtherSelected((v) => !v);
                             }}
                             className={`w-full px-3 py-3 flex items-center justify-between gap-2 text-start transition-colors ${
-                              otherSelected ? 'bg-[#FEF9C3]/40' : 'hover:bg-[#FAF9F7]'
+                              otherSelected ? 'bg-[#1B3028]/70' : 'hover:bg-white/[0.04]'
                             }`}
                           >
                             <span className="flex items-center gap-2.5">
                               <span
                                 className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${
                                   otherSelected
-                                    ? 'bg-[#111111] border-[#111111] text-[#FACC15]'
-                                    : 'border-[#D4D8E0] bg-white'
+                                    ? 'bg-[#1B3028] border-[#FACC15] text-[#FACC15]'
+                                    : 'border-white/20 bg-white/[0.03]'
                                 }`}
                               >
                                 {otherSelected && <Check className="w-3.5 h-3.5" />}
                               </span>
-                              <PlusCircle className="w-4 h-4 text-[#B45309] shrink-0" />
-                              <span className="text-[13.5px] font-semibold text-[#18181B]">
+                              <PlusCircle className="w-4 h-4 text-[#FACC15] shrink-0" />
+                              <span className="text-[13.5px] font-semibold text-[#F4F4F2]">
                                 Autre (préciser votre secteur)
                               </span>
                             </span>
@@ -507,7 +533,7 @@ export function OnboardingWizard({
                       animate={{ opacity: 1, y: 0 }}
                       className="flex flex-col gap-1.5 pt-1"
                     >
-                      <label htmlFor="onb-other-sector" className="text-[12.5px] font-medium text-[#3F3F46]">
+                      <label htmlFor="onb-other-sector" className="text-[12.5px] font-medium text-[#F4F4F2]">
                         Précisez votre activité
                       </label>
                       <input
@@ -520,7 +546,7 @@ export function OnboardingWizard({
                           setOtherText(e.target.value);
                         }}
                         placeholder="Ex : Jardinage urbain, signalisation routière, solaire..."
-                        className="w-full h-11 rounded-xl bg-white border border-[#D4D8E0] px-3.5 text-[14px] text-[#18181B] focus:border-[#111111] focus:outline-none"
+                        className="w-full h-11 rounded-xl bg-[rgba(255,255,255,0.04)] border border-white/10 px-3.5 text-[14px] text-[#F4F4F2] placeholder:text-[#8F9490] focus:border-[#FACC15]/60 focus:bg-[#141615] focus:outline-none"
                       />
                     </motion.div>
                   )}
@@ -533,14 +559,14 @@ export function OnboardingWizard({
                           key={item.id}
                           type="button"
                           onClick={() => toggleSector(item.id)}
-                          className="inline-flex items-center gap-1.5 rounded-full bg-[#111111] text-white px-3 py-1 text-[12px] font-medium hover:bg-slate-800 transition-colors"
+                          className="inline-flex items-center gap-1.5 rounded-full bg-[#1B3028] border border-[#FACC15]/40 text-[#F4F4F2] px-3 py-1 text-[12px] font-medium hover:bg-[#1B3028]/80 transition-colors"
                         >
                           <span className="truncate max-w-[200px]">{item.label}</span>
                           <X className="w-3 h-3 text-[#FACC15] shrink-0" />
                         </button>
                       ))}
                       {otherSelected && otherText.trim() && (
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEF3C7] text-[#92400E] border border-[#FACC15] px-3 py-1 text-[12px] font-medium">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1B3028] text-[#FACC15] border border-[#FACC15] px-3 py-1 text-[12px] font-medium">
                           <span>Autre : {otherText.trim()}</span>
                           <button type="button" onClick={() => setOtherSelected(false)}>
                             <X className="w-3 h-3" />
@@ -552,7 +578,7 @@ export function OnboardingWizard({
                 </div>
 
                 {errorMsg && (
-                  <p className="text-[12.5px] font-medium text-[#B91C1C]" role="alert">
+                  <p className="text-[12.5px] font-medium text-[#F87171]" role="alert">
                     {errorMsg}
                   </p>
                 )}
@@ -562,10 +588,10 @@ export function OnboardingWizard({
                     type="button"
                     whileTap={{ scale: 0.985 }}
                     onClick={handleIndustryNext}
-                    className="w-full h-12 rounded-2xl bg-[#111111] text-white text-[14.5px] font-semibold flex items-center justify-center gap-2 shadow-[0_6px_20px_rgba(17,17,17,0.16)] hover:bg-slate-800 transition-colors"
+                    className="w-full h-12 rounded-2xl bg-[#FACC15] text-[#0D0E0D] text-[14.5px] font-semibold flex items-center justify-center gap-2 shadow-[0_8px_24px_rgba(250,204,21,0.2)] hover:bg-[#FDE047] transition-colors"
                   >
                     <span>Continuer</span>
-                    <ArrowRight className="w-4 h-4 text-[#FACC15]" />
+                    <ArrowRight className="w-4 h-4 text-[#0D0E0D]" />
                   </motion.button>
                 </div>
               </motion.section>
@@ -582,22 +608,22 @@ export function OnboardingWizard({
                 className="flex flex-col gap-5"
               >
                 <div className="flex flex-col gap-1.5">
-                  <h1 className="text-[24px] sm:text-[28px] font-semibold tracking-tight leading-tight text-[#111111]">
+                  <h1 className="text-[24px] sm:text-[28px] font-semibold tracking-tight leading-tight text-[#F4F4F2]">
                     Quel est votre numéro de téléphone ?
                   </h1>
-                  <p className="text-[14px] text-[#52525B] leading-relaxed">
+                  <p className="text-[14px] text-[#8F9490] leading-relaxed">
                     Recevez uniquement les appels d&apos;offres qui correspondent à votre secteur (alertes ciblées).
                   </p>
                 </div>
 
                 <div className="flex flex-col gap-3.5">
                   <div className="flex flex-col gap-1.5">
-                    <label htmlFor="onb-phone-input" className="text-[12.5px] font-medium text-[#3F3F46]">
+                    <label htmlFor="onb-phone-input" className="text-[12.5px] font-medium text-[#F4F4F2]">
                       Téléphone mobile (Maroc)
                     </label>
-                    <div className="h-13 rounded-2xl bg-white border-2 border-[#E5E7EB] focus-within:border-[#111111] px-4 flex items-center gap-3 shadow-[0_4px_20px_rgba(15,23,42,0.04)] transition-colors">
-                      <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#F4F5F7] px-2.5 py-1 text-[13px] font-semibold text-[#18181B] shrink-0">
-                        <Phone className="w-3.5 h-3.5 text-[#111111]" />
+                    <div className="h-13 rounded-2xl bg-[rgba(255,255,255,0.04)] border border-white/10 focus-within:border-[#FACC15]/70 focus-within:bg-[#141615] px-3 sm:px-4 flex items-center gap-3 backdrop-blur-xl transition-colors">
+                      <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#1B3028] border border-white/10 px-2.5 py-1 text-[13px] font-semibold text-[#F4F4F2] shrink-0">
+                        <Phone className="w-3.5 h-3.5 text-[#FACC15]" />
                         <span dir="ltr">MA</span>
                       </span>
                       <input
@@ -612,14 +638,14 @@ export function OnboardingWizard({
                           setPhone(e.target.value);
                         }}
                         placeholder="+212 6 12 34 56 78"
-                        className="flex-1 min-w-0 bg-transparent py-3 text-[16px] font-medium text-[#111111] placeholder:text-[#9CA3AF] focus:outline-none"
+                        className="flex-1 min-w-0 bg-transparent py-3 text-[16px] font-medium text-[#F4F4F2] placeholder:text-[#8F9490] focus:outline-none"
                       />
                     </div>
                   </div>
 
                   <div className="flex flex-col gap-1.5">
-                    <label htmlFor="onb-company-input" className="text-[12.5px] font-medium text-[#3F3F46]">
-                      Nom de l&apos;entreprise <span className="text-[#9CA3AF] font-normal">(optionnel)</span>
+                    <label htmlFor="onb-company-input" className="text-[12.5px] font-medium text-[#F4F4F2]">
+                      Nom de l&apos;entreprise <span className="text-[#8F9490] font-normal">(optionnel)</span>
                     </label>
                     <input
                       id="onb-company-input"
@@ -627,13 +653,13 @@ export function OnboardingWizard({
                       value={companyName}
                       onChange={(e) => setCompanyName(e.target.value)}
                       placeholder="Ex : Atlas Travaux & Jardins SARL"
-                      className="w-full h-11 rounded-xl bg-white border border-[#E5E7EB] px-3.5 text-[14px] text-[#18181B] placeholder:text-[#9CA3AF] focus:border-[#111111] focus:outline-none"
+                      className="w-full h-11 rounded-xl bg-[rgba(255,255,255,0.04)] border border-white/10 px-3.5 text-[14px] text-[#F4F4F2] placeholder:text-[#8F9490] focus:border-[#FACC15]/60 focus:bg-[#141615] focus:outline-none"
                     />
                   </div>
                 </div>
 
                 {errorMsg && (
-                  <p className="text-[12.5px] font-medium text-[#B91C1C]" role="alert">
+                  <p className="text-[12.5px] font-medium text-[#F87171]" role="alert">
                     {errorMsg}
                   </p>
                 )}
@@ -643,17 +669,17 @@ export function OnboardingWizard({
                     type="submit"
                     disabled={saving}
                     whileTap={{ scale: 0.985 }}
-                    className="w-full h-12 rounded-2xl bg-[#111111] text-white text-[14.5px] font-semibold flex items-center justify-center gap-2 shadow-[0_6px_20px_rgba(17,17,17,0.16)] hover:bg-slate-800 disabled:opacity-60 transition-colors"
+                    className="w-full h-12 rounded-2xl bg-[#FACC15] text-[#0D0E0D] text-[14.5px] font-semibold flex items-center justify-center gap-2 shadow-[0_8px_24px_rgba(250,204,21,0.2)] hover:bg-[#FDE047] disabled:opacity-60 transition-colors"
                   >
                     {saving ? (
                       <>
-                        <Loader2 className="w-4 h-4 animate-spin text-[#FACC15]" />
+                        <Loader2 className="w-4 h-4 animate-spin text-[#0D0E0D]" />
                         <span>Activation de votre veille...</span>
                       </>
                     ) : (
                       <>
                         <span>Activer mon espace</span>
-                        <ArrowRight className="w-4 h-4 text-[#FACC15]" />
+                        <ArrowRight className="w-4 h-4 text-[#0D0E0D]" />
                       </>
                     )}
                   </motion.button>
@@ -675,47 +701,47 @@ export function OnboardingWizard({
                     initial={{ scale: 0.6, opacity: 0 }}
                     animate={{ scale: [0.85, 1.15, 1], opacity: [0.35, 0.7, 0.45] }}
                     transition={{ duration: 1.8, repeat: Infinity, repeatType: 'reverse' }}
-                    className="absolute inset-0 rounded-full bg-[#FACC15]/25"
+                    className="absolute inset-0 rounded-full bg-[#FACC15]/15"
                   />
                   <motion.div
                     initial={{ scale: 0, rotate: -15 }}
                     animate={{ scale: 1, rotate: 0 }}
                     transition={{ type: 'spring', stiffness: 260, damping: 18, delay: 0.08 }}
-                    className="relative w-16 h-16 rounded-2xl bg-[#111111] text-[#FACC15] flex items-center justify-center shadow-[0_12px_30px_rgba(17,17,17,0.22)]"
+                    className="relative w-16 h-16 rounded-2xl bg-[#1B3028] border border-[#FACC15]/50 text-[#FACC15] flex items-center justify-center shadow-[0_12px_36px_rgba(27,48,40,0.65)]"
                   >
                     <CheckCircle2 className="w-8 h-8" />
                   </motion.div>
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <span className="inline-flex items-center justify-center gap-1.5 text-[12px] font-semibold uppercase tracking-wider text-[#047857]">
+                  <span className="inline-flex items-center justify-center gap-1.5 text-[12px] font-semibold uppercase tracking-wider text-[#FACC15]">
                     <Sparkles className="w-3.5 h-3.5" />
                     Veille personnalisée activée
                   </span>
-                  <h1 className="text-[26px] sm:text-[32px] font-semibold tracking-tight text-[#111111]">
+                  <h1 className="text-[26px] sm:text-[32px] font-semibold tracking-tight text-[#F4F4F2]">
                     Bienvenue chez Marchia !
                   </h1>
-                  <p className="text-[14px] text-[#52525B] max-w-md mx-auto leading-relaxed">
+                  <p className="text-[14px] text-[#8F9490] max-w-md mx-auto leading-relaxed">
                     Votre espace est calibré sur vos secteurs. L&apos;Assistant IA et vos alertes sont prêts.
                   </p>
                 </div>
 
-                <div className="w-full rounded-2xl bg-white border border-[#E5E7EB] p-4 sm:p-5 flex flex-col gap-3 text-start shadow-[0_4px_20px_rgba(15,23,42,0.04)]">
+                <div className="w-full rounded-2xl bg-[rgba(255,255,255,0.04)] backdrop-blur-xl border border-white/10 p-4 sm:p-5 flex flex-col gap-3 text-start shadow-[0_12px_36px_rgba(0,0,0,0.45)]">
                   <div className="flex items-center justify-between text-[13px]">
-                    <span className="text-[#71717A]">Secteurs suivis</span>
-                    <span className="font-semibold text-[#18181B] tabular-nums">
+                    <span className="text-[#8F9490]">Secteurs suivis</span>
+                    <span className="font-semibold text-[#F4F4F2] tabular-nums">
                       {selectedLabels.length + (otherSelected && otherText.trim() ? 1 : 0)} sélectionné(s)
                     </span>
                   </div>
-                  <div className="flex items-center justify-between text-[13px] border-t border-[#F1F2F6] pt-2.5">
-                    <span className="text-[#71717A]">Opportunités actives</span>
-                    <span className="font-semibold text-[#1A4B84] tabular-nums">
+                  <div className="flex items-center justify-between text-[13px] border-t border-white/10 pt-2.5">
+                    <span className="text-[#8F9490]">Opportunités actives</span>
+                    <span className="font-semibold text-[#FACC15] tabular-nums">
                       {matchedTenderCount > 0 ? `${matchedTenderCount.toLocaleString('fr-FR')} avis` : 'Catalogue unifié'}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between text-[13px] border-t border-[#F1F2F6] pt-2.5">
-                    <span className="text-[#71717A]">Téléphone alertes</span>
-                    <span className="font-semibold text-[#18181B]" dir="ltr">
+                  <div className="flex items-center justify-between text-[13px] border-t border-white/10 pt-2.5">
+                    <span className="text-[#8F9490]">Téléphone alertes</span>
+                    <span className="font-semibold text-[#F4F4F2]" dir="ltr">
                       {phone}
                     </span>
                   </div>
@@ -728,11 +754,11 @@ export function OnboardingWizard({
                     if (savedProfile) onComplete(savedProfile);
                     else onSkip();
                   }}
-                  className="w-full h-12 rounded-2xl bg-[#111111] text-white text-[14.5px] font-semibold flex items-center justify-center gap-2 shadow-[0_8px_24px_rgba(17,17,17,0.18)] hover:bg-slate-800 transition-colors"
+                  className="w-full h-12 rounded-2xl bg-[#FACC15] text-[#0D0E0D] text-[14.5px] font-semibold flex items-center justify-center gap-2 shadow-[0_8px_24px_rgba(250,204,21,0.22)] hover:bg-[#FDE047] transition-colors"
                 >
-                  <Sparkles className="w-4 h-4 text-[#FACC15]" />
+                  <Sparkles className="w-4 h-4 text-[#0D0E0D]" />
                   <span>Ouvrir l&apos;Assistant IA</span>
-                  <ArrowRight className="w-4 h-4" />
+                  <ArrowRight className="w-4 h-4 text-[#0D0E0D]" />
                 </motion.button>
               </motion.section>
             )}
@@ -740,7 +766,7 @@ export function OnboardingWizard({
         </div>
       </main>
 
-      <footer className="py-4 px-4 text-center text-[11.5px] text-[#71717A]">
+      <footer className="relative z-10 py-4 px-4 text-center text-[11.5px] text-[#8F9490]">
         Conformité Loi marocaine n° 09-08 · Paramètres modifiables à tout moment
       </footer>
     </div>
