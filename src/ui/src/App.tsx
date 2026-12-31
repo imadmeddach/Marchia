@@ -308,7 +308,7 @@ export function App() {
       ) : view === 'saved' ? (
         <SavedView onNavigate={navigateTo} />
       ) : view === 'alerts' ? (
-        <AlertsView onNavigate={navigateTo} />
+        <AlertsView onNavigate={navigateTo} facets={facets} profile={profile} />
       ) : (
         <TendersWorkspace
           kind={view === 'bdc' ? 'bdc' : 'ao'}

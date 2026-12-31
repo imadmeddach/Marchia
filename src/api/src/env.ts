@@ -9,6 +9,10 @@ export interface AppBindings {
   TURNSTILE_SECRET_KEY?: string;
   GEMINI_API_KEY?: string;
   CF_AI_GATEWAY_URL?: string;
+  TELEGRAM_BOT_TOKEN?: string;
+  TELEGRAM_BOT_USERNAME?: string;
+  TELEGRAM_WEBHOOK_SECRET?: string;
+  WEB_APP_URL?: string;
   AI?: Ai;
   DCE_BUCKET?: R2Bucket;
 }

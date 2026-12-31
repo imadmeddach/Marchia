@@ -3,6 +3,7 @@ import { cors } from 'hono/cors';
 import { getSql } from './db';
 import type { AppBindings, AppVariables } from './env';
 import { chatRouter } from './routes/chat';
+import { telegramRouter } from './routes/telegram';
 import { tendersRouter } from './routes/tenders';
 import { userRouter } from './routes/user';
 
@@ -36,6 +37,7 @@ app.get('/api/health', async (c) => {
 app.route('/api', tendersRouter);
 app.route('/api', userRouter);
 app.route('/api/chat', chatRouter);
+app.route('/api/telegram', telegramRouter);
 
 app.notFound((c) => c.json({ error: 'Not found' }, 404));
 

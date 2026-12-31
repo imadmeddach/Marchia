@@ -247,3 +247,58 @@ ALTER TABLE user_profiles
 
 ALTER TABLE user_profiles
     ADD COLUMN IF NOT EXISTS phone TEXT;
+
+ALTER TABLE user_profiles
+    ADD COLUMN IF NOT EXISTS telegram_chat_id TEXT;
+
+ALTER TABLE user_profiles
+    ADD COLUMN IF NOT EXISTS telegram_username TEXT;
+
+ALTER TABLE user_profiles
+    ADD COLUMN IF NOT EXISTS telegram_linked_at TIMESTAMPTZ;
+
+ALTER TABLE user_profiles
+    ADD COLUMN IF NOT EXISTS telegram_link_token TEXT;
+
+ALTER TABLE user_profiles
+    ADD COLUMN IF NOT EXISTS telegram_link_expires_at TIMESTAMPTZ;
+
+CREATE INDEX IF NOT EXISTS idx_user_profiles_tg_chat
+    ON user_profiles(telegram_chat_id)
+    WHERE telegram_chat_id IS NOT NULL;
+
+ALTER TABLE alert_rules
+    ADD COLUMN IF NOT EXISTS tender_kinds TEXT[] NOT NULL DEFAULT '{ao,bdc}';
+
+ALTER TABLE alert_rules
+    ADD COLUMN IF NOT EXISTS max_caution_mad NUMERIC(15, 2);
+
+ALTER TABLE alert_rules
+    ADD COLUMN IF NOT EXISTS min_days_left INTEGER NOT NULL DEFAULT 1;
+
+ALTER TABLE alert_rules
+    ADD COLUMN IF NOT EXISTS notify_on_new BOOLEAN NOT NULL DEFAULT TRUE;
+
+ALTER TABLE alert_rules
+    ADD COLUMN IF NOT EXISTS notify_on_rectificatif BOOLEAN NOT NULL DEFAULT TRUE;
+
+ALTER TABLE alert_rules
+    ADD COLUMN IF NOT EXISTS exclude_keywords TEXT[] NOT NULL DEFAULT '{}';
+
+ALTER TABLE alert_rules
+    ADD COLUMN IF NOT EXISTS use_profile_sectors BOOLEAN NOT NULL DEFAULT TRUE;
+
+CREATE TABLE IF NOT EXISTS notification_logs (
+    id              BIGSERIAL PRIMARY KEY,
+    alert_rule_id   INTEGER NOT NULL REFERENCES alert_rules(id) ON DELETE CASCADE,
+    tender_id       UUID NOT NULL REFERENCES tenders(id) ON DELETE CASCADE,
+    event_key       TEXT NOT NULL DEFAULT 'new',
+    channel         TEXT NOT NULL DEFAULT 'telegram',
+    status          TEXT NOT NULL DEFAULT 'sent',
+    error_message   TEXT,
+    sent_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (alert_rule_id, tender_id, event_key, channel)
+);
+
+CREATE INDEX IF NOT EXISTS idx_notification_logs_rule
+    ON notification_logs(alert_rule_id, sent_at DESC);

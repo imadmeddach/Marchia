@@ -196,7 +196,7 @@ export function AuthOnboarding({
         source_codes: selectedSources,
         consent_law_0908: true,
         auto_create_alert: true,
-        alert_channels: phone.trim() ? ['email', 'whatsapp'] : ['email'],
+        alert_channels: phone.trim() ? ['email', 'telegram', 'whatsapp'] : ['email', 'telegram'],
       });
       setOnboardingDismissed(true);
       onProfileSaved(profile);
@@ -238,6 +238,12 @@ export function AuthOnboarding({
           setOnboardingDismissed(true);
           onProfileSaved(saved);
           onNavigate('assistant');
+        }}
+        onOpenAlerts={(saved) => {
+          setOnboardingActive(false);
+          setOnboardingDismissed(true);
+          onProfileSaved(saved);
+          onNavigate('alerts');
         }}
       />
     );
@@ -678,8 +684,25 @@ export function AuthOnboarding({
 
             {section === 'security' && (
               <section className="flex flex-col">
-                <h2 className="text-[16px] font-semibold text-[#F4F4F2] pb-3">Confidentialité &amp; Données</h2>
+                <h2 className="text-[16px] font-semibold text-[#F4F4F2] pb-3">Confidentialité &amp; Alertes</h2>
                 <div className="divide-y divide-white/10 border-t border-white/10">
+                  <div className="py-4 flex flex-wrap items-center justify-between gap-4">
+                    <div className="flex flex-col">
+                      <span className="text-[14px] text-[#F4F4F2]">Bot Telegram bidirectionnel</span>
+                      <span className="text-[12px] text-[#8F9490]">
+                        {existingProfile.telegram_chat_id
+                          ? `Lié${existingProfile.telegram_username ? ` (@${existingProfile.telegram_username})` : ''}`
+                          : 'Non lié — alertes personnalisées & /normal'}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('alerts')}
+                      className="rounded-lg bg-[#1B3028] border border-[#2E5244] px-3 py-1.5 text-[13px] font-medium text-[#F4F4F2] hover:border-[#FACC15]/50 transition-colors"
+                    >
+                      {existingProfile.telegram_chat_id ? 'Configurer alertes' : 'Lier Telegram'}
+                    </button>
+                  </div>
                   <div className="py-4 flex flex-wrap items-center justify-between gap-4">
                     <span className="text-[14px] text-[#F4F4F2]">Politique Loi n° 09-08</span>
                     <button

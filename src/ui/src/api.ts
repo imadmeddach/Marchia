@@ -1,9 +1,12 @@
 import { ensureFreshJwtToken } from './auth';
 import type {
   AiPreferences,
+  AlertRule,
   FacetsResponse,
   Lang,
   NormalScanResponse,
+  TelegramLinkTokenResponse,
+  TelegramStatus,
   TenderDetailResponse,
   TenderSummary,
   UserProfile,
@@ -154,21 +157,40 @@ export async function removeSavedItem(tenderId: string) {
   return r.json();
 }
 
-export async function fetchAlerts() {
+export async function fetchAlerts(): Promise<AlertRule[]> {
   const r = await authFetch('/api/alerts', {}, false);
   if (r.status === 401) throw new Error('AUTH_REQUIRED');
   if (!r.ok) throw new Error('Failed to load alerts');
-  const data = (await r.json()) as { items: Array<Record<string, unknown>> };
+  const data = (await r.json()) as { items: AlertRule[] };
   return data.items;
 }
 
-export async function createAlertRule(payload: Record<string, unknown>) {
+export async function createAlertRule(payload: Record<string, unknown>): Promise<{ item: AlertRule }> {
   const r = await authFetch('/api/alerts', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
-  if (!r.ok) throw new Error('Connectez-vous pour créer une alerte');
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({}));
+    throw new Error((err as { error?: string }).error || 'Impossible de créer cette alerte');
+  }
+  return r.json();
+}
+
+export async function updateAlertRule(
+  id: number | string,
+  payload: Record<string, unknown>,
+): Promise<{ item: AlertRule }> {
+  const r = await authFetch(`/api/alerts/${encodeURIComponent(String(id))}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({}));
+    throw new Error((err as { error?: string }).error || 'Impossible de modifier cette alerte');
+  }
   return r.json();
 }
 
@@ -179,6 +201,46 @@ export async function deleteAlertRule(id: number | string) {
   if (!r.ok) {
     const err = await r.json().catch(() => ({}));
     throw new Error((err as { error?: string }).error || 'Impossible de supprimer cette alerte');
+  }
+  return r.json();
+}
+
+export async function fetchTelegramStatus(): Promise<TelegramStatus> {
+  const r = await authFetch('/api/telegram/status', {}, false);
+  if (r.status === 401) throw new Error('AUTH_REQUIRED');
+  if (!r.ok) throw new Error('Impossible de vérifier le statut Telegram');
+  return r.json();
+}
+
+export async function createTelegramLinkToken(): Promise<TelegramLinkTokenResponse> {
+  const r = await authFetch('/api/telegram/link-token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+  });
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({}));
+    throw new Error((err as { error?: string }).error || 'Impossible de générer le lien Telegram');
+  }
+  return r.json();
+}
+
+export async function sendTelegramTest(): Promise<{ sent: boolean }> {
+  const r = await authFetch('/api/telegram/test', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+  });
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({}));
+    throw new Error((err as { error?: string }).error || "Impossible d'envoyer le message test");
+  }
+  return r.json();
+}
+
+export async function unlinkTelegram(): Promise<{ unlinked: boolean }> {
+  const r = await authFetch('/api/telegram/link', { method: 'DELETE' });
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({}));
+    throw new Error((err as { error?: string }).error || 'Impossible de délier Telegram');
   }
   return r.json();
 }

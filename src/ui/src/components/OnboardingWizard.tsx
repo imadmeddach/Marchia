@@ -29,6 +29,7 @@ interface OnboardingWizardProps {
   facets: FacetsResponse;
   existingProfile: UserProfile | null;
   onComplete: (profile: UserProfile) => void;
+  onOpenAlerts?: (profile: UserProfile) => void;
   onSkip: () => void;
   onSignOut?: () => void;
   onNavigateHome: () => void;
@@ -50,6 +51,7 @@ export function OnboardingWizard({
   facets,
   existingProfile,
   onComplete,
+  onOpenAlerts,
   onSkip,
   onSignOut,
   onNavigateHome,
@@ -764,19 +766,30 @@ export function OnboardingWizard({
                   </div>
                 </div>
 
-                <motion.button
-                  type="button"
-                  whileTap={{ scale: 0.985 }}
-                  onClick={() => {
-                    if (savedProfile) onComplete(savedProfile);
-                    else onSkip();
-                  }}
-                  className="w-full h-12 rounded-2xl bg-[#FACC15] text-[#0D0E0D] text-[14.5px] font-semibold flex items-center justify-center gap-2 shadow-[0_8px_24px_rgba(250,204,21,0.22)] hover:bg-[#FDE047] transition-colors"
-                >
-                  <Sparkles className="w-4 h-4 text-[#0D0E0D]" />
-                  <span>Ouvrir l&apos;Assistant IA</span>
-                  <ArrowRight className="w-4 h-4 text-[#0D0E0D]" />
-                </motion.button>
+                <div className="w-full flex flex-col gap-2.5">
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.985 }}
+                    onClick={() => {
+                      if (savedProfile) onComplete(savedProfile);
+                      else onSkip();
+                    }}
+                    className="w-full h-12 rounded-2xl bg-[#FACC15] text-[#0D0E0D] text-[14.5px] font-semibold flex items-center justify-center gap-2 shadow-[0_8px_24px_rgba(250,204,21,0.22)] hover:bg-[#FDE047] transition-colors"
+                  >
+                    <Sparkles className="w-4 h-4 text-[#0D0E0D]" />
+                    <span>Ouvrir l&apos;Assistant IA</span>
+                    <ArrowRight className="w-4 h-4 text-[#0D0E0D]" />
+                  </motion.button>
+                  {savedProfile && onOpenAlerts && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenAlerts(savedProfile)}
+                      className="w-full h-11 rounded-2xl bg-[rgba(255,255,255,0.04)] border border-white/10 text-[#F4F4F2] text-[13.5px] font-medium flex items-center justify-center gap-2 hover:bg-white/[0.08] transition-colors"
+                    >
+                      <span>Lier mon compte Telegram pour les alertes</span>
+                    </button>
+                  )}
+                </div>
               </motion.section>
             )}
           </AnimatePresence>

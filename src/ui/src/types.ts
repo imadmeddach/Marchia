@@ -147,8 +147,51 @@ export interface UserProfile {
   tender_kinds: string[];
   min_budget_mad: number | null;
   max_budget_mad: number | null;
+  telegram_chat_id?: string | null;
+  telegram_username?: string | null;
+  telegram_linked_at?: string | null;
   ai_preferences?: AiPreferences;
   consent_law_0908: boolean;
+}
+
+export interface AlertRule {
+  id: number;
+  user_id: string;
+  name: string;
+  query_text: string | null;
+  tender_kinds: string[];
+  sector_ids: number[];
+  region_ids: number[];
+  source_codes: string[];
+  min_budget_mad: number | string | null;
+  max_budget_mad: number | string | null;
+  max_caution_mad: number | string | null;
+  min_days_left: number;
+  notify_on_new: boolean;
+  notify_on_rectificatif: boolean;
+  exclude_keywords: string[];
+  use_profile_sectors: boolean;
+  channels: string[];
+  is_active: boolean;
+  last_triggered_at: string | null;
+  created_at: string;
+}
+
+export interface TelegramStatus {
+  linked: boolean;
+  username: string | null;
+  linked_at: string | null;
+  bot_configured: boolean;
+  bot_username: string | null;
+}
+
+export interface TelegramLinkTokenResponse {
+  token: string;
+  command: string;
+  deep_link: string | null;
+  bot_username: string | null;
+  bot_configured: boolean;
+  expires_in_seconds: number;
 }
 
 export interface AiPreferences {
