@@ -92,14 +92,14 @@ export function NavRail({
               title="Accueil Marchia"
             >
               {isDrawer ? (
-                <MarchiaLogo variant="auto" compact />
+                <MarchiaLogo variant="auto" compact markOnly />
               ) : (
                 <>
                   <span className="lg:hidden font-extrabold text-[14px] text-[#F4F4F2]">
                     M<span className="text-[#FACC15]">|</span>I
                   </span>
                   <span className="hidden lg:inline-flex">
-                    <MarchiaLogo variant="auto" compact />
+                    <MarchiaLogo variant="auto" compact markOnly />
                   </span>
                 </>
               )}
@@ -291,7 +291,7 @@ export function NavRail({
           className="inline-flex items-center justify-center"
           aria-label="Accueil MARCH|IA"
         >
-          <MarchiaLogo variant="auto" compact />
+          <MarchiaLogo variant="auto" compact markOnly />
         </button>
 
         <div className="flex items-center gap-1.5">

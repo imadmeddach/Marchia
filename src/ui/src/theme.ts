@@ -6,9 +6,9 @@ const STORAGE_KEY = 'marchia_theme';
 const THEME_EVENT = 'marchia-theme-change';
 
 export function getTheme(): MarchiaTheme {
-  if (typeof window === 'undefined') return 'dark';
+  if (typeof window === 'undefined') return 'light';
   const saved = window.localStorage.getItem(STORAGE_KEY);
-  return saved === 'light' ? 'light' : 'dark';
+  return saved === 'dark' ? 'dark' : 'light';
 }
 
 export function applyTheme(theme: MarchiaTheme) {
@@ -37,7 +37,7 @@ export function initTheme(): MarchiaTheme {
 }
 
 export function toggleTheme(): MarchiaTheme {
-  const next: MarchiaTheme = getTheme() === 'dark' ? 'light' : 'dark';
+  const next: MarchiaTheme = getTheme() === 'light' ? 'dark' : 'light';
   setTheme(next);
   return next;
 }

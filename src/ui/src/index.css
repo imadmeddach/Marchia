@@ -376,8 +376,13 @@ html[data-theme="light"] .build-agents-on-root .frame-fade {
 
 /* Interior App Surfaces in Light Mode (preserving #1B3028 dark green & #FACC15 gold pills!) */
 html[data-theme="light"] .bg-\[\#0D0E0D\],
-html[data-theme="light"] .bg-\[\#0D0E0D\]\/95 {
+html[data-theme="light"] .bg-\[\#0D0E0D\]\/95,
+html[data-theme="light"] .bg-\[\#0D0E0D\]\/90 {
   background-color: #F4F4F2 !important;
+}
+
+html[data-theme="light"] .shadow-\[0_4px_18px_rgba\(0\,0\,0\,0\.18\)\] {
+  box-shadow: 0 4px 16px rgba(13, 14, 13, 0.08) !important;
 }
 
 html[data-theme="light"] .bg-\[\#141615\],

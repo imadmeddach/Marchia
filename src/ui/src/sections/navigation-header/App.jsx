@@ -193,7 +193,7 @@ export default function App({ onNavigate }) {
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
         >
-          <MarchiaLogo variant="auto" compact />
+          <MarchiaLogo variant="auto" compact markOnly />
         </button>
 
         <nav aria-label="Navigation principale">

@@ -574,7 +574,7 @@ export function AssistantChat({ initialPrompt = '', seedVersion = 0, onNavigate,
       }}
       className="w-full"
     >
-      <div className="rounded-full bg-white/[0.04] border border-white/[0.10] px-2.5 sm:px-3.5 py-1.5 sm:py-2 flex items-center gap-1.5 sm:gap-2 focus-within:border-[#FACC15]/60 focus-within:bg-[#1B3028]/25 shadow-[0_8px_28px_rgba(0,0,0,0.45)] backdrop-blur-md transition-all">
+      <div className="rounded-full bg-white/[0.04] border border-white/[0.10] px-2.5 sm:px-3.5 py-1.5 sm:py-2 flex items-center gap-1.5 sm:gap-2 focus-within:border-[#FACC15]/60 focus-within:bg-[#1B3028]/25 shadow-[0_4px_18px_rgba(0,0,0,0.18)] backdrop-blur-md transition-all">
         <button
           type="button"
           onClick={() => setUseProfile((v) => !v)}
@@ -767,7 +767,7 @@ export function AssistantChat({ initialPrompt = '', seedVersion = 0, onNavigate,
             <div ref={bottomAnchorRef} />
           </div>
 
-          <div className="w-full max-w-4xl mx-auto pt-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] sticky bottom-0 bg-gradient-to-t from-[#0D0E0D] via-[#0D0E0D]/95 to-transparent">
+          <div className="w-full max-w-4xl mx-auto pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sticky bottom-0 bg-[#0D0E0D]/90 backdrop-blur-md">
             {pillComposer}
           </div>
         </main>

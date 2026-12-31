@@ -9,21 +9,6 @@ const HERO_PROMPTS = [
   "Centrales solaires et adduction d'eau ONEE ce mois-ci...",
 ];
 
-const capabilities = [
-  [
-    'Multi-portails unifiés',
-    'PMMP, ONEE, ADM, Marsa Maroc, BKAM, IAM et bailleurs dédupliqués sans doublons.',
-  ],
-  [
-    'Scan Normal & IA sourcée',
-    'Priorisation mensuelle de vos AO & BDC et réponses chiffrées directement sur PostgreSQL.',
-  ],
-  [
-    'Repères P25–P75 & Décret',
-    "Calibrez vos prix selon les PV d'attribution et la formule du Décret n° 2-22-431.",
-  ],
-];
-
 const logos = [
   { name: 'PMMP Maroc', src: '/logos/pmmp.svg', keepColor: true },
   { name: 'Autoroutes du Maroc', src: '/logos/adm.png', invert: true },
@@ -40,7 +25,6 @@ const logos = [
 
 /** @param {{ onNavigate?: (view: any) => void; onSearch?: (query: string) => void; sources?: Array<{ tender_count?: number }> }} props */
 export default function App({ onNavigate, onSearch, sources = [] }) {
-  const [active, setActive] = useState(-1);
   const [color, setColor] = useState(true);
   const [drag, setDrag] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -55,7 +39,6 @@ export default function App({ onNavigate, onSearch, sources = [] }) {
   useEffect(() => {
     const escape = (e) => {
       if (e.key === 'Escape') {
-        setActive(-1);
         setDrag(false);
         setFile(null);
         setLoading(false);
@@ -217,31 +200,6 @@ export default function App({ onNavigate, onSearch, sources = [] }) {
               </button>
             </div>
           </header>
-
-          <nav
-            className="capabilities"
-            aria-label="Capacités de la plateforme"
-            onMouseLeave={() => setActive(-1)}
-          >
-            {capabilities.map(([title, description], i) => (
-              <div
-                key={title}
-                className={
-                  'capability' +
-                  (active === i ? ' expanded' : '') +
-                  (active !== -1 && active !== i ? ' muted' : '')
-                }
-                tabIndex={0}
-                onMouseEnter={() => setActive(i)}
-                onFocus={() => setActive(i)}
-                onBlur={() => setActive(-1)}
-                onClick={() => setActive(active === i ? -1 : i)}
-              >
-                <span className="title">{title}</span>
-                <span className="description">{description}</span>
-              </div>
-            ))}
-          </nav>
 
           <div className="drop-message" aria-live="polite">
             {loading ? 'Analyse en cours…' : 'Déposez un avis ou CPS pour analyser'}
