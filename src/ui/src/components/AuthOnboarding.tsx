@@ -222,6 +222,12 @@ export function AuthOnboarding({
         existingProfile={existingProfile}
         inShell={inShell}
         onNavigateHome={() => onNavigate('home')}
+        onSignOut={async () => {
+          await signOutNeonAuth();
+          setOnboardingActive(false);
+          setOnboardingDismissed(false);
+          onProfileSaved(null);
+        }}
         onSkip={() => {
           setOnboardingActive(false);
           setOnboardingDismissed(true);

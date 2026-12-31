@@ -5,6 +5,7 @@ import {
   FileText,
   Gavel,
   Home,
+  LogOut,
   Menu,
   Moon,
   PanelLeftClose,
@@ -28,6 +29,8 @@ interface NavRailProps {
   view: ViewKey;
   onNavigate: (view: ViewKey) => void;
   companyName?: string | null;
+  isAuthenticated?: boolean;
+  onSignOut?: () => void;
   collapsed?: boolean;
   onToggleCollapse?: () => void;
 }
@@ -36,6 +39,8 @@ export function NavRail({
   view,
   onNavigate,
   companyName,
+  isAuthenticated = false,
+  onSignOut,
   collapsed = false,
   onToggleCollapse,
 }: NavRailProps) {
@@ -260,13 +265,24 @@ export function NavRail({
             </span>
             <div className={`${isDrawer ? 'flex' : 'hidden lg:flex'} flex-col text-start min-w-0`}>
               <span className="text-[12.5px] font-medium text-[#F4F4F2] truncate">
-                {companyName || 'Connexion / Inscription'}
+                {companyName || (isAuthenticated ? 'Mon compte' : 'Connexion / Inscription')}
               </span>
               <span className="text-[11px] text-[#8F9490] truncate">
-                {companyName ? 'Profil & Secteurs' : 'Google ou E-mail'}
+                {companyName || isAuthenticated ? 'Profil & Secteurs' : 'Google ou E-mail'}
               </span>
             </div>
           </button>
+          {isAuthenticated && onSignOut && (
+            <button
+              type="button"
+              onClick={onSignOut}
+              aria-label="Se déconnecter"
+              className={`w-full flex items-center ${isDrawer ? 'justify-between px-2.5' : 'justify-center lg:justify-between lg:px-2.5'} py-1.5 rounded-lg border border-white/[0.09] bg-white/[0.04] text-[12px] font-medium text-[#8F9490] hover:text-[#EF4444] hover:bg-white/[0.07] transition-colors`}
+            >
+              <span className={`${labelVis}`}>Se déconnecter</span>
+              <LogOut className="w-3.5 h-3.5 shrink-0" />
+            </button>
+          )}
         </div>
       </>
     );

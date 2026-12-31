@@ -9,6 +9,7 @@ import {
   Cpu,
   HardHat,
   Loader2,
+  LogOut,
   Phone,
   PlusCircle,
   Search,
@@ -29,6 +30,7 @@ interface OnboardingWizardProps {
   existingProfile: UserProfile | null;
   onComplete: (profile: UserProfile) => void;
   onSkip: () => void;
+  onSignOut?: () => void;
   onNavigateHome: () => void;
   inShell?: boolean;
 }
@@ -49,6 +51,7 @@ export function OnboardingWizard({
   existingProfile,
   onComplete,
   onSkip,
+  onSignOut,
   onNavigateHome,
   inShell = false,
 }: OnboardingWizardProps) {
@@ -287,13 +290,27 @@ export function OnboardingWizard({
         </div>
 
         {step !== 'welcome' ? (
-          <button
-            type="button"
-            onClick={onSkip}
-            className="text-[12.5px] font-medium text-[#8F9490] hover:text-[#F4F4F2] whitespace-nowrap shrink-0 transition-colors"
-          >
-            Passer
-          </button>
+          <div className="flex items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={onSkip}
+              className="text-[12.5px] font-medium text-[#8F9490] hover:text-[#F4F4F2] whitespace-nowrap transition-colors"
+            >
+              Passer
+            </button>
+            {onSignOut && (
+              <button
+                type="button"
+                onClick={onSignOut}
+                aria-label="Se déconnecter"
+                title="Se déconnecter"
+                className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11.5px] font-medium text-[#8F9490] hover:text-[#F4F4F2] transition-colors whitespace-nowrap"
+              >
+                <LogOut className="w-3 h-3" />
+                <span>Déconnexion</span>
+              </button>
+            )}
+          </div>
         ) : (
           <span className="text-[12px] font-semibold text-[#34D399] whitespace-nowrap shrink-0">
             Prêt

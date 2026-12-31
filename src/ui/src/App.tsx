@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { fetchFacets, fetchProfile } from './api';
-import { hasRealJwtSession, resolveNeonAuthSession } from './auth';
+import { hasRealJwtSession, resolveNeonAuthSession, signOutNeonAuth } from './auth';
 import { AssistantChat } from './components/AssistantChat';
 import { AuthOnboarding } from './components/AuthOnboarding';
 import { HomeLanding } from './components/HomeLanding';
@@ -257,6 +257,16 @@ export function App() {
         view={view}
         onNavigate={navigateTo}
         companyName={profile?.company_name}
+        isAuthenticated={checkAuthenticated()}
+        onSignOut={async () => {
+          await signOutNeonAuth();
+          setProfile(null);
+          setHasAuthSession(false);
+          sessionStorage.removeItem('marchia_pending_view');
+          sessionStorage.removeItem('marchia_pending_prompt');
+          setView('auth');
+          window.history.pushState({ view: 'auth' }, '', VIEW_ROUTES.auth);
+        }}
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed((v) => !v)}
       />
