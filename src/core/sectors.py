@@ -21,24 +21,208 @@ class SectorSpec:
 
 _BASE_SECTORS: tuple[SectorSpec, ...] = (
     # 8 Intuitive Top-Level Sector Groups
-    SectorSpec("btp", None, "group", "BTP, Génie civil & Travaux", "الأشغال والبناء والهندسة المدنية", ("travaux", "btp", "genie civil", "construction", "amenagement", "rehabilitation", "chaussee", "voirie", "batiment", "portuaire", "petrolier", "assainissement")),
-    SectorSpec("it", None, "group", "IT, Réseaux & Télécoms", "المعلوميات والشبكات والاتصالات", ("informatique", "logiciel", "cloud", "infogerance", "reseau", "cybersecurite", "telecom", "eir", "adc", "plateforme", "systeme d information", "serveur", "digitalisation")),
-    SectorSpec("energie_eau", None, "group", "Énergie, Eau & Électricité", "الطاقة والماء والكهرباء", ("electricite", "centrale", "turbine", "solaire", "eau potable", "station de traitement", "filtre", "eclairage", "poste electrique", "reseau de distribution", "extinction incendie")),
-    SectorSpec("etudes", None, "group", "Études, Ingénierie & Conseil", "الدراسات والهندسة والاستشارة", ("etude", "audit", "controle technique", "maitrise d oeuvre", "opc", "conception", "assistance technique", "conseil", "consultant", "plan d evacuation")),
-    SectorSpec("fournitures", None, "group", "Fournitures & Équipements", "التوريدات والمعدات", ("fourniture", "achat", "acquisition", "materiel", "mobilier", "equipement", "ascenseur", "piece de rechange")),
-    SectorSpec("transport", None, "group", "Transport, Véhicules & Logistique", "النقل والسيارات واللوجستيك", ("transport", "vehicule", "location de longue duree", "billeterie", "billets", "catering", "logistique")),
-    SectorSpec("sante", None, "group", "Santé, Médical & Laboratoire", "الصحة والمعدات الطبية والمختبرات", ("medical", "medicament", "chimiotherapie", "hopital", "laboratoire", "reactif", "sanitaire", "hygiene")),
-    SectorSpec("services", None, "group", "Services généraux, Nettoyage & Gardiennage", "الخدمات العامة والنظافة والحراسة", ("nettoyage", "gardiennage", "entretien", "maintenance", "jardinage", "restauration", "impression", "evenement")),
+    SectorSpec(
+        "btp",
+        None,
+        "group",
+        "BTP, Génie civil & Travaux",
+        "الأشغال والبناء والهندسة المدنية",
+        (
+            "travaux de construction",
+            "genie civil",
+            "batiment",
+            "rehabilitation",
+            "chaussee",
+            "voirie",
+            "portuaire",
+            "petrolier",
+            "assainissement",
+            "travaux d amenagement",
+            "amenagement routier",
+            "terrassement",
+            "gros oeuvre",
+            "etancheite",
+        ),
+    ),
+    SectorSpec(
+        "it",
+        None,
+        "group",
+        "IT, Réseaux & Télécoms",
+        "المعلوميات والشبكات والاتصالات",
+        (
+            "informatique",
+            "logiciel",
+            "progiciel",
+            "cloud",
+            "infogerance",
+            "reseau informatique",
+            "reseaux informatiques",
+            "cablage informatique",
+            "cablage reseau",
+            "cybersecurite",
+            "telecom",
+            "telecommunication",
+            "telecommunications",
+            "eir",
+            "adc",
+            "plateforme",
+            "systeme d information",
+            "systemes d information",
+            "serveur",
+            "serveurs",
+            "digitalisation",
+            "wi fi",
+            "wifi",
+            "pare feu",
+            "firewall",
+            "datacenter",
+        ),
+    ),
+    SectorSpec(
+        "energie_eau",
+        None,
+        "group",
+        "Énergie, Eau & Électricité",
+        "الطاقة والماء والكهرباء",
+        (
+            "electricite",
+            "electrique",
+            "centrale",
+            "turbine",
+            "photovoltaique",
+            "panneaux solaires",
+            "eau potable",
+            "station de traitement",
+            "station d epuration",
+            "eclairage public",
+            "poste electrique",
+            "reseau de distribution",
+            "extinction incendie",
+            "detection incendie",
+            "debitmetre",
+            "debitmetres",
+            "adduction",
+        ),
+    ),
+    SectorSpec(
+        "etudes",
+        None,
+        "group",
+        "Études, Ingénierie & Conseil",
+        "الدراسات والهندسة والاستشارة",
+        (
+            "etude technique",
+            "etudes techniques",
+            "etude geotechnique",
+            "etude d impact",
+            "etude architecturale",
+            "bureau d etudes",
+            "controle technique",
+            "maitrise d oeuvre",
+            "assistance a maitrise",
+            "opc",
+            "conception architecturale",
+            "assistance technique",
+            "audit technique",
+            "audit financier",
+            "audit organisationnel",
+            "cabinet de conseil",
+            "plan d evacuation",
+            "diagnostique technique",
+            "diagnostic technique",
+        ),
+    ),
+    SectorSpec(
+        "fournitures",
+        None,
+        "group",
+        "Fournitures & Équipements",
+        "التوريدات والمعدات",
+        (
+            "fourniture de bureau",
+            "fournitures de bureau",
+            "mobilier",
+            "equipement technique",
+            "ascenseur",
+            "piece de rechange",
+            "pieces de rechange",
+            "climatisation",
+            "outillage",
+        ),
+    ),
+    SectorSpec(
+        "transport",
+        None,
+        "group",
+        "Transport, Véhicules & Logistique",
+        "النقل والسيارات واللوجستيك",
+        (
+            "transport du personnel",
+            "transport de personnel",
+            "vehicule",
+            "vehicules",
+            "automobile",
+            "location de longue duree",
+            "billeterie",
+            "billetterie",
+            "logistique",
+        ),
+    ),
+    SectorSpec(
+        "sante",
+        None,
+        "group",
+        "Santé, Médical & Laboratoire",
+        "الصحة والمعدات الطبية والمختبرات",
+        (
+            "medical",
+            "medicaux",
+            "biomedical",
+            "medicament",
+            "medicaments",
+            "chimiotherapie",
+            "hopital",
+            "laboratoire",
+            "reactif",
+            "reactifs",
+            "fluides medicaux",
+            "radiologie",
+            "imagerie",
+        ),
+    ),
+    SectorSpec(
+        "services",
+        None,
+        "group",
+        "Services généraux, Nettoyage & Gardiennage",
+        "الخدمات العامة والنظافة والحراسة",
+        (
+            "nettoyage",
+            "gardiennage",
+            "surveillance",
+            "jardinage",
+            "espaces verts",
+            "restauration",
+            "traiteur",
+            "hebergement",
+            "hotellerie",
+            "evenementiel",
+            "impression",
+            "desinsectisation",
+            "deratisation",
+        ),
+    ),
     # Legacy core child domaines (kept stable for tests & quick rules)
-    SectorSpec("btp_batiment", "btp", "domaine", "Bâtiment & Construction", "البناء والتشييد", ("batiment", "cite universitaire", "construction", "ascenseur", "bureaux", "toiture")),
-    SectorSpec("btp_routes", "btp", "domaine", "Routes, Autoroutes & VRD", "الطرق والتهيئة", ("chaussee", "autoroute", "route", "vrd", "echangeur")),
-    SectorSpec("btp_portuaire", "btp", "domaine", "Travaux portuaires & Maritimes", "الأشغال البحرية والموانئ", ("port", "portuaire", "poste petrolier", "jorf lasfar", "quai")),
-    SectorSpec("it_infra", "it", "domaine", "Infrastructure, Cloud & Sécurité", "البنية التحتية السحابية والأمن المعلوماتي", ("cloud", "infogerance", "cybersecurite", "serveur", "plateforme", "eir", "adc")),
-    SectorSpec("it_materiel", "it", "nature_bdc", "Matériel informatique & Logiciels", "عتاد معلوماتي وبرامج", ("materiel informatique", "logiciel", "ordinateur", "imprimante")),
-    SectorSpec("energie_incendie", "energie_eau", "domaine", "Sécurité incendie & Équipements industriels", "السلامة من الحرائق والتجهيزات الصناعية", ("extinction incendie", "detection incendie", "centrale", "turbine")),
-    SectorSpec("energie_eau_traitement", "energie_eau", "domaine", "Traitement & Réseaux d'eau", "معالجة وتوزيع المياه", ("eau potable", "station de traitement", "filtre", "rendement du reseau")),
-    SectorSpec("etudes_audit", "etudes", "domaine", "Audit, Contrôle technique & Architecture", "التدقيق والمراقبة التقنية والهندسة", ("audit", "controle technique", "conception architecturale", "evacuation")),
-    SectorSpec("transport_personnel", "transport", "nature_bdc", "Transport de personnel & Location de véhicules", "نقل المستخدمين وكراء السيارات", ("transport du personnel", "transport de personnel", "vehicule", "location")),
+    SectorSpec("btp_batiment", "btp", "domaine", "Bâtiment & Construction", "البناء والتشييد", ("batiment", "cite universitaire", "construction de", "ascenseur", "toiture", "gros oeuvre")),
+    SectorSpec("btp_routes", "btp", "domaine", "Routes, Autoroutes & VRD", "الطرق والتهيئة", ("chaussee", "autoroute", "route", "vrd", "echangeur", "goudronnage")),
+    SectorSpec("btp_portuaire", "btp", "domaine", "Travaux portuaires & Maritimes", "الأشغال البحرية والموانئ", ("port", "portuaire", "poste petrolier", "jorf lasfar", "quai", "maritime")),
+    SectorSpec("it_infra", "it", "domaine", "Infrastructure, Cloud & Sécurité", "البنية التحتية السحابية والأمن المعلوماتي", ("cloud", "infogerance", "cybersecurite", "serveur", "plateforme", "eir", "adc", "cablage informatique")),
+    SectorSpec("it_materiel", "it", "nature_bdc", "Matériel informatique & Logiciels", "عتاد معلوماتي وبرامج", ("materiel informatique", "materiels informatiques", "fournitures informatiques", "logiciel", "logiciels", "ordinateur", "ordinateurs", "imprimante", "toner", "tonner")),
+    SectorSpec("energie_incendie", "energie_eau", "domaine", "Sécurité incendie & Équipements industriels", "السلامة من الحرائق والتجهيزات الصناعية", ("extinction incendie", "detection incendie", "lutte contre l incendie", "centrale", "turbine")),
+    SectorSpec("energie_eau_traitement", "energie_eau", "domaine", "Traitement & Réseaux d'eau", "معالجة وتوزيع المياه", ("eau potable", "station de traitement", "station d epuration", "rendement du reseau", "adduction", "debitmetre")),
+    SectorSpec("etudes_audit", "etudes", "domaine", "Audit, Contrôle technique & Architecture", "التدقيق والمراقبة التقنية والهندسة", ("audit technique", "audit financier", "controle technique", "conception architecturale", "plan d evacuation", "etude geotechnique")),
+    SectorSpec("transport_personnel", "transport", "nature_bdc", "Transport de personnel & Location de véhicules", "نقل المستخدمين وكراء السيارات", ("transport du personnel", "transport de personnel", "location de vehicules", "location de longue duree")),
     SectorSpec("services_nettoyage", "services", "nature_bdc", "Nettoyage, Gardiennage & Maintenance", "النظافة والحراسة والصيانة", ("nettoyage", "gardiennage", "maintenance preventive", "dechets")),
 )
 
@@ -92,9 +276,60 @@ _PMMP_PARENT_MAP: dict[str, str] = {
 }
 
 _STOP_KW = {
-    "travaux", "fourniture", "fournitures", "services", "materiel", "equipement", "equipements",
-    "produits", "articles", "pieces", "rechange", "autres", "divers", "avec", "sans", "pour",
+    "travaux", "fourniture", "fournitures", "services", "service", "materiel", "materiels",
+    "equipement", "equipements", "produits", "produit", "articles", "article", "pieces",
+    "piece", "rechange", "autres", "autre", "divers", "diverses", "avec", "sans", "pour",
     "dans", "des", "les", "une", "prestation", "prestations", "mise", "oeuvre", "achat",
+    "achats", "acquisition", "technique", "techniques", "systeme", "systemes", "installation",
+    "installations", "amenagement", "amenagements", "conseil", "conseils", "audit", "audits",
+    "etude", "etudes", "securite", "maintenance", "entretien", "pilotage", "coordination",
+    "accompagnement", "projet", "projets", "contre", "directeur", "schema", "organisationnel",
+    "connexes", "espaces", "espace", "domaine", "exception", "gestion",
+    "realisation", "developpement", "integration", "public", "publiques", "publics",
+    "national", "nationale", "regional", "regionale", "centre", "centres", "etablissement",
+    "etablissements", "lutte", "correction", "premieres", "matieres", "nouvelles",
+    "elaboration", "support", "moyens", "generaux", "generale", "locaux", "local",
+    "batiments", "ouvrages", "ouvrage", "specialises", "specialisees",
+    "specifiques", "specifique", "l", "d", "n", "information", "reseau", "reseaux",
+    "transport", "location", "controle", "assistance", "maitrise", "conception",
+    "fournir", "execution", "maroc", "marocain", "marocaine", "exploitation",
+}
+
+_PMMP_EXTRA_KW: dict[str, tuple[str, ...]] = {
+    "pmmp_0_12": (
+        "espaces verts",
+        "espace vert",
+        "jardinage",
+        "jardins",
+        "jardin",
+        "reboisement",
+        "elagage",
+        "gazon",
+        "plantation",
+        "pepiniere",
+        "arrosage",
+        "horticole",
+    ),
+    "pmmp_1_11": (
+        "materiel informatique",
+        "materiels informatiques",
+        "fournitures informatiques",
+        "equipements informatiques",
+        "serveur",
+        "imprimante",
+        "photocopieur",
+        "toner",
+    ),
+    "pmmp_2_9": (
+        "informatique",
+        "reseau informatique",
+        "wi fi",
+        "wifi",
+        "cybersecurite",
+        "cloud",
+        "progiciel",
+        "telecommunications",
+    ),
 }
 
 
@@ -106,19 +341,35 @@ def _norm(value: str) -> str:
 
 
 def _extract_pmmp_keywords(name: str, leaves: list[dict[str, str]]) -> tuple[str, ...]:
+    """Extract precise multi-word phrases and high-signal single domain nouns for PMMP groups."""
     kws: list[str] = []
     seen: set[str] = set()
     candidates = [name] + [str(lf.get("label", "")) for lf in leaves]
     for raw in candidates:
-        n = _norm(raw)
-        if n and len(n) >= 5 and n not in seen:
+        # Remove parenthetical caveats such as "(à l'exception du domaine des nouvelles technologies)"
+        cleaned_raw = re.sub(r"\([^)]*\)", " ", raw)
+        n = _norm(cleaned_raw)
+        if n and len(n) >= 6 and n not in seen:
             seen.add(n)
             kws.append(n)
-        for token in n.split():
-            if len(token) >= 5 and token not in _STOP_KW and token not in seen:
+        tokens = n.split()
+        # Add concise 2-word and 3-word phrases for stronger recall without single-word noise
+        for i in range(len(tokens) - 1):
+            bi = f"{tokens[i]} {tokens[i + 1]}"
+            if (
+                len(tokens[i]) >= 4
+                and len(tokens[i + 1]) >= 4
+                and not (tokens[i] in _STOP_KW and tokens[i + 1] in _STOP_KW)
+                and bi not in seen
+            ):
+                seen.add(bi)
+                kws.append(bi)
+        # Only keep highly unambiguous single domain nouns (len >= 7 and outside _STOP_KW)
+        for token in tokens:
+            if len(token) >= 7 and token not in _STOP_KW and token not in seen:
                 seen.add(token)
                 kws.append(token)
-        if len(kws) >= 24:
+        if len(kws) >= 36:
             break
     return tuple(kws)
 
@@ -144,7 +395,12 @@ def _load_pmmp_hierarchical_sectors() -> tuple[SectorSpec, ...]:
                     kind="domaine",
                     name_fr=f"{cat_label} · {name_fr}",
                     name_ar="",
-                    keywords=_extract_pmmp_keywords(name_fr, leaves),
+                    keywords=tuple(
+                        dict.fromkeys(
+                            _extract_pmmp_keywords(name_fr, leaves)
+                            + _PMMP_EXTRA_KW.get(code, ())
+                        )
+                    ),
                 )
             )
     return tuple(specs)
@@ -159,19 +415,44 @@ def classify_sectors(
     domain_raw: str | None = None,
 ) -> list[tuple[str, float]]:
     """Map tender text into matching unified sector codes with confidence scores."""
-    text = f" {_norm(' '.join(p for p in (title, category_raw or '', domain_raw or '') if p))} "
+    title_norm = _norm(title)
+    portal_meta_norm = _norm(" ".join(p for p in (category_raw or "", domain_raw or "") if p))
+    text = f" {title_norm} {portal_meta_norm} ".strip()
+    text = f" {text} " if text else " "
+    portal_text = f" {portal_meta_norm} " if portal_meta_norm else " "
     matched: dict[str, float] = {}
 
     for sector in SECTORS:
-        hits = 0
+        phrase_hits = 0
+        token_hits = 0
+        portal_domain_match = False
+
+        if sector.name_fr and sector.code.startswith("pmmp_") and portal_meta_norm:
+            clean_sec = _norm(sector.name_fr.split("·")[-1])
+            if clean_sec and clean_sec in portal_text:
+                portal_domain_match = True
+
         for kw in sector.keywords:
             n_kw = _norm(kw)
-            if n_kw and f" {n_kw} " in text:
-                hits += 1
-        if hits > 0:
-            conf = min(1.0, 0.65 + 0.15 * hits)
-            matched[sector.code] = max(matched.get(sector.code, 0.0), conf)
-            if sector.parent_code:
-                matched[sector.parent_code] = max(matched.get(sector.parent_code, 0.0), conf)
+            if not n_kw:
+                continue
+            if f" {n_kw} " in text:
+                if " " in n_kw:
+                    phrase_hits += 1
+                else:
+                    token_hits += 1
+
+        if portal_domain_match:
+            conf = 0.98
+        elif phrase_hits > 0:
+            conf = min(1.0, 0.72 + 0.14 * phrase_hits + 0.06 * token_hits)
+        elif token_hits > 0:
+            conf = min(0.92, 0.65 + 0.12 * token_hits)
+        else:
+            continue
+
+        matched[sector.code] = max(matched.get(sector.code, 0.0), conf)
+        if sector.parent_code:
+            matched[sector.parent_code] = max(matched.get(sector.parent_code, 0.0), conf)
 
     return sorted(matched.items(), key=lambda item: (-item[1], item[0]))

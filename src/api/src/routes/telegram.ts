@@ -7,6 +7,17 @@ export const telegramRouter = new Hono<{ Bindings: AppBindings; Variables: AppVa
 
 let cachedBotUsername: string | null = null;
 
+const TG_SEP = '━━━━━━━━━━━━━━━━━━';
+
+const SEARCH_STOP_WORDS = new Set([
+  'le', 'la', 'les', 'un', 'une', 'des', 'de', 'du', 'au', 'aux', 'en', 'et', 'ou', 'a', 'à',
+  'pour', 'par', 'sur', 'dans', 'avec', 'sans', 'sous', 'vers', 'chez', 'donne', 'donner',
+  'trouve', 'trouver', 'cherche', 'chercher', 'quels', 'quelles', 'quel', 'quelle', 'sont',
+  'est', 'marche', 'marches', 'marcher', 'marchés', 'public', 'publics', 'offre', 'offres',
+  'appel', 'appels', 'bon', 'bons', 'commande', 'commandes', 'ao', 'bdc', 'voir', 'liste',
+  'lister', 'moi', 'nous', 'cette', 'semaine', 'mois', 'ce', 'ces', 'tout', 'tous', 'toutes',
+]);
+
 function escHtml(s: string | null | undefined): string {
   return String(s ?? '')
     .replace(/&/g, '&amp;')
@@ -21,11 +32,25 @@ function fmtMad(val: unknown): string {
   return `${Math.round(n).toLocaleString('fr-FR')} DH`;
 }
 
-function fmtDateFr(iso: unknown): string {
+function fmtDeadlineFr(iso: unknown): string {
   if (!iso) return 'Non précisée';
   const d = new Date(String(iso));
   if (Number.isNaN(d.getTime())) return String(iso);
-  return d.toLocaleDateString('fr-MA', { day: '2-digit', month: 'short', year: 'numeric' });
+  const datePart = d.toLocaleDateString('fr-FR', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Africa/Casablanca',
+  });
+  const timePart = d.toLocaleTimeString('fr-FR', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone: 'Africa/Casablanca',
+  });
+  const diffDays = Math.ceil((d.getTime() - Date.now()) / 86_400_000);
+  const countdown = diffDays >= 0 ? ` <i>(J-${diffDays})</i>` : '';
+  return `<b>${datePart} · ${timePart}</b>${countdown}`;
 }
 
 function generateLinkToken(): string {
@@ -76,6 +101,89 @@ function getWebUrl(env: AppBindings): string {
   return (env.WEB_APP_URL || 'https://marchia-web.aiberg-startup.workers.dev').replace(/\/+$/, '');
 }
 
+function extractSearchTerms(rawQuery: string): string[] {
+  const normalized = rawQuery
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ');
+  const rawTokens = normalized.split(/\s+/).filter(Boolean);
+  const meaningful = rawTokens.filter((tok) => tok.length >= 3 && !SEARCH_STOP_WORDS.has(tok));
+  return Array.from(new Set(meaningful)).slice(0, 6);
+}
+
+function formatTenderCard(row: Record<string, unknown>, webUrl: string): {
+  text: string;
+  reply_markup: Record<string, unknown>;
+} {
+  const kind = String(row.tender_kind || 'ao');
+  const kindBadge =
+    kind === 'bdc'
+      ? '🛒 <b>BON DE COMMANDE</b>'
+      : kind === 'donor'
+      ? '🌍 <b>BAILLEUR INTERNATIONAL</b>'
+      : "🏛 <b>APPEL D'OFFRES</b>";
+
+  const sourceLabel = escHtml(String(row.source_name || row.source_code || 'PMMP'));
+  const refBadge = row.reference ? ` · Réf. <code>${escHtml(String(row.reference))}</code>` : '';
+
+  const titleRaw = String(row.title || 'Avis sans titre').trim();
+  const titleTrimmed = titleRaw.length > 200 ? `${titleRaw.slice(0, 197).trimEnd()}...` : titleRaw;
+
+  const zoneParts = [row.region_name_fr, row.location_raw]
+    .map((v) => String(v ?? '').trim())
+    .filter(Boolean);
+  const zone = zoneParts.length > 0 ? Array.from(new Set(zoneParts)).join(' · ') : 'Maroc';
+
+  const hasEst = row.estimation_mad !== null && row.estimation_mad !== undefined && Number(row.estimation_mad) > 0;
+  const hasCaution = row.caution_mad !== null && row.caution_mad !== undefined && Number(row.caution_mad) > 0;
+
+  const financeLine =
+    hasEst || hasCaution
+      ? `• <b>Estimation :</b> <b>${fmtMad(row.estimation_mad)}</b>` +
+        (hasCaution ? ` · Caution : <b>${fmtMad(row.caution_mad)}</b>` : '')
+      : kind === 'bdc'
+      ? '• <b>Budget :</b> Sur devis (BDC)'
+      : '• <b>Estimation :</b> Non publiée';
+
+  const lines: string[] = [
+    `${kindBadge} · <code>${sourceLabel}</code>${refBadge}`,
+    `<b>${escHtml(titleTrimmed)}</b>`,
+    TG_SEP,
+    `• <b>Acheteur :</b> ${escHtml(String(row.buyer_name || 'Organisme public'))}`,
+    `• <b>Zone :</b> ${escHtml(zone)}`,
+    financeLine,
+    `• <b>Clôture :</b> ${fmtDeadlineFr(row.deadline_at)}`,
+  ];
+
+  const nature = row.nature_prestation ? String(row.nature_prestation).trim() : '';
+  if (nature) {
+    lines.push(`• <b>Nature :</b> ${escHtml(nature.slice(0, 110))}`);
+  }
+
+  const articles = Array.isArray(row.articles) ? (row.articles as string[]).filter(Boolean) : [];
+  if (articles.length > 0) {
+    const preview = articles.slice(0, 3).map((a) => escHtml(a.replace(/^#\d+\s*/, '').slice(0, 48))).join(' · ');
+    lines.push(`• <b>Articles (${articles.length}) :</b> ${preview}${articles.length > 3 ? '...' : ''}`);
+  }
+
+  const tid = String(row.id);
+  const officialUrl = String(row.source_url || `${webUrl}/ao`);
+
+  return {
+    text: lines.join('\n'),
+    reply_markup: {
+      inline_keyboard: [
+        [
+          { text: '🔖 Suivre ce marché', callback_data: `save:${tid}` },
+          { text: '📊 Fiche Marchia', url: `${webUrl}/app?tender=${tid}` },
+        ],
+        [{ text: '🌐 Portail officiel ↗', url: officialUrl }],
+      ],
+    },
+  };
+}
+
 async function sendMainMenu(
   botToken: string,
   chatId: string,
@@ -103,6 +211,32 @@ async function sendMainMenu(
   });
 }
 
+async function sendTenderCards(
+  botToken: string,
+  chatId: string,
+  headerHtml: string,
+  rows: Array<Record<string, unknown>>,
+  webUrl: string
+) {
+  await callTelegramApi(botToken, 'sendMessage', {
+    chat_id: chatId,
+    text: headerHtml,
+    parse_mode: 'HTML',
+    disable_web_page_preview: true,
+  });
+
+  for (const row of rows) {
+    const card = formatTenderCard(row, webUrl);
+    await callTelegramApi(botToken, 'sendMessage', {
+      chat_id: chatId,
+      text: card.text,
+      parse_mode: 'HTML',
+      disable_web_page_preview: true,
+      reply_markup: card.reply_markup,
+    });
+  }
+}
+
 async function sendMatchingDigest(
   env: AppBindings,
   chatId: string,
@@ -115,96 +249,262 @@ async function sendMatchingDigest(
   const sectorIds = Array.isArray(userProfile.sector_ids) ? (userProfile.sector_ids as number[]) : [];
   const regionIds = Array.isArray(userProfile.region_ids) ? (userProfile.region_ids as number[]) : [];
   const sourceCodes = Array.isArray(userProfile.source_codes) ? (userProfile.source_codes as string[]) : [];
-  const minBudget = userProfile.min_budget_mad ? Number(userProfile.min_budget_mad) : null;
-  const maxBudget = userProfile.max_budget_mad ? Number(userProfile.max_budget_mad) : null;
+  const aiPrefs =
+    userProfile.ai_preferences && typeof userProfile.ai_preferences === 'object'
+      ? (userProfile.ai_preferences as Record<string, unknown>)
+      : {};
 
-  const params: unknown[] = [];
-  const conds: string[] = [
+  const minDaysLeft = Math.max(1, Number(aiPrefs.min_days_left ?? 1) || 1);
+  const includeKinds = Array.isArray(aiPrefs.include_kinds) && aiPrefs.include_kinds.length > 0
+    ? (aiPrefs.include_kinds as string[])
+    : Array.isArray(userProfile.tender_kinds) && userProfile.tender_kinds.length > 0
+    ? (userProfile.tender_kinds as string[])
+    : ['ao', 'bdc'];
+
+  const minBudget = aiPrefs.min_budget_mad
+    ? Number(aiPrefs.min_budget_mad)
+    : userProfile.min_budget_mad
+    ? Number(userProfile.min_budget_mad)
+    : null;
+  const maxBudget = aiPrefs.max_budget_mad
+    ? Number(aiPrefs.max_budget_mad)
+    : userProfile.max_budget_mad
+    ? Number(userProfile.max_budget_mad)
+    : null;
+
+  const baseParams: unknown[] = [minDaysLeft];
+  const baseConds: string[] = [
     `t.status IN ('open', 'modified')`,
-    `(t.deadline_at IS NULL OR t.deadline_at >= NOW())`,
+    `(t.deadline_at IS NULL OR t.deadline_at >= NOW() + make_interval(days => $1))`,
   ];
 
   if (sectorIds.length > 0) {
-    params.push(sectorIds);
-    conds.push(`EXISTS (
+    baseParams.push(sectorIds);
+    baseConds.push(`EXISTS (
       SELECT 1 FROM tender_sectors ts
       JOIN sectors sec ON sec.id = ts.sector_id
       WHERE ts.tender_id = t.id
-        AND (sec.id = ANY($${params.length}::int[]) OR sec.parent_id = ANY($${params.length}::int[]))
+        AND (sec.id = ANY($${baseParams.length}::int[]) OR sec.parent_id = ANY($${baseParams.length}::int[]))
     )`);
   }
   if (regionIds.length > 0) {
-    params.push(regionIds);
-    conds.push(`t.region_id = ANY($${params.length}::int[])`);
+    baseParams.push(regionIds);
+    baseConds.push(`t.region_id = ANY($${baseParams.length}::int[])`);
   }
   if (sourceCodes.length > 0) {
-    params.push(sourceCodes);
-    conds.push(`src.code = ANY($${params.length}::text[])`);
+    baseParams.push(sourceCodes);
+    baseConds.push(`src.code = ANY($${baseParams.length}::text[])`);
   }
   if (minBudget !== null && minBudget > 0) {
-    params.push(minBudget);
-    conds.push(`COALESCE(t.estimation_mad, t.caution_mad * 20, 0) >= $${params.length}`);
+    baseParams.push(minBudget);
+    baseConds.push(`t.estimation_mad IS NOT NULL AND t.estimation_mad >= $${baseParams.length}`);
   }
   if (maxBudget !== null && maxBudget > 0) {
-    params.push(maxBudget);
-    conds.push(`COALESCE(t.estimation_mad, t.caution_mad * 20, 0) <= $${params.length}`);
+    baseParams.push(maxBudget);
+    baseConds.push(`(t.estimation_mad IS NULL OR t.estimation_mad <= $${baseParams.length})`);
   }
 
-  const querySql = `
+  const selectCols = `
     SELECT t.id, t.reference, t.title, t.tender_kind, t.buyer_name, t.deadline_at,
-           t.estimation_mad, t.caution_mad, t.source_url,
-           src.name AS source_name, r.name_fr AS region_name_fr
+           t.estimation_mad, t.caution_mad, t.source_url, t.location_raw,
+           t.extra_json->>'nature_prestation' AS nature_prestation,
+           t.extra_json->'articles' AS articles,
+           src.code AS source_code, src.name AS source_name, r.name_fr AS region_name_fr
     FROM tenders t
     JOIN sources src ON src.id = t.source_id
     LEFT JOIN regions r ON r.id = t.region_id
-    WHERE ${conds.join(' AND ')}
-    ORDER BY (t.deadline_at IS NULL) ASC, t.deadline_at ASC, t.updated_at DESC
-    LIMIT 5
   `;
-  const rows = (await sql.query(querySql, params)) as Array<Record<string, unknown>>;
 
-  if (!rows.length) {
+  const wantsAo = includeKinds.includes('ao') || includeKinds.includes('donor');
+  const wantsBdc = includeKinds.includes('bdc');
+
+  let combined: Array<Record<string, unknown>> = [];
+
+  if (wantsAo && wantsBdc) {
+    const aoRows = (await sql.query(
+      `${selectCols} WHERE ${baseConds.join(' AND ')} AND t.tender_kind IN ('ao', 'donor') ORDER BY (t.estimation_mad IS NULL) ASC, t.deadline_at ASC, t.updated_at DESC LIMIT 3`,
+      baseParams
+    )) as Array<Record<string, unknown>>;
+
+    const bdcLimit = Math.max(2, 5 - aoRows.length);
+    const bdcRows = (await sql.query(
+      `${selectCols} WHERE ${baseConds.join(' AND ')} AND t.tender_kind = 'bdc' ORDER BY t.deadline_at ASC, t.updated_at DESC LIMIT ${bdcLimit}`,
+      baseParams
+    )) as Array<Record<string, unknown>>;
+
+    combined = [...aoRows, ...bdcRows].slice(0, 5);
+  } else {
+    baseParams.push(includeKinds);
+    const rows = (await sql.query(
+      `${selectCols} WHERE ${baseConds.join(' AND ')} AND t.tender_kind = ANY($${baseParams.length}::text[]) ORDER BY (t.estimation_mad IS NULL) ASC, t.deadline_at ASC, t.updated_at DESC LIMIT 5`,
+      baseParams
+    )) as Array<Record<string, unknown>>;
+    combined = rows;
+  }
+
+  if (!combined.length) {
     await sendMainMenu(
       botToken,
       chatId,
-      'Aucun marché actif ne correspond exactement à vos critères actuels. Élargissez vos secteurs ou régions sur la plateforme.',
+      `<b>Aucun marché actif à J+${minDaysLeft} minimum</b> pour vos secteurs actuels.\n` +
+        `<i>Astuce : envoyez directement des mots-clés (ex : « espaces verts Rabat ») ou ajustez vos paramètres sur le web.</i>`,
       webUrl
     );
     return;
   }
 
-  await callTelegramApi(botToken, 'sendMessage', {
-    chat_id: chatId,
-    text: `<b>⚡ Top ${rows.length} marchés pour votre profil</b>\n<i>Cliquez sur « Suivre » pour les synchroniser avec Mes suivis sur le web :</i>`,
-    parse_mode: 'HTML',
-  });
+  const aoCount = combined.filter((r) => r.tender_kind !== 'bdc').length;
+  const bdcCount = combined.filter((r) => r.tender_kind === 'bdc').length;
+  await sendTenderCards(
+    botToken,
+    chatId,
+    `<b>⚡ Scan Normal · Top ${combined.length} opportunités (J+${minDaysLeft} min)</b>\n` +
+      `📊 Répartition : <b>${aoCount} AO</b> · <b>${bdcCount} BDC</b>\n` +
+      `<i>Tapez un mot-clé à tout moment pour lancer une recherche ciblée.</i>`,
+    combined,
+    webUrl
+  );
+}
 
-  for (const row of rows) {
-    const kindLabel = row.tender_kind === 'bdc' ? 'BDC' : row.tender_kind === 'donor' ? 'BAILLEUR' : 'AO';
-    const refStr = row.reference ? ` · ${escHtml(String(row.reference))}` : '';
-    const msg =
-      `<b>[${kindLabel}] ${escHtml(String(row.source_name || ''))}${refStr}</b>\n` +
-      `${escHtml(String(row.title || '').slice(0, 220))}\n` +
-      `🏢 ${escHtml(String(row.buyer_name || 'Organisme public'))}${row.region_name_fr ? ` · 📍 ${escHtml(String(row.region_name_fr))}` : ''}\n` +
-      `💰 Est. <b>${fmtMad(row.estimation_mad)}</b> · Caution <b>${fmtMad(row.caution_mad)}</b>\n` +
-      `⏳ Clôture : <b>${fmtDateFr(row.deadline_at)}</b>`;
+async function sendTextSearchResults(
+  env: AppBindings,
+  chatId: string,
+  queryRaw: string
+) {
+  const botToken = env.TELEGRAM_BOT_TOKEN!;
+  const webUrl = getWebUrl(env);
+  const sql = getSql(env);
 
-    const tid = String(row.id);
-    await callTelegramApi(botToken, 'sendMessage', {
-      chat_id: chatId,
-      text: msg,
-      parse_mode: 'HTML',
-      disable_web_page_preview: true,
-      reply_markup: {
-        inline_keyboard: [
-          [
-            { text: '🔖 Suivre ce marché', callback_data: `save:${tid}` },
-            { text: 'Portail officiel ↗', url: String(row.source_url || `${webUrl}/ao`) },
-          ],
-        ],
-      },
-    });
+  const terms = extractSearchTerms(queryRaw);
+  if (!terms.length) {
+    await sendMainMenu(
+      botToken,
+      chatId,
+      `<b>🔎 Recherche trop courte</b>\nEnvoyez un mot-clé concret, par exemple :\n• <code>espaces verts</code>\n• <code>matériel informatique</code>\n• <code>voirie Tanger</code>`,
+      webUrl
+    );
+    return;
   }
+
+  const runSearch = async (useAnd: boolean) => {
+    const params: unknown[] = terms.map((t) => `%${t}%`);
+    const clauses = terms.map(
+      (_, idx) => `(t.title_norm ILIKE $${idx + 1} OR COALESCE(t.buyer_norm, '') ILIKE $${idx + 1} OR COALESCE(t.extra_json->>'nature_prestation', '') ILIKE $${idx + 1})`
+    );
+    const condExpr = clauses.join(useAnd ? ' AND ' : ' OR ');
+    return (await sql.query(
+      `
+      SELECT t.id, t.reference, t.title, t.tender_kind, t.buyer_name, t.deadline_at,
+             t.estimation_mad, t.caution_mad, t.source_url, t.location_raw,
+             t.extra_json->>'nature_prestation' AS nature_prestation,
+             t.extra_json->'articles' AS articles,
+             src.code AS source_code, src.name AS source_name, r.name_fr AS region_name_fr
+      FROM tenders t
+      JOIN sources src ON src.id = t.source_id
+      LEFT JOIN regions r ON r.id = t.region_id
+      WHERE t.status IN ('open', 'modified')
+        AND (t.deadline_at IS NULL OR t.deadline_at >= NOW() + INTERVAL '1 day')
+        AND (${condExpr})
+      ORDER BY (t.estimation_mad IS NULL) ASC, t.deadline_at ASC
+      LIMIT 5
+      `,
+      params
+    )) as Array<Record<string, unknown>>;
+  };
+
+  let rows = await runSearch(true);
+  if (!rows.length && terms.length > 1) {
+    rows = await runSearch(false);
+  }
+
+  if (!rows.length) {
+    await sendMainMenu(
+      botToken,
+      chatId,
+      `<b>🔎 Aucun marché ouvert trouvé pour « ${escHtml(terms.join(' '))} »</b>\n` +
+        `Essayez un terme plus court (ex : <code>jardinage</code>, <code>arrosage</code>, <code>serveur</code>) ou lancez /normal.`,
+      webUrl
+    );
+    return;
+  }
+
+  await sendTenderCards(
+    botToken,
+    chatId,
+    `<b>🔎 Résultats pour « ${escHtml(terms.join(' '))} »</b> · Top ${rows.length} avis ouverts (J+1 min)`,
+    rows,
+    webUrl
+  );
+}
+
+async function sendProfileOverview(
+  env: AppBindings,
+  chatId: string,
+  userProf: Record<string, unknown>
+) {
+  const botToken = env.TELEGRAM_BOT_TOKEN!;
+  const webUrl = getWebUrl(env);
+  const sql = getSql(env);
+  const uid = String(userProf.user_id);
+
+  const sectorIds = Array.isArray(userProf.sector_ids) ? (userProf.sector_ids as number[]) : [];
+  const regionIds = Array.isArray(userProf.region_ids) ? (userProf.region_ids as number[]) : [];
+
+  const [sectorRowsRaw, regionRowsRaw, ruleRowsRaw] = await Promise.all([
+    sectorIds.length > 0
+      ? sql`SELECT name_fr FROM sectors WHERE id = ANY(${sectorIds}::int[]) ORDER BY id ASC`
+      : Promise.resolve([]),
+    regionIds.length > 0
+      ? sql`SELECT name_fr FROM regions WHERE id = ANY(${regionIds}::int[]) ORDER BY id ASC`
+      : Promise.resolve([]),
+    sql`
+      SELECT name, is_active, tender_kinds, max_caution_mad, min_days_left, channels
+      FROM alert_rules
+      WHERE user_id = ${uid}
+      ORDER BY created_at ASC
+    `,
+  ]);
+
+  const sectorRows = sectorRowsRaw as Array<{ name_fr: string }>;
+  const regionRows = regionRowsRaw as Array<{ name_fr: string }>;
+  const ruleRows = ruleRowsRaw as Array<{
+    name: string;
+    is_active: boolean;
+    tender_kinds: string[];
+    max_caution_mad: number | string | null;
+    min_days_left: number | null;
+    channels: string[];
+  }>;
+
+  const secList = sectorRows.length
+    ? sectorRows.map((s) => `  • ${escHtml(s.name_fr)}`).join('\n')
+    : '  • Tous secteurs';
+  const regList = regionRows.length
+    ? regionRows.map((r) => escHtml(r.name_fr)).join(', ')
+    : 'Tout le Maroc';
+
+  const rulesTxt = ruleRows.length
+    ? ruleRows
+        .map((r) => {
+          const kinds = Array.isArray(r.tender_kinds) && r.tender_kinds.length ? r.tender_kinds.map((k) => k.toUpperCase()).join('+') : 'AO+BDC';
+          const caution = r.max_caution_mad ? ` · Caution ≤ ${fmtMad(r.max_caution_mad)}` : '';
+          const jMin = ` · J≥${r.min_days_left ?? 1}`;
+          return `  ${r.is_active ? '🟢' : '⏸️'} <b>${escHtml(r.name)}</b> <i>(${kinds}${caution}${jMin})</i>`;
+        })
+        .join('\n')
+    : '  Aucune règle configurée.';
+
+  await sendMainMenu(
+    botToken,
+    chatId,
+    `<b>📊 Profil &amp; Veille MARCH|IA</b>\n` +
+      TG_SEP +
+      `\n• <b>Entreprise :</b> ${escHtml(String(userProf.company_name || 'Mon Entreprise'))}\n` +
+      `• <b>Zones :</b> ${regList}\n\n` +
+      `<b>Secteurs suivis :</b>\n${secList}\n\n` +
+      `<b>Règles d’alertes :</b>\n${rulesTxt}`,
+    webUrl
+  );
 }
 
 // ============================================================================
@@ -286,10 +586,11 @@ telegramRouter.post('/test', requireAuth, async (c) => {
   const res = await sendMainMenu(
     c.env.TELEGRAM_BOT_TOKEN,
     prof.telegram_chat_id,
-    `<b>✅ Test de liaison MARCH|IA réussi</b>\n` +
-      `Entreprise : <b>${escHtml(prof.company_name || 'Mon Entreprise')}</b>\n` +
-      `Secteurs actifs : <b>${sectorCount || 'Tous'}</b>\n\n` +
-      `Vous recevrez ici vos alertes sur mesure toutes les 3h.`,
+    `<b>✅ Liaison MARCH|IA active</b>\n` +
+      TG_SEP +
+      `\n• <b>Entreprise :</b> ${escHtml(prof.company_name || 'Mon Entreprise')}\n` +
+      `• <b>Secteurs actifs :</b> ${sectorCount || 'Tous'}\n\n` +
+      `Tapez <code>/normal</code> ou envoyez un mot-clé (ex : <code>espaces verts</code>) pour rechercher.`,
     getWebUrl(c.env)
   );
 
@@ -428,23 +729,7 @@ telegramRouter.post('/webhook', async (c) => {
 
     if (data === 'profil') {
       await callTelegramApi(botToken, 'answerCallbackQuery', { callback_query_id: cb.id });
-      const rules = (await sql`SELECT name, is_active, channels FROM alert_rules WHERE user_id = ${userId}`) as Array<{
-        name: string;
-        is_active: boolean;
-        channels: string[];
-      }>;
-      const rulesTxt = rules.length
-        ? rules.map((r) => `• ${r.is_active ? '🟢' : '⏸️'} <b>${escHtml(r.name)}</b>`).join('\n')
-        : 'Aucune règle personnalisée.';
-      await sendMainMenu(
-        botToken,
-        chatId,
-        `<b>📊 Profil MARCH|IA</b>\n` +
-          `Entreprise : <b>${escHtml(String(userProf.company_name || 'Mon Entreprise'))}</b>\n` +
-          `Secteurs : <b>${Array.isArray(userProf.sector_ids) ? userProf.sector_ids.length : 0}</b> · Régions : <b>${Array.isArray(userProf.region_ids) && userProf.region_ids.length ? userProf.region_ids.length : 'Toutes'}</b>\n\n` +
-          `<b>Règles d’alertes :</b>\n${rulesTxt}`,
-        webUrl
-      );
+      await sendProfileOverview(c.env, chatId, userProf);
       return c.json({ ok: true });
     }
 
@@ -452,7 +737,7 @@ telegramRouter.post('/webhook', async (c) => {
     return c.json({ ok: true });
   }
 
-  // 2. Handle Text Commands (/start, /link, /normal, /profil, /pause, /resume, /unlink)
+  // 2. Handle Text Commands (/start, /link, /normal, /recherche, /profil, /pause, /resume, /unlink) & Free-Text Search
   const msg = update.message as
     | {
         text?: string;
@@ -493,7 +778,6 @@ telegramRouter.post('/webhook', async (c) => {
     const u = matched[0];
     const uid = String(u.user_id);
 
-    // Clear any previous association for this chatId before binding cleanly
     await sql`
       UPDATE user_profiles
       SET telegram_chat_id = NULL, telegram_username = NULL, telegram_linked_at = NULL
@@ -511,7 +795,6 @@ telegramRouter.post('/webhook', async (c) => {
       WHERE user_id = ${uid}
     `;
 
-    // Enable telegram channel automatically on user's alert rules
     await sql`
       UPDATE alert_rules
       SET channels = CASE
@@ -540,10 +823,11 @@ telegramRouter.post('/webhook', async (c) => {
     await sendMainMenu(
       botToken,
       chatId,
-      `<b>✅ Compte MARCH|IA lié avec succès !</b>\n\n` +
-        `Entreprise : <b>${escHtml(String(u.company_name || 'Mon Entreprise'))}</b>\n` +
-        `Vous recevrez vos nouveaux appels d’offres, BDC et rectificatifs sur mesure ici toutes les 3h.\n\n` +
-        `<i>Commandes rapides : /normal · /profil · /pause · /resume</i>`,
+      `<b>✅ Compte MARCH|IA lié avec succès !</b>\n` +
+        TG_SEP +
+        `\n• <b>Entreprise :</b> ${escHtml(String(u.company_name || 'Mon Entreprise'))}\n` +
+        `• <b>Alertes :</b> Toutes les 3h sur vos critères (AO, BDC & rectificatifs)\n\n` +
+        `💡 <i>Tapez <code>/normal</code>, <code>/profil</code> ou directement votre recherche (ex : <code>espaces verts</code>).</i>`,
       webUrl
     );
     return c.json({ ok: true });
@@ -558,7 +842,7 @@ telegramRouter.post('/webhook', async (c) => {
     await callTelegramApi(botToken, 'sendMessage', {
       chat_id: chatId,
       text:
-        '<b>Bienvenue sur le bot MARCH|IA 🇲🇦</b>\n\n' +
+        '<b>Bienvenue sur MARCH|IA 🇲🇦</b>\n\n' +
         `Pour connecter ce chat à votre compte entreprise et recevoir vos alertes personnalisées, ouvrez <a href="${webUrl}/alerts">MARCH|IA → Alertes</a> et cliquez sur <b>« Lier mon Telegram »</b>.`,
       parse_mode: 'HTML',
       disable_web_page_preview: true,
@@ -587,26 +871,23 @@ telegramRouter.post('/webhook', async (c) => {
       text: '🔓 Compte Telegram délié de MARCH|IA.',
     });
   } else if (text.startsWith('/profil')) {
-    const rules = (await sql`SELECT name, is_active FROM alert_rules WHERE user_id = ${uid}`) as Array<{
-      name: string;
-      is_active: boolean;
-    }>;
-    const rulesTxt = rules.length
-      ? rules.map((r) => `• ${r.is_active ? '🟢' : '⏸️'} <b>${escHtml(r.name)}</b>`).join('\n')
-      : 'Aucune règle active.';
+    await sendProfileOverview(c.env, chatId, linkedProf);
+  } else if (text.startsWith('/recherche') || text.startsWith('/search')) {
+    const q = text.replace(/^\/(?:recherche|search)\b/i, '').trim();
+    await sendTextSearchResults(c.env, chatId, q);
+  } else if (text.startsWith('/start') || text.startsWith('/help')) {
     await sendMainMenu(
       botToken,
       chatId,
-      `<b>📊 Votre profil MARCH|IA</b>\nEntreprise : <b>${escHtml(String(linkedProf.company_name || 'Mon Entreprise'))}</b>\n\n${rulesTxt}`,
+      `<b>🤖 Bot MARCH|IA connecté</b> · ${escHtml(String(linkedProf.company_name || 'Mon Entreprise'))}\n` +
+        TG_SEP +
+        `\n• <code>/normal</code> — Top 5 marchés pour votre profil\n` +
+        `• <code>/profil</code> — Secteurs &amp; règles actives\n` +
+        `• Ou écrivez directement votre besoin (ex : <i>espaces verts</i>, <i>serveur Rabat</i>)`,
       webUrl
     );
   } else {
-    await sendMainMenu(
-      botToken,
-      chatId,
-      `<b>🤖 Bot MARCH|IA connecté</b> (${escHtml(String(linkedProf.company_name || 'Mon Entreprise'))})\nChoisissez une action ci-dessous :`,
-      webUrl
-    );
+    await sendTextSearchResults(c.env, chatId, text);
   }
 
   return c.json({ ok: true });

@@ -29,6 +29,18 @@ def test_sector_classifier_maps_non_pmmp_portals():
     assert "energie_incendie" in onee
     assert "energie_eau" in onee
 
+    # Precision guardrails: generic words must not cross-pollute IT or Jardinage
+    catering = dict(classify_sectors("Restauration Des Participants Aux Réunions Du Conseil D'administration"))
+    assert "it" not in catering
+    assert "pmmp_0_12" not in catering
+
+    flow_meters = dict(classify_sectors("Normalisation des postes de comptage et installation des débitmètres"))
+    assert "energie_eau" in flow_meters
+    assert "pmmp_0_12" not in flow_meters
+
+    gardens = dict(classify_sectors("Travaux d'aménagement et entretien des espaces verts"))
+    assert "pmmp_0_12" in gardens
+
 
 def test_decree_reference_price_and_abnormal_screening():
     # Estimation s = 1,000,000; offers include an abnormally low 700,000 (-30%) and high 1,300,000 (+30%)

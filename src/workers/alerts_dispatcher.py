@@ -10,6 +10,7 @@ from collections import deque
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import httpx
 import psycopg
@@ -206,7 +207,7 @@ def format_telegram_alert(
     *,
     now: datetime | None = None,
 ) -> str:
-    """Format a clean French Telegram HTML alert card for a matched tender."""
+    """Format a crisp, structured French Telegram HTML alert card for a matched tender."""
     current = now or datetime.now(timezone.utc)
     is_rectif = event_key.startswith("rectif:")
     change_type = str(tender.get("change_type") or "")
@@ -222,13 +223,11 @@ def format_telegram_alert(
         badge = "🔔 <b>NOUVEAU MARCHÉ</b>"
 
     kind = str(tender.get("tender_kind") or "ao")
-    kind_label = {"bdc": "Bon de commande", "donor": "Bailleur international", "concession": "Concession"}.get(
-        kind, "Appel d'offres"
-    )
+    kind_label = {"bdc": "BDC", "donor": "Bailleur", "concession": "Concession"}.get(kind, "AO")
 
     title_raw = str(tender.get("title") or "Avis sans titre").strip()
-    if len(title_raw) > 220:
-        title_raw = title_raw[:217].rstrip() + "..."
+    if len(title_raw) > 200:
+        title_raw = title_raw[:197].rstrip() + "..."
 
     deadline_str = "Non précisée"
     deadline_at = tender.get("deadline_at")
@@ -237,28 +236,46 @@ def format_telegram_alert(
             deadline_at = datetime.fromisoformat(deadline_at.replace("Z", "+00:00"))
         if deadline_at.tzinfo is None:
             deadline_at = deadline_at.replace(tzinfo=timezone.utc)
+        local_dt = deadline_at.astimezone(ZoneInfo("Africa/Casablanca"))
         days_left = max(0, int((deadline_at - current).total_seconds() // 86400))
-        deadline_str = f"{deadline_at.strftime('%d/%m/%Y %H:%M')} (J-{days_left})"
+        deadline_str = f"<b>{local_dt.strftime('%d/%m/%Y · %H:%M')}</b> <i>(J-{days_left})</i>"
+
+    src_label = html.escape(str(tender.get("source_name") or tender.get("source_code") or "PMMP"))
+    ref_part = f" · Réf. <code>{html.escape(str(tender['reference']))}</code>" if tender.get("reference") else ""
+
+    zone_parts = [
+        str(p).strip()
+        for p in (tender.get("region_name"), tender.get("location_raw"))
+        if p and str(p).strip()
+    ]
+    zone = " · ".join(dict.fromkeys(zone_parts)) if zone_parts else "Maroc"
+
+    est = tender.get("estimation_mad")
+    caution = tender.get("caution_mad")
+    if est is not None or caution is not None:
+        fin_line = f"• <b>Estimation :</b> <b>{_format_mad(est)}</b>"
+        if caution is not None:
+            fin_line += f" · Caution : <b>{_format_mad(caution)}</b>"
+    elif kind == "bdc":
+        fin_line = "• <b>Budget :</b> Sur devis (BDC)"
+    else:
+        fin_line = "• <b>Estimation :</b> Non communiquée"
 
     lines = [
-        f"{badge} · <i>{html.escape(kind_label)}</i>",
-        f"🎯 Alerte : <b>{html.escape(rule_name)}</b>",
+        f"{badge} · <code>{kind_label}</code> · <code>{src_label}</code>{ref_part}",
+        f"🎯 <i>{html.escape(rule_name)}</i>",
         "",
         f"<b>{html.escape(title_raw)}</b>",
-        "",
-        f"🏛 <b>Acheteur :</b> {html.escape(str(tender.get('buyer_name') or 'Organisme public'))}",
-        f"🌐 <b>Portail :</b> {html.escape(str(tender.get('source_name') or tender.get('source_code') or 'PMMP'))}"
-        + (f" · Réf. <code>{html.escape(str(tender['reference']))}</code>" if tender.get("reference") else ""),
+        "━━━━━━━━━━━━━━━━━━",
+        f"• <b>Acheteur :</b> {html.escape(str(tender.get('buyer_name') or 'Organisme public'))}",
+        f"• <b>Zone :</b> {html.escape(zone)}",
+        fin_line,
+        f"• <b>Clôture :</b> {deadline_str}",
     ]
 
-    location = tender.get("region_name") or tender.get("location_raw")
-    if location:
-        lines.append(f"📍 <b>Zone :</b> {html.escape(str(location))}")
-
-    lines.append(f"💰 <b>Estimation TTC :</b> {_format_mad(tender.get('estimation_mad'))}")
-    if tender.get("caution_mad") is not None:
-        lines.append(f"🛡 <b>Caution provisoire :</b> {_format_mad(tender.get('caution_mad'))}")
-    lines.append(f"⏰ <b>Échéance :</b> {html.escape(deadline_str)}")
+    nature = tender.get("nature_prestation")
+    if nature:
+        lines.append(f"• <b>Nature :</b> {html.escape(str(nature)[:110])}")
 
     return "\n".join(lines)
 
@@ -272,13 +289,13 @@ def build_telegram_reply_markup(
     row1: list[dict[str, str]] = [
         {"text": "🔖 Suivre ce marché", "callback_data": f"save:{tender_id}"}
     ]
-    if source_url and source_url.startswith("https://"):
-        row1.append({"text": "Portail officiel ↗", "url": source_url})
-    rows: list[list[dict[str, str]]] = [row1]
-
     if web_app_url and web_app_url.startswith("https://"):
         base = web_app_url.rstrip("/")
-        rows.append([{"text": "📊 Ouvrir sur Marchia", "url": f"{base}/app?tender={tender_id}"}])
+        row1.append({"text": "📊 Fiche Marchia", "url": f"{base}/app?tender={tender_id}"})
+
+    rows: list[list[dict[str, str]]] = [row1]
+    if source_url and source_url.startswith("https://"):
+        rows.append([{"text": "🌐 Portail officiel ↗", "url": source_url}])
 
     return {"inline_keyboard": rows}
 
@@ -348,6 +365,7 @@ def _load_candidate_events(conn: psycopg.Connection, hours: int) -> list[dict[st
                     t.caution_mad,
                     t.status,
                     t.source_url,
+                    t.extra_json->>'nature_prestation' AS nature_prestation,
                     src.code AS source_code,
                     src.name AS source_name,
                     reg.name_fr AS region_name,
@@ -376,6 +394,7 @@ def _load_candidate_events(conn: psycopg.Connection, hours: int) -> list[dict[st
                     t.caution_mad,
                     t.status,
                     t.source_url,
+                    t.extra_json->>'nature_prestation' AS nature_prestation,
                     src.code AS source_code,
                     src.name AS source_name,
                     reg.name_fr AS region_name,

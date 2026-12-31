@@ -118,4 +118,5 @@ def test_rectificatif_matching_and_telegram_formatting():
 
     markup = build_telegram_reply_markup(tender["id"], tender["source_url"], "https://marchia-web.aiberg-startup.workers.dev")
     assert markup["inline_keyboard"][0][0]["callback_data"] == f"save:{tender['id']}"
-    assert markup["inline_keyboard"][1][0]["url"].endswith(f"/app?tender={tender['id']}")
+    assert markup["inline_keyboard"][0][1]["url"].endswith(f"/app?tender={tender['id']}")
+    assert markup["inline_keyboard"][1][0]["url"] == tender["source_url"]

@@ -42,8 +42,11 @@ class PmmpBdcConnector(BaseSourceConnector):
                     card_text = " ".join(card.get_text(" ", strip=True).split())
 
                     is_cancelled = bool(re.search(r"\bannul[ée]\b", card_text, re.I))
-                    m_ref = re.search(r"\b(\d{1,5}/\d{4})\b", card_text)
-                    ref = m_ref.group(1) if m_ref else None
+                    ref_el = card.select_one("span.bdc-card__ref")
+                    ref = ref_el.get_text(" ", strip=True).lstrip("#").strip() if ref_el else None
+                    if not ref:
+                        m_ref = re.search(r"#?\b(\d{1,5}/(?:20)?\d{2})\b", card_text)
+                        ref = m_ref.group(1) if m_ref else None
 
                     m_date = re.search(r"(\d{1,2}\s+[a-zéû.]+\s+\d{4}(?:\s+[àa]\s*\d{1,2}:\d{2})?)", card_text, re.I)
                     deadline = parse_fr_datetime(m_date.group(1)) if m_date else None
@@ -84,14 +87,59 @@ class PmmpBdcConnector(BaseSourceConnector):
             for a in soup.select("a[href*='/download/']"):
                 doc_url = urljoin(self.base_url, a.get("href", ""))
                 doc_title = " ".join(a.get_text(" ", strip=True).split()) or "Pièce BDC"
-                tender.documents.append(
-                    NormalizedDocument(doc_type="dce", title=doc_title, source_url=doc_url)
-                )
+                if not any(d.source_url == doc_url for d in tender.documents):
+                    tender.documents.append(
+                        NormalizedDocument(doc_type="dce", title=doc_title, source_url=doc_url)
+                    )
 
-            text = " ".join(soup.get_text(" ", strip=True).split())
-            m_nat = re.search(r"Nature\s+de\s+prestation\s*:\s*(.+?)(?=(?:Cat[ée]gorie|Date|Lieu|Articles|$))", text, re.I)
-            if m_nat:
-                tender.domain_raw = m_nat.group(1).strip()
+            lines = [" ".join(ln.split()) for ln in soup.get_text("\n").splitlines()]
+            lines = [ln for ln in lines if ln]
+
+            if not tender.reference:
+                title_txt = soup.title.get_text(" ", strip=True) if soup.title else ""
+                m_ref = re.search(r"#(\d{1,5}/(?:20)?\d{2})", title_txt) or re.search(
+                    r"#(\d{1,5}/(?:20)?\d{2})", " ".join(lines[:30])
+                )
+                if m_ref:
+                    tender.reference = m_ref.group(1)
+
+            def _next_after(label_prefix: str) -> str | None:
+                low_prefix = label_prefix.lower()
+                for idx, ln in enumerate(lines):
+                    low = ln.lower().rstrip(":")
+                    if low == low_prefix and idx + 1 < len(lines):
+                        return lines[idx + 1]
+                    if low.startswith(f"{low_prefix}:") and len(ln) > len(label_prefix) + 1:
+                        return ln.split(":", 1)[1].strip()
+                return None
+
+            pub_raw = _next_after("Date mise en ligne")
+            if pub_raw and tender.published_at is None:
+                tender.published_at = parse_fr_datetime(pub_raw)
+
+            lieu_raw = _next_after("Lieu d'exécution") or _next_after("Lieu d’exécution")
+            if lieu_raw:
+                tender.location_raw = lieu_raw
+                tender.extra_json["lieu_execution"] = lieu_raw
+
+            cat_raw = _next_after("Catégorie principale")
+            if cat_raw:
+                tender.category_raw = cat_raw
+                tender.extra_json["categorie"] = cat_raw
+
+            nat_raw = _next_after("Nature de prestation")
+            if nat_raw:
+                tender.domain_raw = nat_raw
+                tender.extra_json["nature_prestation"] = nat_raw
+
+            articles = [
+                " ".join(h2.get_text(" ", strip=True).split())
+                for h2 in soup.select("h2")
+                if h2.get_text(strip=True).startswith("#")
+            ][:8]
+            if articles:
+                tender.extra_json["articles"] = articles
+
         return tender
 
     def fetch_results(self, max_pages: int = 3) -> list[NormalizedTender]:

@@ -99,7 +99,7 @@ def ingest_tenders(
             cur.execute(
                 """
                 SELECT ts.external_id, ts.canonical_tender_id, ts.is_primary,
-                       t.title, t.status, t.deadline_at, t.estimation_mad, t.caution_mad, t.lots_count,
+                       t.reference, t.title, t.status, t.deadline_at, t.estimation_mad, t.caution_mad, t.lots_count,
                        COALESCE(lv.version_no, 0), lv.snapshot_hash,
                        t.buyer_name, t.location_raw, t.region_id,
                        COALESCE(t.extra_json, '{}'::jsonb),
@@ -148,6 +148,7 @@ def ingest_tenders(
                     (
                         canonical_id,
                         is_primary,
+                        old_ref,
                         old_title,
                         old_status,
                         old_dl,
@@ -166,7 +167,8 @@ def ingest_tenders(
                     old_ts_extra = old_ts_extra if isinstance(old_ts_extra, dict) else {}
                     extra_payload_json = json.dumps(item.extra_json, ensure_ascii=False)
                     needs_meta_fill = (
-                        (old_buyer is None and item.buyer_name is not None)
+                        (old_ref is None and item.reference is not None)
+                        or (old_buyer is None and item.buyer_name is not None)
                         or (old_loc is None and item.location_raw is not None)
                         or (old_reg is None and region_id is not None)
                         or (old_dl is None and item.deadline_at is not None)
@@ -274,6 +276,7 @@ def ingest_tenders(
                         cur.execute(
                             """
                             UPDATE tenders SET
+                                reference = COALESCE(%s, reference),
                                 buyer_name = COALESCE(%s, buyer_name),
                                 buyer_norm = COALESCE(%s, buyer_norm),
                                 location_raw = COALESCE(%s, location_raw),
@@ -286,6 +289,7 @@ def ingest_tenders(
                             WHERE id = %s
                             """,
                             (
+                                item.reference,
                                 item.buyer_name,
                                 entry["buyer_norm"],
                                 item.location_raw,
@@ -543,12 +547,14 @@ def run_sync(
                     enriched.extra_json["detail_fetched"] = True
                     enriched_list.append(enriched)
                 tenders = enriched_list
-            elif code in ("pmmp_ao", "adm", "marsa_maroc", "onee"):
-                # Selectively fetch details on AO items still missing key fields,
+            elif code in ("pmmp_ao", "pmmp_bdc", "adm", "marsa_maroc", "onee"):
+                # Selectively fetch details on items still missing key fields or un-fetched details,
                 # skipping items already marked detail_fetched in Neon from earlier runs.
                 def _needs_detail(t: NormalizedTender) -> bool:
                     if (t.procedure_type or "").lower().startswith("cons") or t.extra_json.get("detail_fetched"):
                         return False
+                    if code == "pmmp_bdc":
+                        return t.status == "open" and (not t.reference or not t.domain_raw)
                     if code == "onee":
                         return t.deadline_at is None or t.estimation_mad is None
                     return t.caution_mad is None or (code == "pmmp_ao" and t.estimation_mad is None)
@@ -556,9 +562,10 @@ def run_sync(
                 candidate_ids = [t.external_id for t in tenders if _needs_detail(t)]
                 already_detail_fetched = _fetch_detail_fetched_ids(code, candidate_ids, dsn=dsn)
                 enriched_count = 0
+                max_detail_batch = 25 if code == "pmmp_bdc" else 40
                 updated_tenders: list[NormalizedTender] = []
                 for t in tenders:
-                    if enriched_count < 40 and t.external_id not in already_detail_fetched and _needs_detail(t):
+                    if enriched_count < max_detail_batch and t.external_id not in already_detail_fetched and _needs_detail(t):
                         enriched = connector.fetch_detail(t)
                         enriched.extra_json["detail_fetched"] = True
                         updated_tenders.append(enriched)
