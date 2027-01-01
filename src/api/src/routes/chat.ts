@@ -824,10 +824,11 @@ chatRouter.post('/', async (c) => {
           )`);
         }
 
-        if (intent.keywords.length && !intent.sector_codes.length) {
+        if (intent.keywords.length) {
           const kwConds = intent.keywords.map((kw) => {
             params.push(`%${kw}%`);
-            return `(t.title_norm ILIKE $${params.length} OR COALESCE(t.extra_json->>'raw_card_excerpt','') ILIKE $${params.length} OR COALESCE(t.buyer_name,'') ILIKE $${params.length})`;
+            const pRef = `$${params.length}`;
+            return `(t.title_norm ILIKE ${pRef} OR COALESCE(t.extra_json->>'raw_card_excerpt','') ILIKE ${pRef} OR COALESCE(t.extra_json->>'visite_lieux','') ILIKE ${pRef} OR COALESCE(t.extra_json->>'qualification','') ILIKE ${pRef} OR COALESCE(t.extra_json->>'dce_summary','') ILIKE ${pRef} OR COALESCE(t.buyer_name,'') ILIKE ${pRef} OR EXISTS (SELECT 1 FROM tender_doc_chunks c JOIN tender_documents d ON d.id = c.document_id WHERE d.tender_id = t.id AND c.content ILIKE ${pRef}))`;
           });
           conds.push(`(${kwConds.join(' OR ')})`);
         }
@@ -848,16 +849,25 @@ chatRouter.post('/', async (c) => {
     let broadenedFromProfile = false;
     let { params, conds } = buildQuery(applyProfile);
     const bdcOnly = intent.tender_kinds.length === 1 && intent.tender_kinds[0] === 'bdc';
-    const orderExpr = allowPast
-      ? `${intent.wants_awards ? "(t.status = 'awarded') DESC," : ''} (t.deadline_at IS NULL) ASC, t.deadline_at DESC NULLS LAST, t.updated_at DESC`
-      : bdcOnly
-      ? `(t.deadline_at IS NULL) ASC, t.deadline_at ASC NULLS LAST, t.updated_at DESC`
-      : targetsUndatedPortal
-      ? `(t.tender_kind = 'ao')::int DESC, (t.deadline_at IS NULL) ASC, t.deadline_at ASC NULLS LAST, t.updated_at DESC`
-      : `(t.tender_kind = 'ao')::int DESC, ((t.estimation_mad IS NOT NULL OR t.caution_mad IS NOT NULL)::int) DESC, t.deadline_at ASC, t.updated_at DESC`;
+    const buildOrderExpr = (kwScoreTerms: string[]) => {
+      const kwPrefix = kwScoreTerms.length ? `(${kwScoreTerms.join(' + ')}) DESC, ` : '';
+      return allowPast
+        ? `${kwPrefix}${intent.wants_awards ? "(t.status = 'awarded') DESC," : ''} (t.deadline_at IS NULL) ASC, t.deadline_at DESC NULLS LAST, t.updated_at DESC`
+        : bdcOnly
+        ? `${kwPrefix}(t.deadline_at IS NULL) ASC, t.deadline_at ASC NULLS LAST, t.updated_at DESC`
+        : targetsUndatedPortal
+        ? `${kwPrefix}(t.tender_kind = 'ao')::int DESC, (t.deadline_at IS NULL) ASC, t.deadline_at ASC NULLS LAST, t.updated_at DESC`
+        : `${kwPrefix}(t.tender_kind = 'ao')::int DESC, ((t.estimation_mad IS NOT NULL OR t.caution_mad IS NOT NULL)::int) DESC, t.deadline_at ASC, t.updated_at DESC`;
+    };
 
-    const runSearch = async (p: unknown[], cnd: string[]) =>
-      (await sql.query(
+    const runSearch = async (p: unknown[], cnd: string[]) => {
+      const pCopy = [...p];
+      const kwScoreTerms = intent.keywords.map((kw) => {
+        pCopy.push(`%${kw}%`);
+        const pRef = `$${pCopy.length}`;
+        return `(t.title_norm ILIKE ${pRef} OR COALESCE(t.extra_json->>'visite_lieux','') ILIKE ${pRef} OR EXISTS (SELECT 1 FROM tender_doc_chunks c JOIN tender_documents d ON d.id = c.document_id WHERE d.tender_id = t.id AND c.content ILIKE ${pRef}))::int`;
+      });
+      return (await sql.query(
         `
         SELECT t.id, t.reference, t.title, t.tender_kind, t.procedure_type, t.buyer_name, t.location_raw,
                t.deadline_at, t.estimation_mad, t.caution_mad, t.lots_count, t.extra_json,
@@ -867,11 +877,12 @@ chatRouter.post('/', async (c) => {
         JOIN sources src ON src.id = t.source_id
         LEFT JOIN regions r ON r.id = t.region_id
         WHERE ${cnd.join(' AND ')}
-        ORDER BY ${orderExpr}
+        ORDER BY ${buildOrderExpr(kwScoreTerms)}
         LIMIT 6
         `,
-        p
+        pCopy
       )) as Array<Record<string, unknown>>;
+    };
 
     let matchedTenders = await runSearch(params, conds);
     if (matchedTenders.length === 0 && applyProfile) {
@@ -1002,6 +1013,10 @@ chatRouter.post('/', async (c) => {
             region: t.region_name_fr,
             title: t.title,
             excerpt: (t.extra_json as Record<string, unknown> | undefined)?.raw_card_excerpt ?? null,
+            qualification: (t.extra_json as Record<string, unknown> | undefined)?.qualification ?? null,
+            visite_lieux: (t.extra_json as Record<string, unknown> | undefined)?.visite_lieux ?? null,
+            delai_execution: (t.extra_json as Record<string, unknown> | undefined)?.delai_execution ?? null,
+            dce_summary: (t.extra_json as Record<string, unknown> | undefined)?.dce_summary ?? null,
             deadline_at: t.deadline_at,
             estimation: t.estimation_mad ? formatMadSimple(t.estimation_mad) : 'Non publiée par le portail',
             caution: t.caution_mad ? formatMadSimple(t.caution_mad) : 'Non publiée par le portail',
