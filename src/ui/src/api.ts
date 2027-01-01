@@ -53,6 +53,43 @@ export async function fetchTenderDetail(id: string): Promise<TenderDetailRespons
   return r.json();
 }
 
+export async function downloadTenderDocument(
+  tenderId: string,
+  docId: number,
+  fallbackTitle?: string,
+): Promise<void> {
+  const path = `/api/tenders/${encodeURIComponent(tenderId)}/documents/${encodeURIComponent(String(docId))}/download`;
+  const r = await authFetch(path);
+  if (r.status === 401) throw new Error('AUTH_REQUIRED');
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({}));
+    throw new Error(
+      (err as { error?: string }).error || `Impossible de télécharger le document (${r.status})`,
+    );
+  }
+
+  const blob = await r.blob();
+  const disposition = r.headers.get('Content-Disposition') || '';
+  const utf8Match = disposition.match(/filename\*=UTF-8''([^;]+)/i);
+  const asciiMatch = disposition.match(/filename="?([^";]+)"?/i);
+  const rawName = utf8Match?.[1]
+    ? decodeURIComponent(utf8Match[1])
+    : asciiMatch?.[1] || fallbackTitle || `document-${docId}`;
+  const filename = rawName.replace(/[/\\?%*:|"<>]/g, '_').trim() || `document-${docId}`;
+
+  const url = URL.createObjectURL(blob);
+  try {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+}
+
 export async function fetchResults() {
   const r = await authFetch('/api/results');
   if (r.status === 401) throw new Error('AUTH_REQUIRED');

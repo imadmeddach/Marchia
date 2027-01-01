@@ -54,6 +54,23 @@ export interface TenderSummary {
   province_name_ar: string | null;
   linked_sources?: LinkedSource[];
   sectors?: SectorTag[];
+  qualification?: string | null;
+  visite_lieux?: string | null;
+  delai_execution?: string | null;
+  lots_summary?: string | null;
+  extra_json?: Record<string, unknown> | null;
+}
+
+export interface TenderDocument {
+  id: number;
+  doc_type: string;
+  title: string;
+  source_url: string;
+  r2_key?: string | null;
+  mime_type: string | null;
+  size_bytes: number | null;
+  page_count?: number | null;
+  text_extracted?: boolean;
 }
 
 export interface TenderDetailResponse {
@@ -65,14 +82,7 @@ export interface TenderDetailResponse {
     diff_json: Record<string, { old: unknown; new: unknown }>;
     detected_at: string;
   }>;
-  documents: Array<{
-    id: number;
-    doc_type: string;
-    title: string;
-    source_url: string;
-    mime_type: string | null;
-    size_bytes: number | null;
-  }>;
+  documents: TenderDocument[];
   offers: Array<{
     lot_no: string;
     bidder_name: string;

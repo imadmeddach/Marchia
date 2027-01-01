@@ -164,6 +164,19 @@ function formatTenderCard(row: Record<string, unknown>, webUrl: string): {
     lines.push(`• <b>Nature :</b> ${escHtml(nature.slice(0, 110))}`);
   }
 
+  const qualification = row.qualification ? String(row.qualification).trim() : '';
+  if (qualification) {
+    lines.push(`🏷 <b>Qualification :</b> ${escHtml(qualification.slice(0, 100))}`);
+  }
+  const visiteLieux = row.visite_lieux ? String(row.visite_lieux).trim() : '';
+  if (visiteLieux) {
+    lines.push(`📍 <b>Visite :</b> ${escHtml(visiteLieux.slice(0, 100))}`);
+  }
+  const delaiExecution = row.delai_execution ? String(row.delai_execution).trim() : '';
+  if (delaiExecution) {
+    lines.push(`⏱ <b>Délai :</b> ${escHtml(delaiExecution.slice(0, 80))}`);
+  }
+
   const articles = Array.isArray(row.articles) ? (row.articles as string[]).filter(Boolean) : [];
   if (articles.length > 0) {
     const preview = articles.slice(0, 3).map((a) => escHtml(a.replace(/^#\d+\s*/, '').slice(0, 48))).join(' · ');
@@ -311,6 +324,9 @@ async function sendMatchingDigest(
     SELECT t.id, t.reference, t.title, t.tender_kind, t.buyer_name, t.deadline_at,
            t.estimation_mad, t.caution_mad, t.source_url, t.location_raw,
            t.extra_json->>'nature_prestation' AS nature_prestation,
+           t.extra_json->>'qualification' AS qualification,
+           t.extra_json->>'visite_lieux' AS visite_lieux,
+           t.extra_json->>'delai_execution' AS delai_execution,
            t.extra_json->'articles' AS articles,
            src.code AS source_code, src.name AS source_name, r.name_fr AS region_name_fr
     FROM tenders t
@@ -400,6 +416,9 @@ async function sendTextSearchResults(
       SELECT t.id, t.reference, t.title, t.tender_kind, t.buyer_name, t.deadline_at,
              t.estimation_mad, t.caution_mad, t.source_url, t.location_raw,
              t.extra_json->>'nature_prestation' AS nature_prestation,
+             t.extra_json->>'qualification' AS qualification,
+             t.extra_json->>'visite_lieux' AS visite_lieux,
+             t.extra_json->>'delai_execution' AS delai_execution,
              t.extra_json->'articles' AS articles,
              src.code AS source_code, src.name AS source_name, r.name_fr AS region_name_fr
       FROM tenders t

@@ -3,9 +3,11 @@ import {
   Bookmark,
   Check,
   ChevronDown,
+  Download,
   ExternalLink,
   FolderOpen,
   Layers,
+  Loader2,
   Clock,
   Wallet,
   Search,
@@ -15,6 +17,7 @@ import { useEffect, useState } from 'react';
 import {
   createAlertRule,
   daysCountdown,
+  downloadTenderDocument,
   fetchTenderDetail,
   fetchTenders,
   formatMad,
@@ -26,9 +29,27 @@ import { COPY } from '../i18n';
 import type {
   FacetsResponse,
   TenderDetailResponse,
+  TenderDocument,
   TenderSummary,
   UserProfile,
 } from '../types';
+
+function pickDceMeta(tender: TenderSummary): {
+  qualification: string | null;
+  visite: string | null;
+  delai: string | null;
+  lotsSummary: string | null;
+} {
+  const extra = tender.extra_json;
+  const str = (v: unknown): string | null =>
+    typeof v === 'string' && v.trim() ? v.trim() : null;
+  return {
+    qualification: str(tender.qualification) ?? str(extra?.qualification),
+    visite: str(tender.visite_lieux) ?? str(extra?.visite_lieux),
+    delai: str(tender.delai_execution) ?? str(extra?.delai_execution),
+    lotsSummary: str(tender.lots_summary) ?? str(extra?.lots_summary),
+  };
+}
 
 interface TendersWorkspaceProps {
   kind: 'ao' | 'bdc';
@@ -76,6 +97,22 @@ export function TendersWorkspace({
   const [mobileDetailOpen, setMobileDetailOpen] = useState(Boolean(initialTenderId));
   const [detail, setDetail] = useState<TenderDetailResponse | null>(null);
   const [actionToast, setActionToast] = useState<string | null>(null);
+  const [downloadingDocId, setDownloadingDocId] = useState<number | null>(null);
+
+  async function handleDownloadDocument(tenderId: string, doc: TenderDocument) {
+    setDownloadingDocId(doc.id);
+    setActionToast(null);
+    try {
+      await downloadTenderDocument(tenderId, doc.id, doc.title || doc.doc_type);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Échec du téléchargement';
+      setActionToast(
+        msg === 'AUTH_REQUIRED' ? 'Connectez-vous pour télécharger ce document.' : msg,
+      );
+    } finally {
+      setDownloadingDocId(null);
+    }
+  }
 
   useEffect(() => {
     setSearchText(initialQuery);
@@ -636,6 +673,39 @@ export function TendersWorkspace({
                     {item.title}
                   </h2>
 
+                  {(() => {
+                    const meta = pickDceMeta(item);
+                    if (!meta.qualification && !meta.visite && !meta.delai) return null;
+                    return (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {meta.qualification && (
+                          <span
+                            title={meta.qualification}
+                            className="inline-flex items-center rounded-md bg-white/[0.04] border border-white/[0.09] px-2 py-0.5 text-[12px] text-[#8F9490] max-w-[230px] truncate"
+                          >
+                            Qualification : {meta.qualification}
+                          </span>
+                        )}
+                        {meta.visite && (
+                          <span
+                            title={meta.visite}
+                            className="inline-flex items-center rounded-md bg-white/[0.04] border border-white/[0.09] px-2 py-0.5 text-[12px] text-[#8F9490] max-w-[220px] truncate"
+                          >
+                            Visite des lieux : {meta.visite}
+                          </span>
+                        )}
+                        {meta.delai && (
+                          <span
+                            title={meta.delai}
+                            className="inline-flex items-center rounded-md bg-[#1B3028]/40 border border-[#2E5244] px-2 py-0.5 text-[12px] text-[#FACC15] max-w-[180px] truncate"
+                          >
+                            Délai : {meta.delai}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })()}
+
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
                     <span className="text-[13px] text-[#8F9490]" dir="auto">
                       {item.buyer_name || item.primary_source_name}
@@ -755,6 +825,40 @@ export function TendersWorkspace({
                 </div>
               </div>
 
+              {(() => {
+                const meta = pickDceMeta(activeTender);
+                if (!meta.qualification && !meta.visite && !meta.delai && !meta.lotsSummary) {
+                  return null;
+                }
+                return (
+                  <div className="flex flex-wrap gap-2">
+                    {meta.qualification && (
+                      <span className="inline-flex items-center rounded-lg bg-white/[0.04] border border-white/[0.09] px-2.5 py-1 text-[12px] text-[#F4F4F2]">
+                        <span className="text-[#8F9490] mr-1">Qualification :</span>
+                        <span className="font-medium">{meta.qualification}</span>
+                      </span>
+                    )}
+                    {meta.visite && (
+                      <span className="inline-flex items-center rounded-lg bg-white/[0.04] border border-white/[0.09] px-2.5 py-1 text-[12px] text-[#F4F4F2]">
+                        <span className="text-[#8F9490] mr-1">Visite des lieux :</span>
+                        <span className="font-medium">{meta.visite}</span>
+                      </span>
+                    )}
+                    {meta.delai && (
+                      <span className="inline-flex items-center rounded-lg bg-[#1B3028] border border-[#2E5244] px-2.5 py-1 text-[12px] text-[#FACC15] font-medium">
+                        Délai : {meta.delai}
+                      </span>
+                    )}
+                    {meta.lotsSummary && (
+                      <span className="inline-flex items-center rounded-lg bg-white/[0.04] border border-white/[0.09] px-2.5 py-1 text-[12px] text-[#F4F4F2]">
+                        <span className="text-[#8F9490] mr-1">Lots :</span>
+                        <span className="font-medium">{meta.lotsSummary}</span>
+                      </span>
+                    )}
+                  </div>
+                );
+              })()}
+
               {p25 && p75 && (
                 <section className="rounded-xl bg-white/[0.03] border border-white/[0.08] p-4 sm:p-5 flex flex-col gap-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -821,18 +925,32 @@ export function TendersWorkspace({
                     Pièces &amp; Dossiers ({detail.documents.length})
                   </span>
                   <div className="flex flex-col gap-1.5">
-                    {detail.documents.slice(0, 6).map((doc) => (
-                      <a
-                        key={doc.id}
-                        href={doc.source_url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="flex items-center justify-between gap-2 rounded-lg bg-white/[0.04] border border-white/[0.09] px-3 py-2 text-[12.5px] text-[#F4F4F2] hover:border-[#FACC15]/50 hover:text-[#FACC15] transition-colors"
-                      >
-                        <span className="truncate">{doc.title || doc.doc_type.toUpperCase()}</span>
-                        <ExternalLink className="w-3.5 h-3.5 shrink-0 text-[#8F9490]" />
-                      </a>
-                    ))}
+                    {detail.documents.slice(0, 6).map((doc) => {
+                      const isDownloading = downloadingDocId === doc.id;
+                      return (
+                        <button
+                          key={doc.id}
+                          type="button"
+                          disabled={isDownloading}
+                          onClick={() => handleDownloadDocument(activeTender.id, doc)}
+                          className="w-full text-left flex items-center justify-between gap-2 rounded-lg bg-white/[0.04] border border-white/[0.09] px-3 py-2 text-[12.5px] text-[#F4F4F2] hover:border-[#FACC15]/50 hover:text-[#FACC15] transition-colors disabled:opacity-60"
+                        >
+                          <span className="truncate">{doc.title || doc.doc_type.toUpperCase()}</span>
+                          <span className="flex items-center gap-1.5 shrink-0">
+                            {doc.r2_key && (
+                              <span className="rounded-full bg-[#1B3028] border border-[#2E5244] px-2 py-0.5 text-[12px] font-semibold text-[#FACC15]">
+                                R2
+                              </span>
+                            )}
+                            {isDownloading ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#FACC15]" />
+                            ) : (
+                              <Download className="w-3.5 h-3.5 text-[#8F9490]" />
+                            )}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </section>
               )}

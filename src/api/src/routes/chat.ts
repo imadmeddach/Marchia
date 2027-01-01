@@ -881,12 +881,32 @@ chatRouter.post('/', async (c) => {
     }
 
     const citedIds = matchedTenders.map((t) => String(t.id));
+    const kwPatterns = intent.keywords.map((kw) => `%${kw}%`);
 
-    const [docsRows, offersRows, statsRows] = await Promise.all([
+    const [docsRows, docChunksRows, offersRows, statsRows] = await Promise.all([
       citedIds.length
         ? sql.query(
             `SELECT tender_id, doc_type, title, source_url FROM tender_documents WHERE tender_id = ANY($1::uuid[]) LIMIT 15`,
             [citedIds]
+          )
+        : Promise.resolve([]),
+      citedIds.length
+        ? sql.query(
+            `SELECT d.tender_id, d.doc_type, d.title AS doc_title, c.page_no, c.chunk_index,
+                    LEFT(c.content, 900) AS content
+             FROM tender_doc_chunks c
+             JOIN tender_documents d ON d.id = c.document_id
+             WHERE d.tender_id = ANY($1::uuid[])
+               AND (
+                 c.chunk_index <= 1
+                 OR (cardinality($2::text[]) > 0 AND c.content ILIKE ANY($2::text[]))
+               )
+             ORDER BY
+               CASE WHEN (cardinality($2::text[]) > 0 AND c.content ILIKE ANY($2::text[])) THEN 0 ELSE 1 END,
+               c.chunk_index ASC,
+               c.page_no ASC NULLS LAST
+             LIMIT 6`,
+            [citedIds, kwPatterns]
           )
         : Promise.resolve([]),
       citedIds.length || intent.wants_awards
@@ -990,12 +1010,13 @@ chatRouter.post('/', async (c) => {
             url: t.source_url,
           })),
           documents: docsRows,
+          doc_chunks: docChunksRows,
           awards: offersRows,
         };
         const synthPrompt =
           lang === 'ar'
-            ? 'أنت مساعد مرشيا الخبير في الصفقات العمومية بالمغرب. اكتب ملخصاً تنفيذياً موجزاً (4 أسطر كحد أقصى بدون نجوم * : الحجم، التقديرات والضمانات المؤقتة، الاستعجال، التوصية) باللغة العربية اعتماداً فقط على JSON دون تكرار الجدول.'
-            : "Tu es l'assistant expert Marchia sur les marchés publics marocains. Rédige UNIQUEMENT un court Résumé exécutif en français (4 lignes max, chaque ligne commençant par **Volume :**, **Estimations & Cautions :**, **Urgence :**, **Recommandation :** — N'UTILISE JAMAIS de puce `* ` ou `- `) à partir des faits vérifiés du JSON ci-dessous. Cite obligatoirement les montants exacts d'Estimation TTC et de Caution provisoire (ou indique explicitement s'ils ne sont pas publiés par le portail source). Tous les marchés sélectionnés ont une date limite >= now_iso. Ne génère pas de tableau markdown.";
+            ? 'أنت مساعد مرشيا الخبير في الصفقات العمومية بالمغرب. اكتب ملخصاً تنفيذياً موجزاً (4 أسطر كحد أقصى بدون نجوم * : الحجم، التقديرات والضمانات المؤقتة، الاستعجال، التوصية) باللغة العربية اعتماداً فقط على JSON (بما فيها مقتطفات doc_chunks من صفحات CPS/Avis عند توفرها) دون تكرار الجدول.'
+            : "Tu es l'assistant expert Marchia sur les marchés publics marocains. Rédige UNIQUEMENT un court Résumé exécutif en français (4 lignes max, chaque ligne commençant par **Volume :**, **Estimations & Cautions :**, **Urgence :**, **Recommandation :** — N'UTILISE JAMAIS de puce `* ` ou `- `) à partir des faits vérifiés du JSON ci-dessous (exploite aussi les extraits réels `doc_chunks` issus des pages CPS/Avis quand ils sont présents, en citant le numéro de page si utile). Cite obligatoirement les montants exacts d'Estimation TTC et de Caution provisoire (ou indique explicitement s'ils ne sont pas publiés par le portail source). Tous les marchés sélectionnés ont une date limite >= now_iso. Ne génère pas de tableau markdown.";
         const llmRes = await runLLMText(
           c.env,
           synthPrompt,

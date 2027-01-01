@@ -279,6 +279,16 @@ def format_telegram_alert(
     if nature:
         lines.append(f"• <b>Nature :</b> {html.escape(str(nature)[:110])}")
 
+    qualification = str(tender.get("qualification") or "").strip()
+    if qualification:
+        lines.append(f"🏷 <b>Qualification :</b> {html.escape(qualification[:100])}")
+    visite_lieux = str(tender.get("visite_lieux") or "").strip()
+    if visite_lieux:
+        lines.append(f"📍 <b>Visite :</b> {html.escape(visite_lieux[:100])}")
+    delai_execution = str(tender.get("delai_execution") or "").strip()
+    if delai_execution:
+        lines.append(f"⏱ <b>Délai :</b> {html.escape(delai_execution[:80])}")
+
     return "\n".join(lines)
 
 
@@ -368,6 +378,9 @@ def _load_candidate_events(conn: psycopg.Connection, hours: int) -> list[dict[st
                     t.status,
                     t.source_url,
                     t.extra_json->>'nature_prestation' AS nature_prestation,
+                    t.extra_json->>'qualification' AS qualification,
+                    t.extra_json->>'visite_lieux' AS visite_lieux,
+                    t.extra_json->>'delai_execution' AS delai_execution,
                     src.code AS source_code,
                     src.name AS source_name,
                     reg.name_fr AS region_name,
@@ -397,6 +410,9 @@ def _load_candidate_events(conn: psycopg.Connection, hours: int) -> list[dict[st
                     t.status,
                     t.source_url,
                     t.extra_json->>'nature_prestation' AS nature_prestation,
+                    t.extra_json->>'qualification' AS qualification,
+                    t.extra_json->>'visite_lieux' AS visite_lieux,
+                    t.extra_json->>'delai_execution' AS delai_execution,
                     src.code AS source_code,
                     src.name AS source_name,
                     reg.name_fr AS region_name,

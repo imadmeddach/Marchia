@@ -179,6 +179,10 @@ tendersRouter.get('/tenders', async (c) => {
       t.id, t.reference, t.title, t.tender_kind, t.procedure_type,
       t.buyer_name, t.location_raw, t.published_at, t.deadline_at,
       t.estimation_mad, t.caution_mad, t.currency, t.status, t.source_url, t.lots_count,
+      t.extra_json->>'qualification' AS qualification,
+      t.extra_json->>'visite_lieux' AS visite_lieux,
+      t.extra_json->>'delai_execution' AS delai_execution,
+      t.extra_json->'lots_summary' AS lots_summary,
       src.code AS primary_source_code, src.name AS primary_source_name, src.overlap_mode,
       r.code AS region_code, r.name_fr AS region_name_fr, r.name_ar AS region_name_ar,
       pr.code AS province_code, pr.name_fr AS province_name_fr, pr.name_ar AS province_name_ar,
@@ -246,7 +250,12 @@ tendersRouter.get('/tenders/:id', async (c) => {
   const sql = getSql(c.env);
 
   const tenderRows = await sql`
-    SELECT t.*, src.code AS primary_source_code, src.name AS primary_source_name, src.overlap_mode,
+    SELECT t.*,
+           t.extra_json->>'qualification' AS qualification,
+           t.extra_json->>'visite_lieux' AS visite_lieux,
+           t.extra_json->>'delai_execution' AS delai_execution,
+           t.extra_json->'lots_summary' AS lots_summary,
+           src.code AS primary_source_code, src.name AS primary_source_name, src.overlap_mode,
            r.code AS region_code, r.name_fr AS region_name_fr, r.name_ar AS region_name_ar,
            pr.code AS province_code, pr.name_fr AS province_name_fr, pr.name_ar AS province_name_ar
     FROM tenders t
@@ -319,6 +328,149 @@ tendersRouter.get('/tenders/:id', async (c) => {
     offers,
     sectors,
     benchmark: benchmarkRows[0] ?? null,
+  });
+});
+
+function guessMimeType(url: string, headerType?: string | null, title?: string): string {
+  const cleanHeader = headerType?.split(';')[0]?.trim().toLowerCase();
+  if (cleanHeader && cleanHeader !== 'application/octet-stream') {
+    return cleanHeader;
+  }
+  const probe = `${url} ${title || ''}`.toLowerCase();
+  if (probe.includes('.pdf')) return 'application/pdf';
+  if (probe.includes('.zip')) return 'application/zip';
+  if (probe.includes('.xlsx')) return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  if (probe.includes('.xls')) return 'application/vnd.ms-excel';
+  if (probe.includes('.docx')) return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  if (probe.includes('.doc')) return 'application/msword';
+  return 'application/octet-stream';
+}
+
+function buildSafeFilename(title: string | null | undefined, docId: number, mime: string, sourceUrl: string): string {
+  const base = String(title || `document-${docId}`)
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9._-]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 80) || `document-${docId}`;
+
+  if (/\.[a-z0-9]{2,5}$/i.test(base)) return base;
+  if (mime === 'application/pdf' || /\.pdf(\?|$)/i.test(sourceUrl)) return `${base}.pdf`;
+  if (mime === 'application/zip' || /\.zip(\?|$)/i.test(sourceUrl)) return `${base}.zip`;
+  if (mime.includes('spreadsheetml') || /\.xlsx(\?|$)/i.test(sourceUrl)) return `${base}.xlsx`;
+  if (mime.includes('wordprocessingml') || /\.docx(\?|$)/i.test(sourceUrl)) return `${base}.docx`;
+  return base;
+}
+
+/** GET /api/tenders/:id/documents/:docId/download — lazy R2-cached DCE/Avis document download */
+tendersRouter.get('/tenders/:id/documents/:docId/download', async (c) => {
+  const id = c.req.param('id');
+  const docIdRaw = c.req.param('docId');
+  if (!/^[0-9a-f-]{36}$/i.test(id)) {
+    return c.json({ error: 'Invalid tender UUID' }, 400);
+  }
+  if (!/^\d+$/.test(docIdRaw)) {
+    return c.json({ error: 'Invalid document ID' }, 400);
+  }
+  const docId = Number(docIdRaw);
+  const sql = getSql(c.env);
+
+  const docRows = await sql`
+    SELECT id, tender_id, doc_type, title, source_url, r2_key, mime_type, size_bytes
+    FROM tender_documents
+    WHERE id = ${docId} AND tender_id = ${id}::uuid
+    LIMIT 1
+  `;
+  if (!docRows.length) {
+    return c.json({ error: 'Document not found' }, 404);
+  }
+  const doc = docRows[0] as {
+    id: number;
+    tender_id: string;
+    doc_type: string;
+    title: string;
+    source_url: string;
+    r2_key: string | null;
+    mime_type: string | null;
+    size_bytes: number | null;
+  };
+
+  const bucket = c.env.DCE_BUCKET;
+  const fallbackMime = guessMimeType(doc.source_url, doc.mime_type, doc.title);
+  const safeName = buildSafeFilename(doc.title, doc.id, fallbackMime, doc.source_url);
+
+  if (doc.r2_key && bucket) {
+    try {
+      const cached = await bucket.get(doc.r2_key);
+      if (cached) {
+        const mime = doc.mime_type || cached.httpMetadata?.contentType || fallbackMime;
+        return new Response(cached.body as unknown as BodyInit, {
+          status: 200,
+          headers: {
+            'Content-Type': mime,
+            'Content-Disposition': `attachment; filename="${safeName}"`,
+            'Cache-Control': 'private, max-age=3600',
+            'X-Marchia-Cache': 'HIT',
+          },
+        });
+      }
+    } catch {
+      // Fall through to upstream fetch if R2 read fails
+    }
+  }
+
+  let upstream: Response;
+  try {
+    upstream = await fetch(doc.source_url, {
+      signal: AbortSignal.timeout(25_000),
+      headers: {
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        Accept: 'application/pdf,application/zip,application/octet-stream,*/*',
+      },
+    });
+  } catch (err) {
+    return c.json(
+      { error: 'Upstream document fetch timed out or failed', detail: String(err), source_url: doc.source_url },
+      502
+    );
+  }
+
+  if (!upstream.ok) {
+    return c.json(
+      { error: 'Upstream document returned error', status: upstream.status, source_url: doc.source_url },
+      502
+    );
+  }
+
+  const buf = await upstream.arrayBuffer();
+  const mime = guessMimeType(doc.source_url, upstream.headers.get('content-type'), doc.title);
+  const finalName = buildSafeFilename(doc.title, doc.id, mime, doc.source_url);
+  const sizeBytes = buf.byteLength;
+
+  if (bucket && sizeBytes > 0) {
+    const r2Key = `dce/${id}/${docId}/${finalName}`;
+    try {
+      await bucket.put(r2Key, buf, { httpMetadata: { contentType: mime } });
+      await sql`
+        UPDATE tender_documents
+        SET r2_key = ${r2Key}, size_bytes = ${sizeBytes}, mime_type = ${mime}
+        WHERE id = ${docId} AND tender_id = ${id}::uuid
+      `;
+    } catch {
+      // Non-fatal if lazy cache write fails; still stream bytes to user
+    }
+  }
+
+  return new Response(buf, {
+    status: 200,
+    headers: {
+      'Content-Type': mime,
+      'Content-Disposition': `attachment; filename="${finalName}"`,
+      'Content-Length': String(sizeBytes),
+      'Cache-Control': 'private, max-age=3600',
+      'X-Marchia-Cache': 'MISS',
+    },
   });
 });
 
