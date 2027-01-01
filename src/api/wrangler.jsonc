@@ -20,7 +20,11 @@
     "APP_ENV": "production",
     "ALLOWED_ORIGIN": "https://marchia-web.aiberg-startup.workers.dev,https://marchia-web.pages.dev,http://localhost:5173",
     "WEB_APP_URL": "https://marchia-web.aiberg-startup.workers.dev"
-  }
-  // Uncomment after creating bucket `marchia-dce` in Cloudflare R2:
-  // ,"r2_buckets": [{ "binding": "DCE_BUCKET", "bucket_name": "marchia-dce" }]
+  },
+  "r2_buckets": [
+    {
+      "binding": "DCE_BUCKET",
+      "bucket_name": "marchia-dce"
+    }
+  ]
 }
