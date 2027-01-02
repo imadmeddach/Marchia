@@ -1,3 +1,4 @@
+import { Orb, type OrbLook } from '@yogesharc/thinking-orbs';
 import {
   AlertCircle,
   ArrowUp,
@@ -129,16 +130,17 @@ function PriorityDot({ score }: { score: number }) {
   );
 }
 
-/** Minimalist animated thinking bar (no noisy technical/model badges) */
-function ThinkingOrbs({ compact = false }: { compact?: boolean }) {
-  const size = compact ? 'w-1.5 h-1.5' : 'w-2 h-2';
-  return (
-    <span className="inline-flex items-center gap-1 shrink-0" aria-hidden="true">
-      <span className={`marchia-orb rounded-full bg-[#FACC15] shadow-[0_0_8px_rgba(250,204,21,0.55)] ${size}`} />
-      <span className={`marchia-orb marchia-orb-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.45)] ${size}`} />
-      <span className={`marchia-orb marchia-orb-3 rounded-full bg-[#FACC15]/80 ${size}`} />
-    </span>
-  );
+/** Map current thinking step to the 3D ThinkingOrbs state & variant */
+function getOrbLookForStep(stepId?: string): OrbLook {
+  if (!stepId) return { state: 'working', variant: 'gyro' };
+  const id = stepId.toLowerCase();
+  if (id.includes('search') || id.includes('fetch') || id.includes('query') || id.includes('db')) {
+    return { state: 'searching', variant: 'lighthouse' };
+  }
+  if (id.includes('intent') || id.includes('plan') || id.includes('reason') || id.includes('analy')) {
+    return { state: 'reasoning', variant: 'twins' };
+  }
+  return { state: 'working', variant: 'gyro' };
 }
 
 function ThinkingBar({
@@ -162,7 +164,7 @@ function ThinkingBar({
         className="self-start inline-flex items-center gap-2 rounded-lg px-2 py-1 -ms-2 text-[13px] text-[#8F9490] hover:text-[#F4F4F2] hover:bg-white/[0.04] transition-colors"
       >
         {isStreaming ? (
-          <ThinkingOrbs compact />
+          <Orb {...getOrbLookForStep(activeStep?.id)} size={18} className="text-[#FACC15] shrink-0" />
         ) : (
           <Sparkles className="w-4 h-4 shrink-0 text-emerald-400" />
         )}
@@ -190,12 +192,7 @@ function ThinkingBar({
               {st.status === 'done' ? (
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
               ) : st.status === 'in_progress' ? (
-                <span className="grid grid-cols-2 gap-0.5 shrink-0 mt-1" aria-hidden="true">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#FACC15] animate-ping" />
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#FACC15]" />
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#FACC15]" />
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#FACC15]/40" />
-                </span>
+                <Orb {...getOrbLookForStep(st.id)} size={16} className="text-[#FACC15] shrink-0 mt-0.5" />
               ) : (
                 <Circle className="w-4 h-4 text-white/20 shrink-0 mt-0.5" />
               )}
@@ -767,11 +764,7 @@ export function AssistantChat({ initialPrompt = '', seedVersion = 0, onNavigate,
             className="w-8 h-8 rounded-full bg-[#FACC15] text-[#0D0E0D] flex items-center justify-center hover:bg-[#FDE047] disabled:opacity-75 shrink-0 transition-colors"
           >
             {sending ? (
-              <span className="inline-flex items-center gap-0.5" aria-hidden="true">
-                <span className="marchia-orb w-1 h-1 rounded-full bg-[#0D0E0D]" />
-                <span className="marchia-orb marchia-orb-2 w-1 h-1 rounded-full bg-[#0D0E0D]" />
-                <span className="marchia-orb marchia-orb-3 w-1 h-1 rounded-full bg-[#0D0E0D]" />
-              </span>
+              <Orb state="working" size={18} className="text-[#0D0E0D]" />
             ) : (
               <ArrowUp className="w-4 h-4" />
             )}
@@ -954,7 +947,11 @@ export function AssistantChat({ initialPrompt = '', seedVersion = 0, onNavigate,
                         : 'border-white/[0.10]'
                     }`}
                   >
-                    {m.isStreaming ? <ThinkingOrbs compact /> : <Sparkles className="w-3.5 h-3.5" />}
+                    {m.isStreaming ? (
+                      <Orb state="working" variant="gyro" size={20} className="text-[#FACC15]" />
+                    ) : (
+                      <Sparkles className="w-3.5 h-3.5" />
+                    )}
                   </div>
                   <div className="flex-1 min-w-0 flex flex-col gap-4">
                     {m.steps && m.steps.length > 0 && (

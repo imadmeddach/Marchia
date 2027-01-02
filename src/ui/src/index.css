@@ -604,17 +604,6 @@ html[data-theme="light"] .glass-input {
   }
 }
 
-@keyframes marchia-orb-float {
-  0%, 100% {
-    transform: translateY(0px) scale(0.82);
-    opacity: 0.45;
-  }
-  50% {
-    transform: translateY(-2.5px) scale(1.18);
-    opacity: 1;
-  }
-}
-
 .marchia-composer-beam {
   position: relative;
   border-radius: 9999px;
@@ -664,18 +653,6 @@ html[data-theme="light"] .glass-input {
   z-index: 0;
 }
 
-.marchia-orb {
-  animation: marchia-orb-float 1.35s ease-in-out infinite;
-}
-
-.marchia-orb-2 {
-  animation-delay: 0.22s;
-}
-
-.marchia-orb-3 {
-  animation-delay: 0.44s;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .animate-marquee,
   .animate-hero-stream,
@@ -683,8 +660,7 @@ html[data-theme="light"] .glass-input {
   .animate-crane-bob,
   .animate-sparkle-spin,
   .marchia-composer-beam::before,
-  .marchia-composer-beam::after,
-  .marchia-orb {
+  .marchia-composer-beam::after {
     animation: none;
   }
 }
