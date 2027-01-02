@@ -907,6 +907,21 @@ export function AssistantChat({ initialPrompt = '', seedVersion = 0, onNavigate,
       {isEmpty ? (
         <main className="flex-1 flex flex-col items-center justify-center px-4 pb-10 sm:pb-14">
           <div className="w-full max-w-[660px] flex flex-col items-center gap-6">
+            <div
+              className={`flex items-center justify-center transition-transform duration-500 ${
+                input.trim().length > 0 ? 'scale-105' : 'scale-100'
+              }`}
+            >
+              <Orb
+                {...(input.trim().length > 0
+                  ? { state: 'working' as const, variant: 'gyro' as const }
+                  : { state: 'idle' as const })}
+                size={68}
+                speed={input.trim().length > 0 ? 2.2 : 0.35}
+                className="text-[#F4F4F2]"
+              />
+            </div>
+
             <h1 className="text-[24px] sm:text-[28px] font-medium tracking-tight text-[#F4F4F2] text-center">
               Quel marché voulez-vous analyser aujourd’hui ?
             </h1>
@@ -947,7 +962,7 @@ export function AssistantChat({ initialPrompt = '', seedVersion = 0, onNavigate,
                         : 'border-white/[0.10]'
                     }`}
                   >
-                    {m.isStreaming ? (
+                    {m.isStreaming && (!m.steps || m.steps.length === 0) ? (
                       <Orb state="working" variant="gyro" size={20} className="text-[#FACC15]" />
                     ) : (
                       <Sparkles className="w-3.5 h-3.5" />
