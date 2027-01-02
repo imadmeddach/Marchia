@@ -140,9 +140,13 @@ function fallbackExtractIntent(message: string, sourceOverride?: string[]): Extr
   if (/\bbdc\b|bons? de commande/i.test(norm)) tender_kinds.push('bdc');
   if (/\bao\b|appels? d.?offres/i.test(norm)) tender_kinds.push('ao');
 
-  // Detect explicit tender references like 103/26/S, 11/DETVMD/2026, 437899
-  const refMatches = message.match(/\b[A-Z0-9]{1,10}(?:\/[A-Z0-9-]{1,12}){1,3}\b|\b\d{5,7}\b/g) ?? [];
-  const references = [...new Set(refMatches)].slice(0, 4);
+  // Detect explicit tender references like 103/26/S, 11/DETVMD/2026, 141/AOO/BKAM/ 2026, 437899
+  const rawSlashRefs =
+    message.match(/\b(?=[A-Z0-9/\s-]*\d)[A-Z0-9-]{1,12}(?:\s*\/\s*[A-Z0-9-]{1,12}){1,4}\b/gi) ?? [];
+  const rawNumRefs = message.match(/\b\d{5,7}\b/g) ?? [];
+  const references = [
+    ...new Set([...rawSlashRefs, ...rawNumRefs].map((r) => r.replace(/\s+/g, '').toUpperCase()).filter(Boolean)),
+  ].slice(0, 4);
 
   const wants_stats = /\b(combien|nombre|total|statistique|stats|volume|montant total|moyenne|p25|p75|repartition|ce mois)\b/i.test(
     norm
@@ -333,6 +337,13 @@ chatRouter.get('/preferences', async (c) => {
     LIMIT 1
   `;
   const row = rows[0] as Record<string, unknown> | undefined;
+  const prefs = mergeAiPrefs(row?.ai_preferences);
+  if (prefs.min_budget_mad === null && row?.min_budget_mad !== null && row?.min_budget_mad !== undefined) {
+    prefs.min_budget_mad = Number(row.min_budget_mad);
+  }
+  if (prefs.max_budget_mad === null && row?.max_budget_mad !== null && row?.max_budget_mad !== undefined) {
+    prefs.max_budget_mad = Number(row.max_budget_mad);
+  }
   return c.json({
     has_profile: Boolean(row),
     profile_summary: row
@@ -343,7 +354,7 @@ chatRouter.get('/preferences', async (c) => {
           source_codes: row.source_codes ?? [],
         }
       : null,
-    preferences: mergeAiPrefs(row?.ai_preferences),
+    preferences: prefs,
   });
 });
 
@@ -366,8 +377,8 @@ chatRouter.put('/preferences', async (c) => {
     )
     ON CONFLICT (user_id) DO UPDATE SET
       tender_kinds = EXCLUDED.tender_kinds,
-      min_budget_mad = COALESCE(EXCLUDED.min_budget_mad, user_profiles.min_budget_mad),
-      max_budget_mad = COALESCE(EXCLUDED.max_budget_mad, user_profiles.max_budget_mad),
+      min_budget_mad = EXCLUDED.min_budget_mad,
+      max_budget_mad = EXCLUDED.max_budget_mad,
       ai_preferences = EXCLUDED.ai_preferences,
       updated_at = NOW()
     RETURNING ai_preferences
@@ -427,7 +438,7 @@ chatRouter.post('/normal-scan', async (c) => {
     FROM tenders t
     JOIN sources src ON src.id = t.source_id
     LEFT JOIN regions r ON r.id = t.region_id
-    WHERE t.status = 'open'
+    WHERE t.status IN ('open', 'modified')
       AND t.tender_kind = ANY($1::text[])
       AND t.deadline_at IS NOT NULL
       AND t.deadline_at >= GREATEST(NOW(), NOW() + ($2::int * INTERVAL '1 day'))
@@ -601,13 +612,88 @@ chatRouter.get('/conversations/:id', async (c) => {
   const sql = getSql(c.env);
   const conv = await sql`SELECT id, title FROM ai_conversations WHERE id = ${convId}::uuid AND user_id = ${userId} LIMIT 1`;
   if (!conv.length) return c.json({ error: 'Conversation not found' }, 404);
-  const messages = await sql`
+  const messages = (await sql`
     SELECT id, role, content, cited_tender_ids, created_at
     FROM ai_messages
     WHERE conversation_id = ${convId}::uuid
     ORDER BY id ASC
+  `) as Array<{
+    id: number;
+    role: 'user' | 'assistant';
+    content: string;
+    cited_tender_ids?: string[] | null;
+    created_at: string;
+  }>;
+
+  const allCitedIds = Array.from(
+    new Set(messages.flatMap((m) => (Array.isArray(m.cited_tender_ids) ? m.cited_tender_ids : [])))
+  );
+  const tendersById: Record<string, Record<string, unknown>> = {};
+  if (allCitedIds.length > 0) {
+    const tRows = (await sql.query(
+      `
+      SELECT t.id, t.reference, t.title, t.tender_kind, t.procedure_type, t.buyer_name, t.location_raw,
+             t.deadline_at, t.estimation_mad, t.caution_mad, t.lots_count,
+             t.currency, t.status, t.source_url, src.code AS primary_source_code, src.name AS primary_source_name,
+             r.name_fr AS region_name_fr
+      FROM tenders t
+      JOIN sources src ON src.id = t.source_id
+      LEFT JOIN regions r ON r.id = t.region_id
+      WHERE t.id = ANY($1::uuid[])
+      `,
+      [allCitedIds]
+    )) as Array<Record<string, unknown>>;
+    for (const tr of tRows) {
+      tendersById[String(tr.id)] = tr;
+    }
+  }
+
+  const hydratedMessages = messages.map((m) => ({
+    ...m,
+    tenders: Array.isArray(m.cited_tender_ids)
+      ? m.cited_tender_ids.map((id) => tendersById[String(id)]).filter(Boolean)
+      : [],
+  }));
+
+  return c.json({ conversation: conv[0], messages: hydratedMessages });
+});
+
+chatRouter.patch('/conversations/:id', async (c) => {
+  const userId = c.get('userId')!;
+  const convId = c.req.param('id');
+  if (!/^[0-9a-f-]{36}$/i.test(convId)) {
+    return c.json({ error: 'Invalid conversation UUID' }, 400);
+  }
+  const body = (await c.req.json().catch(() => null)) as { title?: unknown } | null;
+  const title = typeof body?.title === 'string' ? body.title.trim().slice(0, 120) : '';
+  if (!title) {
+    return c.json({ error: 'Titre invalide' }, 400);
+  }
+  const sql = getSql(c.env);
+  const updated = await sql`
+    UPDATE ai_conversations
+    SET title = ${title}, updated_at = NOW()
+    WHERE id = ${convId}::uuid AND user_id = ${userId}
+    RETURNING id, title, updated_at
   `;
-  return c.json({ conversation: conv[0], messages });
+  if (!updated.length) return c.json({ error: 'Conversation not found' }, 404);
+  return c.json({ conversation: updated[0] });
+});
+
+chatRouter.delete('/conversations/:id', async (c) => {
+  const userId = c.get('userId')!;
+  const convId = c.req.param('id');
+  if (!/^[0-9a-f-]{36}$/i.test(convId)) {
+    return c.json({ error: 'Invalid conversation UUID' }, 400);
+  }
+  const sql = getSql(c.env);
+  const deleted = await sql`
+    DELETE FROM ai_conversations
+    WHERE id = ${convId}::uuid AND user_id = ${userId}
+    RETURNING id
+  `;
+  if (!deleted.length) return c.json({ error: 'Conversation not found' }, 404);
+  return c.json({ deleted: true, id: convId });
 });
 
 chatRouter.post('/', async (c) => {
@@ -635,7 +721,14 @@ chatRouter.post('/', async (c) => {
   }
 
   let convId = conversation_id;
-  if (!convId) {
+  if (convId) {
+    const owned = await sql`
+      SELECT id FROM ai_conversations WHERE id = ${convId}::uuid AND user_id = ${userId} LIMIT 1
+    `;
+    if (!owned.length) {
+      return c.json({ error: 'Conversation introuvable' }, 404);
+    }
+  } else {
     const created = await sql`
       INSERT INTO ai_conversations (user_id, title)
       VALUES (${userId}, ${message.slice(0, 80)})
@@ -782,8 +875,13 @@ chatRouter.post('/', async (c) => {
       }
 
       if (intent.references.length) {
-        params.push(intent.references);
-        conds.push(`t.reference = ANY($${params.length}::text[])`);
+        const cleanRefs = intent.references
+          .map((r) => String(r).replace(/\s+/g, '').toUpperCase())
+          .filter(Boolean);
+        if (cleanRefs.length) {
+          params.push(cleanRefs);
+          conds.push(`REPLACE(UPPER(t.reference), ' ', '') = ANY($${params.length}::text[])`);
+        }
       } else {
         if (intent.source_codes.length) {
           params.push(intent.source_codes);

@@ -182,13 +182,21 @@ export function OnboardingWizard({
       const saved = await saveProfile({
         company_name: resolvedCompany,
         phone: cleanedPhone,
-        preferred_lang: 'fr',
+        preferred_lang: existingProfile?.preferred_lang || 'fr',
         sector_ids: selectedSectorIds,
         region_ids: existingProfile?.region_ids || [],
+        province_ids: existingProfile?.province_ids || [],
         source_codes: existingProfile?.source_codes || [],
+        tender_kinds:
+          existingProfile?.tender_kinds && existingProfile.tender_kinds.length > 0
+            ? existingProfile.tender_kinds
+            : ['ao', 'bdc'],
+        min_budget_mad: existingProfile?.min_budget_mad ?? null,
+        max_budget_mad: existingProfile?.max_budget_mad ?? null,
         consent_law_0908: true,
         auto_create_alert: true,
         alert_channels: ['email', 'telegram', 'whatsapp'],
+        ...(customKeyword ? { alert_query_text: customKeyword } : {}),
       });
 
       if (customKeyword) {

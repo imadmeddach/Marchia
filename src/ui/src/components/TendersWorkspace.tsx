@@ -91,6 +91,7 @@ export function TendersWorkspace({
   const [total, setTotal] = useState(0);
   const [kpi, setKpi] = useState({ open_count: 0, exclusive_count: 0, closing_week: 0, total_estimation_mad: 0 });
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
 
   const [selectedId, setSelectedId] = useState<string | null>(initialTenderId ?? null);
   const [pinnedTenderId, setPinnedTenderId] = useState<string | null>(initialTenderId ?? null);
@@ -106,9 +107,13 @@ export function TendersWorkspace({
       await downloadTenderDocument(tenderId, doc.id, doc.title || doc.doc_type);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Échec du téléchargement';
-      setActionToast(
-        msg === 'AUTH_REQUIRED' ? 'Connectez-vous pour télécharger ce document.' : msg,
-      );
+      if (msg === 'AUTH_REQUIRED') {
+        setActionToast('Connectez-vous pour télécharger ce document.');
+      } else if (doc.source_url && /^https?:\/\//i.test(doc.source_url)) {
+        window.open(doc.source_url, '_blank', 'noopener,noreferrer');
+      } else {
+        setActionToast(msg);
+      }
     } finally {
       setDownloadingDocId(null);
     }
@@ -158,6 +163,7 @@ export function TendersWorkspace({
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setFetchError(null);
     fetchTenders({
       q: debouncedQ,
       kind,
@@ -186,7 +192,15 @@ export function TendersWorkspace({
           setSelectedId(res.items[0].id);
         }
       })
-      .catch(() => {})
+      .catch((err) => {
+        if (!active) return;
+        const msg = err instanceof Error ? err.message : 'Erreur de chargement des marchés.';
+        setFetchError(
+          msg === 'AUTH_REQUIRED'
+            ? 'Connectez-vous depuis Compte & Profil pour consulter les marchés.'
+            : msg
+        );
+      })
       .finally(() => {
         if (active) setLoading(false);
       });
@@ -201,11 +215,14 @@ export function TendersWorkspace({
       return;
     }
     let active = true;
+    setDetail(null);
     fetchTenderDetail(selectedId)
       .then((res) => {
         if (active) setDetail(res);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (active) setDetail(null);
+      });
     return () => {
       active = false;
     };
@@ -230,8 +247,9 @@ export function TendersWorkspace({
   async function handleAlertFromTender(tender: TenderSummary) {
     try {
       await createAlertRule({
-        name: `Alerte · ${tender.reference || tender.primary_source_name}`,
+        name: `Alerte · ${tender.reference || tender.primary_source_name}`.slice(0, 120),
         query_text: tender.reference || undefined,
+        tender_kinds: [tender.tender_kind],
         source_codes: [tender.primary_source_code],
       });
       setActionToast('Alerte créée');
@@ -324,7 +342,17 @@ export function TendersWorkspace({
             {profile && (
               <button
                 type="button"
-                onClick={() => setForMeActive((v) => !v)}
+                onClick={() => {
+                  if (forMeActive) {
+                    setForMeActive(false);
+                    setSelectedSectors([]);
+                    setSelectedRegions([]);
+                    setSelectedSources([]);
+                    setPage(1);
+                  } else {
+                    setForMeActive(true);
+                  }
+                }}
                 className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium border whitespace-nowrap shrink-0 transition-colors ${
                   forMeActive
                     ? 'bg-[#1B3028] border-[#FACC15]/60 text-[#F4F4F2]'
@@ -405,6 +433,7 @@ export function TendersWorkspace({
                   setSelectedSectors([]);
                   setSelectedRegions([]);
                   setForMeActive(false);
+                  setPage(1);
                 }}
                 className="inline-flex items-center gap-1 rounded-full bg-white/[0.06] border border-white/[0.09] px-3 py-1.5 text-[12px] font-medium text-[#8F9490] hover:text-[#F4F4F2] whitespace-nowrap shrink-0 transition-colors"
               >
@@ -420,7 +449,10 @@ export function TendersWorkspace({
             </span>
             <select
               value={sort}
-              onChange={(e) => setSort(e.target.value as typeof sort)}
+              onChange={(e) => {
+                setSort(e.target.value as typeof sort);
+                setPage(1);
+              }}
               className="rounded-full bg-[#141615] border border-white/[0.12] px-3.5 py-1.5 text-[13px] font-medium text-[#F4F4F2] focus:border-[#FACC15]/70 focus:outline-none"
             >
               <option value="deadline_asc" className="bg-[#141615] text-[#F4F4F2]">Clôture proche</option>
@@ -438,18 +470,24 @@ export function TendersWorkspace({
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
-                  onClick={() => setSelectedSources([])}
+                  onClick={() => {
+                    setSelectedSources([]);
+                    setForMeActive(false);
+                    setPage(1);
+                  }}
                   className="rounded-full bg-white/[0.06] border border-white/[0.09] px-3 py-1 text-[12px] font-medium text-[#F4F4F2] hover:bg-white/[0.10]"
                 >
                   Toutes les sources
                 </button>
                 <button
                   type="button"
-                  onClick={() =>
+                  onClick={() => {
                     setSelectedSources(
                       facets.sources.filter((s) => s.overlap_mode === 'exclusive').map((s) => s.code)
-                    )
-                  }
+                    );
+                    setForMeActive(false);
+                    setPage(1);
+                  }}
                   className="rounded-full bg-[#1B3028] border border-[#2E5244] text-[#FACC15] px-3 py-1 text-[12px] font-medium hover:bg-[#234035]"
                 >
                   EEPs Exclusifs hors PMMP
@@ -586,6 +624,10 @@ export function TendersWorkspace({
           {loading ? (
             <div className="rounded-[14px] bg-white/[0.04] border border-white/[0.09] p-8 text-center text-[14px] text-[#8F9490]">
               Chargement des marchés...
+            </div>
+          ) : fetchError ? (
+            <div className="rounded-[14px] bg-red-500/10 border border-red-500/25 p-8 text-center text-[14px] text-red-200">
+              {fetchError}
             </div>
           ) : items.length === 0 ? (
             <div className="rounded-[14px] bg-white/[0.04] border border-white/[0.09] p-8 text-center text-[14px] text-[#8F9490]">
@@ -859,10 +901,17 @@ export function TendersWorkspace({
                 );
               })()}
 
-              {p25 && p75 && (
+              {p25 !== null && p75 !== null && p25 > 0 && p75 > 0 && (
                 <section className="rounded-xl bg-white/[0.03] border border-white/[0.08] p-4 sm:p-5 flex flex-col gap-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[13px] font-medium text-[#F4F4F2]">{t.benchmarkTitle}</span>
+                    <span className="text-[13px] font-medium text-[#F4F4F2]">
+                      {t.benchmarkTitle}
+                      {detail?.benchmark?.sample_count ? (
+                        <span className="text-[12px] text-[#8F9490] font-normal ms-1.5">
+                          ({detail.benchmark.sample_count} marchés)
+                        </span>
+                      ) : null}
+                    </span>
                     <span className="text-[13px] font-semibold text-[#FACC15] tabular-nums" dir="ltr">
                       {formatMad(p25)} – {formatMad(p75)}
                     </span>
@@ -925,7 +974,7 @@ export function TendersWorkspace({
                     Pièces &amp; Dossiers ({detail.documents.length})
                   </span>
                   <div className="flex flex-col gap-1.5">
-                    {detail.documents.slice(0, 6).map((doc) => {
+                    {detail.documents.map((doc) => {
                       const isDownloading = downloadingDocId === doc.id;
                       return (
                         <button
@@ -937,11 +986,6 @@ export function TendersWorkspace({
                         >
                           <span className="truncate">{doc.title || doc.doc_type.toUpperCase()}</span>
                           <span className="flex items-center gap-1.5 shrink-0">
-                            {doc.r2_key && (
-                              <span className="rounded-full bg-[#1B3028] border border-[#2E5244] px-2 py-0.5 text-[12px] font-semibold text-[#FACC15]">
-                                R2
-                              </span>
-                            )}
                             {isDownloading ? (
                               <Loader2 className="w-3.5 h-3.5 animate-spin text-[#FACC15]" />
                             ) : (
@@ -951,6 +995,34 @@ export function TendersWorkspace({
                         </button>
                       );
                     })}
+                  </div>
+                </section>
+              )}
+
+              {detail?.offers && detail.offers.length > 0 && (
+                <section className="rounded-xl bg-white/[0.03] border border-white/[0.08] p-4 flex flex-col gap-2.5">
+                  <span className="text-[12.5px] font-semibold text-[#F4F4F2]">
+                    Résultats &amp; Offres ({detail.offers.length})
+                  </span>
+                  <div className="flex flex-col gap-1.5">
+                    {detail.offers.slice(0, 6).map((offer, idx) => (
+                      <div
+                        key={`${offer.lot_no}-${offer.bidder_name}-${idx}`}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/[0.03] border border-white/[0.06] px-3 py-2 text-[12.5px]"
+                      >
+                        <span className="min-w-0 truncate text-[#F4F4F2]" dir="auto">
+                          {offer.is_winner ? (
+                            <span className="text-[#6EE7B7] font-semibold me-1.5">Attributaire ·</span>
+                          ) : offer.rang ? (
+                            <span className="text-[#8F9490] me-1.5">#{offer.rang}</span>
+                          ) : null}
+                          {offer.bidder_name}
+                        </span>
+                        <span className="font-semibold text-[#FACC15] tabular-nums shrink-0" dir="ltr">
+                          {formatMad(offer.offre_apres_mad, activeTender.currency)}
+                        </span>
+                      </div>
+                    ))}
                   </div>
                 </section>
               )}

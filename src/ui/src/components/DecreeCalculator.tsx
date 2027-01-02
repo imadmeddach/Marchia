@@ -313,7 +313,8 @@ export function DecreeCalculator({ estimationMad, currency = 'MAD' }: DecreeCalc
           {/* Calculation output */}
           {!calculation ? (
             <div className="rounded-xl bg-white/[0.03] border border-white/[0.08] p-3.5 text-[12.5px] text-[#8F9490]">
-              Renseignez une estimation administrative positive pour calculer les seuils (-20% / +20%) et le prix de référence P.
+              Renseignez une estimation administrative positive pour calculer les seuils (
+              {marketKind === 'travaux' ? '-20% / +20%' : '-25%'}) et le prix de référence P.
             </div>
           ) : (
             <div className="rounded-xl bg-[#1B3028]/30 border border-[#2E5244]/80 p-3.5 flex flex-col gap-2.5">

@@ -2,16 +2,21 @@ import {
   AlertCircle,
   ArrowUp,
   Building2,
+  Check,
   CheckCircle2,
   ChevronRight,
   Circle,
   ExternalLink,
   FileCheck2,
   HardHat,
+  History,
+  Pencil,
   Plus,
   SlidersHorizontal,
   Sparkles,
+  Trash2,
   UserCheck,
+  X,
   Zap,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -53,6 +58,12 @@ interface ChatItem {
   elapsedMs?: number;
   modelUsed?: string;
   isStreaming?: boolean;
+}
+
+interface ConversationSummary {
+  id: string;
+  title: string;
+  updated_at: string;
 }
 
 const INITIAL_STEPS: ThinkingStep[] = [
@@ -218,7 +229,7 @@ function ComparativeTenderTable({
           onClick={onOpenFeed}
           className="text-[12.5px] font-medium text-[#FACC15] hover:text-[#FDE047] hover:underline transition-colors"
         >
-          Consulter les avis →
+          Ouvrir dans le flux →
         </button>
       </div>
 
@@ -244,15 +255,19 @@ function ComparativeTenderTable({
                 className="hover:bg-white/[0.07] transition-colors animate-fade-slide-up"
               >
                 <td className="py-2.5 px-2.5 font-medium truncate" dir="ltr">
-                  <a
-                    href={t.source_url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-[#FACC15] hover:text-[#FDE047] hover:underline tabular-nums truncate max-w-full"
-                  >
-                    <span className="truncate">{t.reference || t.tender_kind.toUpperCase()}</span>
-                    <ExternalLink className="w-3 h-3 opacity-70 shrink-0" />
-                  </a>
+                  {/^https?:\/\//i.test(t.source_url || '') ? (
+                    <a
+                      href={t.source_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[#FACC15] hover:text-[#FDE047] hover:underline tabular-nums truncate max-w-full"
+                    >
+                      <span className="truncate">{t.reference || t.tender_kind.toUpperCase()}</span>
+                      <ExternalLink className="w-3 h-3 opacity-70 shrink-0" />
+                    </a>
+                  ) : (
+                    <span className="tabular-nums text-[#F4F4F2] truncate">{t.reference || t.tender_kind.toUpperCase()}</span>
+                  )}
                 </td>
                 <td className="py-2.5 px-2.5 text-[#8F9490]">
                   <div className="font-medium text-[#F4F4F2] truncate">{t.primary_source_name}</div>
@@ -322,15 +337,17 @@ function ComparativeTenderTable({
               <span>Est: {t.estimation_mad ? formatMad(t.estimation_mad, t.currency) : 'Non pub.'}</span>
               <span>Caut: {t.caution_mad ? formatMad(t.caution_mad, t.currency) : 'Non pub.'}</span>
             </div>
-            <a
-              href={t.source_url}
-              target="_blank"
-              rel="noreferrer"
-              className="self-start inline-flex items-center gap-1 text-[12.5px] font-medium text-[#FACC15] hover:underline"
-            >
-              <span>Portail source</span>
-              <ExternalLink className="w-3 h-3" />
-            </a>
+            {/^https?:\/\//i.test(t.source_url || '') && (
+              <a
+                href={t.source_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="self-start inline-flex items-center gap-1 text-[12.5px] font-medium text-[#FACC15] hover:underline"
+              >
+                <span>Portail source</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            )}
           </div>
         ))}
       </div>
@@ -344,8 +361,110 @@ export function AssistantChat({ initialPrompt = '', seedVersion = 0, onNavigate,
   const [sending, setSending] = useState(false);
   const [useProfile, setUseProfile] = useState(true);
   const [conversationId, setConversationId] = useState<string | undefined>(undefined);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [conversations, setConversations] = useState<ConversationSummary[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [editingConvId, setEditingConvId] = useState<string | null>(null);
+  const [editingTitle, setEditingTitle] = useState('');
   const lastSeedRef = useRef<number>(0);
   const bottomAnchorRef = useRef<HTMLDivElement | null>(null);
+
+  async function chatAuthedFetch(path: string, init: RequestInit = {}) {
+    let token = await ensureFreshJwtToken();
+    if (!token) throw new Error('Session requise');
+    const doReq = (tok: string) =>
+      fetch(`${API_BASE}${path}`, {
+        ...init,
+        headers: {
+          ...(init.headers || {}),
+          Authorization: `Bearer ${tok}`,
+        },
+      });
+    let resp = await doReq(token);
+    if (resp.status === 401) {
+      localStorage.removeItem('marchia_token');
+      token = await ensureFreshJwtToken(true);
+      if (token) resp = await doReq(token);
+    }
+    return resp;
+  }
+
+  async function refreshConversations() {
+    setHistoryLoading(true);
+    try {
+      const resp = await chatAuthedFetch('/api/chat/conversations');
+      if (resp.ok) {
+        const data = (await resp.json()) as { items?: ConversationSummary[] };
+        setConversations(data.items ?? []);
+      }
+    } catch {
+      // ignore if unauthenticated
+    } finally {
+      setHistoryLoading(false);
+    }
+  }
+
+  async function loadConversation(id: string) {
+    if (sending) return;
+    try {
+      const resp = await chatAuthedFetch(`/api/chat/conversations/${id}`);
+      if (!resp.ok) return;
+      const data = (await resp.json()) as {
+        conversation: { id: string; title: string };
+        messages: Array<{ role: 'user' | 'assistant'; content: string; tenders?: ScoredTender[] }>;
+      };
+      setConversationId(data.conversation.id);
+      setMessages(
+        (data.messages || []).map((m) => ({
+          role: m.role,
+          content: m.content,
+          tenders: Array.isArray(m.tenders) && m.tenders.length ? m.tenders : undefined,
+        }))
+      );
+      setHistoryOpen(false);
+    } catch {
+      // ignore
+    }
+  }
+
+  async function renameConversation(id: string) {
+    const trimmed = editingTitle.trim();
+    if (!trimmed) {
+      setEditingConvId(null);
+      return;
+    }
+    try {
+      const resp = await chatAuthedFetch(`/api/chat/conversations/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: trimmed }),
+      });
+      if (resp.ok) {
+        setConversations((prev) => prev.map((c) => (c.id === id ? { ...c, title: trimmed } : c)));
+      }
+    } finally {
+      setEditingConvId(null);
+    }
+  }
+
+  async function deleteConversation(id: string) {
+    try {
+      const resp = await chatAuthedFetch(`/api/chat/conversations/${id}`, { method: 'DELETE' });
+      if (resp.ok) {
+        setConversations((prev) => prev.filter((c) => c.id !== id));
+        if (conversationId === id) {
+          setConversationId(undefined);
+          setMessages([]);
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  useEffect(() => {
+    void refreshConversations();
+  }, []);
 
   useEffect(() => {
     const trimmedSeed = initialPrompt.trim();
@@ -450,7 +569,8 @@ export function AssistantChat({ initialPrompt = '', seedVersion = 0, onNavigate,
         throw new Error('Session expirée ou non connectée — veuillez vous connecter depuis « Compte & Profil ».');
       }
       if (!resp.ok || !resp.body) {
-        throw new Error(`Erreur API (${resp.status})`);
+        const errBody = (await resp.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(errBody?.error || `Erreur API (${resp.status})`);
       }
 
       const reader = resp.body.getReader();
@@ -486,6 +606,7 @@ export function AssistantChat({ initialPrompt = '', seedVersion = 0, onNavigate,
 
             if (evt.type === 'meta' && evt.conversation_id) {
               setConversationId(evt.conversation_id);
+              void refreshConversations();
             } else if (evt.type === 'step' && evt.id) {
               setMessages((prev) => {
                 const next = [...prev];
@@ -560,6 +681,19 @@ export function AssistantChat({ initialPrompt = '', seedVersion = 0, onNavigate,
       });
     } finally {
       clearInterval(tick);
+      setMessages((prev) => {
+        const next = [...prev];
+        const last = next[next.length - 1];
+        if (last?.role === 'assistant' && last.isStreaming) {
+          next[next.length - 1] = {
+            ...last,
+            isStreaming: false,
+            elapsedMs: last.elapsedMs || Date.now() - startedAt,
+          };
+          return next;
+        }
+        return prev;
+      });
       setSending(false);
     }
   }
@@ -622,8 +756,20 @@ export function AssistantChat({ initialPrompt = '', seedVersion = 0, onNavigate,
 
   return (
     <div className="flex-1 min-w-0 flex flex-col min-h-[calc(100dvh-52px)] md:min-h-screen bg-[#0D0E0D] text-[#F4F4F2]">
-      {/* Ultra-minimal desktop top bar (mobile uses unified sticky NavRail bar) */}
-      <header className="hidden md:flex px-4 py-3.5 lg:px-8 items-center justify-end gap-2">
+      {/* Top bar (History + Nouveau + Normal) */}
+      <header className="flex px-4 py-2.5 lg:px-8 items-center justify-end gap-2 relative">
+        <button
+          type="button"
+          onClick={() => {
+            const next = !historyOpen;
+            setHistoryOpen(next);
+            if (next) void refreshConversations();
+          }}
+          className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.04] border border-white/[0.09] px-3 py-1.5 text-[12px] font-medium text-[#8F9490] hover:bg-white/[0.07] hover:text-[#F4F4F2] transition-colors"
+        >
+          <History className="w-3.5 h-3.5" />
+          <span>Historique</span>
+        </button>
         {!isEmpty && (
           <button
             type="button"
@@ -645,6 +791,97 @@ export function AssistantChat({ initialPrompt = '', seedVersion = 0, onNavigate,
           <Zap className="w-3.5 h-3.5 text-[#FACC15]" />
           <span>Normal</span>
         </button>
+
+        {historyOpen && (
+          <div className="absolute right-4 lg:right-8 top-12 z-30 w-80 max-w-[calc(100vw-2rem)] rounded-xl bg-[#141615] border border-white/[0.12] shadow-2xl p-2 flex flex-col gap-1 max-h-80 overflow-y-auto">
+            <div className="flex items-center justify-between px-2 py-1 border-b border-white/[0.08]">
+              <span className="text-[12px] font-semibold text-[#F4F4F2]">Conversations récentes</span>
+              <button
+                type="button"
+                onClick={() => setHistoryOpen(false)}
+                className="text-[#8F9490] hover:text-[#F4F4F2] p-0.5"
+                aria-label="Fermer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            {historyLoading && conversations.length === 0 ? (
+              <div className="px-2 py-4 text-center text-[12.5px] text-[#8F9490]">Chargement...</div>
+            ) : conversations.length === 0 ? (
+              <div className="px-2 py-4 text-center text-[12.5px] text-[#8F9490]">Aucune conversation</div>
+            ) : (
+              conversations.map((conv) => (
+                <div
+                  key={conv.id}
+                  className={`group flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[12.5px] transition-colors ${
+                    conv.id === conversationId
+                      ? 'bg-[#1B3028] text-[#F4F4F2]'
+                      : 'text-[#8F9490] hover:bg-white/[0.05] hover:text-[#F4F4F2]'
+                  }`}
+                >
+                  {editingConvId === conv.id ? (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        void renameConversation(conv.id);
+                      }}
+                      className="flex-1 flex items-center gap-1 min-w-0"
+                    >
+                      <input
+                        type="text"
+                        value={editingTitle}
+                        onChange={(e) => setEditingTitle(e.target.value)}
+                        autoFocus
+                        className="flex-1 min-w-0 rounded bg-black/40 border border-white/20 px-1.5 py-0.5 text-[12px] text-[#F4F4F2] focus:outline-none"
+                      />
+                      <button type="submit" className="text-emerald-400 hover:text-emerald-300 p-0.5" aria-label="Valider">
+                        <Check className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingConvId(null)}
+                        className="text-[#8F9490] hover:text-[#F4F4F2] p-0.5"
+                        aria-label="Annuler"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </form>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => void loadConversation(conv.id)}
+                        className="flex-1 text-start truncate"
+                        title={conv.title}
+                      >
+                        {conv.title || 'Sans titre'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingConvId(conv.id);
+                          setEditingTitle(conv.title || '');
+                        }}
+                        className="opacity-70 hover:opacity-100 text-[#8F9490] hover:text-[#FACC15] p-0.5 shrink-0"
+                        aria-label="Renommer"
+                      >
+                        <Pencil className="w-3 h-3" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void deleteConversation(conv.id)}
+                        className="opacity-70 hover:opacity-100 text-[#8F9490] hover:text-rose-400 p-0.5 shrink-0"
+                        aria-label="Supprimer"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+        )}
       </header>
 
       {isEmpty ? (

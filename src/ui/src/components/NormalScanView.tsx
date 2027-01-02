@@ -264,15 +264,17 @@ export function NormalScanView({ onNavigate, onOpenInFeed }: NormalScanViewProps
                           <span>Détails</span>
                           <ArrowRight className="w-3.5 h-3.5" />
                         </button>
-                        <a
-                          href={item.source_url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1 text-[#8F9490] hover:text-[#F4F4F2] transition-colors"
-                        >
-                          <span>Portail</span>
-                          <ExternalLink className="w-3.5 h-3.5" />
-                        </a>
+                        {/^https?:\/\//i.test(item.source_url || '') && (
+                          <a
+                            href={item.source_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-[#8F9490] hover:text-[#F4F4F2] transition-colors"
+                          >
+                            <span>Portail</span>
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </a>
+                        )}
                       </div>
                     </div>
                   </article>
@@ -560,7 +562,12 @@ export function AiSettingsView({ facets, onNavigate }: AiSettingsViewProps) {
                       min={0}
                       max={30}
                       value={prefs.min_days_left}
-                      onChange={(e) => setPrefs({ ...prefs, min_days_left: Math.max(0, Number(e.target.value) || 0) })}
+                      onChange={(e) =>
+                        setPrefs({
+                          ...prefs,
+                          min_days_left: Math.min(30, Math.max(0, Number(e.target.value) || 0)),
+                        })
+                      }
                       className="w-full sm:w-40 rounded-lg bg-white/[0.04] border border-white/[0.09] px-3 py-1.5 text-[13px] text-[#F4F4F2] text-end tabular-nums focus:bg-white/[0.06] focus:border-[#FACC15]/70 focus:outline-none"
                     />
                   </div>

@@ -120,3 +120,36 @@ def test_rectificatif_matching_and_telegram_formatting():
     assert markup["inline_keyboard"][0][0]["callback_data"] == f"save:{tender['id']}"
     assert markup["inline_keyboard"][0][1]["url"].endswith(f"/app?tender={tender['id']}")
     assert markup["inline_keyboard"][1][0]["url"] == tender["source_url"]
+
+
+def test_annulation_matches_past_deadline_and_bdc_format():
+    children = build_children_map([(1, None)])
+    rule = {
+        "name": "Suivi Annulations",
+        "tender_kinds": ["ao", "bdc"],
+        "sector_ids": [1],
+        "use_profile_sectors": False,
+        "notify_on_new": False,
+        "notify_on_rectificatif": True,
+        "min_days_left": 5,
+    }
+    now_past = datetime(2027, 1, 1, 12, 0, tzinfo=timezone.utc)
+    tender, now = _sample_tender(
+        tender_kind="bdc",
+        sector_ids=[1],
+        status="cancelled",
+        deadline_at=now_past,
+        estimation_mad=None,
+        caution_mad=None,
+        event_type="rectificatif",
+        change_type="annulation",
+        version_no=3,
+    )
+    assert now_past < now
+    ok, ev = tender_matches_rule(tender, rule, {}, children, now=now)
+    assert ok is True
+    assert ev == "rectif:3"
+
+    msg = format_telegram_alert(tender, rule["name"], ev, now=now)
+    assert "ANNULATION DÉTECTÉE" in msg
+    assert "Sur devis (BDC)" in msg

@@ -184,7 +184,8 @@ function formatTenderCard(row: Record<string, unknown>, webUrl: string): {
   }
 
   const tid = String(row.id);
-  const officialUrl = String(row.source_url || `${webUrl}/ao`);
+  const rawSourceUrl = String(row.source_url || '').trim();
+  const officialUrl = /^https?:\/\//i.test(rawSourceUrl) ? rawSourceUrl : `${webUrl}/ao`;
 
   return {
     text: lines.join('\n'),
@@ -264,11 +265,19 @@ async function sendMatchingDigest(
 
   const sectorIds = Array.isArray(userProfile.sector_ids) ? (userProfile.sector_ids as number[]) : [];
   const regionIds = Array.isArray(userProfile.region_ids) ? (userProfile.region_ids as number[]) : [];
-  const sourceCodes = Array.isArray(userProfile.source_codes) ? (userProfile.source_codes as string[]) : [];
   const aiPrefs =
     userProfile.ai_preferences && typeof userProfile.ai_preferences === 'object'
       ? (userProfile.ai_preferences as Record<string, unknown>)
       : {};
+  const sourceCodes =
+    Array.isArray(aiPrefs.preferred_source_codes) && aiPrefs.preferred_source_codes.length > 0
+      ? (aiPrefs.preferred_source_codes as string[])
+      : Array.isArray(userProfile.source_codes)
+      ? (userProfile.source_codes as string[])
+      : [];
+  const excludeKeywords = Array.isArray(aiPrefs.exclude_keywords)
+    ? (aiPrefs.exclude_keywords as string[]).map((k) => String(k).trim().toLowerCase()).filter(Boolean)
+    : [];
 
   const minDaysLeft = Math.max(1, Number(aiPrefs.min_days_left ?? 1) || 1);
   const includeKinds = Array.isArray(aiPrefs.include_kinds) && aiPrefs.include_kinds.length > 0
@@ -318,6 +327,15 @@ async function sendMatchingDigest(
   if (maxBudget !== null && maxBudget > 0) {
     baseParams.push(maxBudget);
     baseConds.push(`(t.estimation_mad IS NULL OR t.estimation_mad <= $${baseParams.length})`);
+  }
+  for (const kw of excludeKeywords) {
+    const normKw = kw
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+    if (normKw) {
+      baseParams.push(`%${normKw}%`);
+      baseConds.push(`t.title_norm NOT ILIKE $${baseParams.length}`);
+    }
   }
 
   const selectCols = `
@@ -394,8 +412,11 @@ async function sendTextSearchResults(
   const webUrl = getWebUrl(env);
   const sql = getSql(env);
 
+  const compactRef = queryRaw.replace(/\s+/g, '').toUpperCase();
+  const looksLikeRef = /^(?=[A-Z0-9/-]*\d)[A-Z0-9-]{1,12}(?:\/[A-Z0-9-]{1,12}){1,4}$/.test(compactRef);
+
   const terms = extractSearchTerms(queryRaw);
-  if (!terms.length) {
+  if (!terms.length && !looksLikeRef) {
     await sendMainMenu(
       botToken,
       chatId,
@@ -406,9 +427,32 @@ async function sendTextSearchResults(
   }
 
   const runSearch = async (useAnd: boolean) => {
+    if (looksLikeRef) {
+      return (await sql.query(
+        `
+        SELECT t.id, t.reference, t.title, t.tender_kind, t.buyer_name, t.deadline_at,
+               t.estimation_mad, t.caution_mad, t.source_url, t.location_raw,
+               t.extra_json->>'nature_prestation' AS nature_prestation,
+               t.extra_json->>'qualification' AS qualification,
+               t.extra_json->>'visite_lieux' AS visite_lieux,
+               t.extra_json->>'delai_execution' AS delai_execution,
+               t.extra_json->'articles' AS articles,
+               src.code AS source_code, src.name AS source_name, r.name_fr AS region_name_fr
+        FROM tenders t
+        JOIN sources src ON src.id = t.source_id
+        LEFT JOIN regions r ON r.id = t.region_id
+        WHERE t.status != 'cancelled'
+          AND REPLACE(UPPER(COALESCE(t.reference, '')), ' ', '') = $1
+        ORDER BY t.updated_at DESC
+        LIMIT 5
+        `,
+        [compactRef]
+      )) as Array<Record<string, unknown>>;
+    }
     const params: unknown[] = terms.map((t) => `%${t}%`);
     const clauses = terms.map(
-      (_, idx) => `(t.title_norm ILIKE $${idx + 1} OR COALESCE(t.buyer_norm, '') ILIKE $${idx + 1} OR COALESCE(t.extra_json->>'nature_prestation', '') ILIKE $${idx + 1})`
+      (_, idx) =>
+        `(t.title_norm ILIKE $${idx + 1} OR COALESCE(t.buyer_norm, '') ILIKE $${idx + 1} OR COALESCE(t.reference, '') ILIKE $${idx + 1} OR COALESCE(t.extra_json->>'nature_prestation', '') ILIKE $${idx + 1})`
     );
     const condExpr = clauses.join(useAnd ? ' AND ' : ' OR ');
     return (await sql.query(
@@ -885,7 +929,12 @@ telegramRouter.post('/webhook', async (c) => {
   } else if (text.startsWith('/unlink')) {
     await sql`
       UPDATE user_profiles
-      SET telegram_chat_id = NULL, telegram_username = NULL, telegram_linked_at = NULL, updated_at = NOW()
+      SET telegram_chat_id = NULL,
+          telegram_username = NULL,
+          telegram_linked_at = NULL,
+          telegram_link_token = NULL,
+          telegram_link_expires_at = NULL,
+          updated_at = NOW()
       WHERE user_id = ${uid}
     `;
     await callTelegramApi(botToken, 'sendMessage', {

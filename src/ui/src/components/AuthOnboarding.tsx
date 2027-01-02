@@ -101,8 +101,12 @@ export function AuthOnboarding({
   }, [existingProfile, hasSession]);
 
   const parentSectors = facets.sectors.filter((s) => !s.parent_id);
-  const visibleSectors = parentSectors.filter((s) =>
-    s.name_fr.toLowerCase().includes(sectorSearch.toLowerCase())
+  const sectorSearchNorm = sectorSearch.trim().toLowerCase();
+  const visibleSectors = sectorSearchNorm
+    ? facets.sectors.filter((s) => s.name_fr.toLowerCase().includes(sectorSearchNorm))
+    : parentSectors;
+  const selectedChildSectors = facets.sectors.filter(
+    (s) => Boolean(s.parent_id) && selectedSectors.includes(s.id)
   );
 
   function toggleId(list: number[], id: number, setter: (v: number[]) => void) {
@@ -190,10 +194,17 @@ export function AuthOnboarding({
       const profile = await saveProfile({
         company_name: companyName.trim() || existingProfile?.company_name || 'Mon Entreprise',
         phone: phone.trim() || undefined,
-        preferred_lang: 'fr',
+        preferred_lang: existingProfile?.preferred_lang || 'fr',
         sector_ids: selectedSectors,
         region_ids: selectedRegions,
+        province_ids: existingProfile?.province_ids || [],
         source_codes: selectedSources,
+        tender_kinds:
+          existingProfile?.tender_kinds && existingProfile.tender_kinds.length > 0
+            ? existingProfile.tender_kinds
+            : ['ao', 'bdc'],
+        min_budget_mad: existingProfile?.min_budget_mad ?? null,
+        max_budget_mad: existingProfile?.max_budget_mad ?? null,
         consent_law_0908: true,
         auto_create_alert: true,
         alert_channels: phone.trim() ? ['email', 'telegram', 'whatsapp'] : ['email', 'telegram'],
@@ -599,6 +610,21 @@ export function AuthOnboarding({
                   placeholder="Filtrer (BTP, IT, Énergie, Études...)"
                   className="rounded-lg bg-[rgba(255,255,255,0.04)] border border-white/10 px-3 py-2 text-[13px] text-[#F4F4F2] placeholder:text-[#8F9490] focus:bg-[#141615] focus:border-[#FACC15]/60 focus:outline-none"
                 />
+                {selectedChildSectors.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {selectedChildSectors.map((child) => (
+                      <button
+                        key={child.id}
+                        type="button"
+                        onClick={() => toggleId(selectedSectors, child.id, setSelectedSectors)}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[#1B3028] border border-[#FACC15]/40 text-[#F4F4F2] px-3 py-1 text-[12px] font-medium hover:bg-[#1B3028]/80 transition-colors"
+                      >
+                        <span className="truncate max-w-[220px]">{child.name_fr}</span>
+                        <span className="text-[#FACC15] text-[11px]">×</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <div className="divide-y divide-white/10 border-t border-white/10">
                   {visibleSectors.map((sec) => {
                     const checked = selectedSectors.includes(sec.id);

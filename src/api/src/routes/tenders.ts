@@ -100,12 +100,7 @@ tendersRouter.get('/tenders', async (c) => {
 
   const sql = getSql(c.env);
 
-  const whereClauses = [
-    p.hideCancelled === 'true' ? `t.status != 'cancelled'` : `TRUE`,
-    p.kind !== 'all' ? `t.tender_kind = $1` : `TRUE`,
-  ];
-
-  // Build parameterized query cleanly using Neon sql() tagged-template or positional params
+  // Build parameterized query cleanly using positional params
   const params: unknown[] = [];
   const conds: string[] = [];
 
@@ -168,7 +163,7 @@ tendersRouter.get('/tenders', async (c) => {
     p.sort === 'recent'
       ? `ORDER BY t.updated_at DESC, t.deadline_at ASC NULLS LAST`
       : p.sort === 'budget_desc'
-      ? `ORDER BY COALESCE(t.estimation_mad, t.caution_mad, 0) DESC, t.deadline_at ASC NULLS LAST`
+      ? `ORDER BY COALESCE(t.estimation_mad, t.caution_mad * 20, 0) DESC, t.deadline_at ASC NULLS LAST`
       : `ORDER BY (t.deadline_at IS NULL) ASC, (t.deadline_at < NOW()) ASC, t.deadline_at ASC NULLS LAST, t.updated_at DESC`;
 
   const limitIdx = params.length + 1;
@@ -221,16 +216,15 @@ tendersRouter.get('/tenders', async (c) => {
     sql.query(countQuery, params),
     sql`
       SELECT
-        COUNT(*) FILTER (WHERE status IN ('open', 'modified') AND (t.deadline_at IS NULL OR t.deadline_at >= NOW()))::int AS open_count,
+        COUNT(*) FILTER (WHERE t.status IN ('open', 'modified') AND (t.deadline_at IS NULL OR t.deadline_at >= NOW()))::int AS open_count,
         COUNT(*) FILTER (WHERE src.overlap_mode = 'exclusive' AND t.status IN ('open', 'modified') AND (t.deadline_at IS NULL OR t.deadline_at >= NOW()))::int AS exclusive_count,
         COUNT(*) FILTER (WHERE t.deadline_at BETWEEN NOW() AND NOW() + INTERVAL '7 days' AND t.status IN ('open', 'modified'))::int AS closing_week,
         COALESCE(SUM(t.estimation_mad) FILTER (WHERE t.status IN ('open', 'modified') AND (t.deadline_at IS NULL OR t.deadline_at >= NOW())), 0)::numeric AS total_estimation_mad
       FROM tenders t
       JOIN sources src ON src.id = t.source_id
+      WHERE (${p.kind} = 'all' OR t.tender_kind = ${p.kind})
     `,
   ]);
-
-  void whereClauses;
 
   return c.json({
     items: rows,
@@ -312,6 +306,7 @@ tendersRouter.get('/tenders/:id', async (c) => {
         percentile_cont(0.75) WITHIN GROUP (ORDER BY COALESCE(t2.estimation_mad, t2.caution_mad * 20)) AS p75
       FROM tenders t2
       WHERE COALESCE(t2.estimation_mad, t2.caution_mad * 20) > 0
+        AND t2.tender_kind = (SELECT tender_kind FROM tenders WHERE id = ${id}::uuid)
         AND EXISTS (
           SELECT 1 FROM tender_sectors ts1
           JOIN tender_sectors ts2 ON ts2.sector_id = ts1.sector_id
@@ -394,6 +389,10 @@ tendersRouter.get('/tenders/:id/documents/:docId/download', async (c) => {
     mime_type: string | null;
     size_bytes: number | null;
   };
+
+  if (!doc.source_url || !/^https?:\/\//i.test(doc.source_url)) {
+    return c.json({ error: 'Document source URL unavailable' }, 404);
+  }
 
   const bucket = c.env.DCE_BUCKET;
   const fallbackMime = guessMimeType(doc.source_url, doc.mime_type, doc.title);
@@ -478,10 +477,13 @@ tendersRouter.get('/tenders/:id/documents/:docId/download', async (c) => {
 tendersRouter.get('/results', async (c) => {
   const sql = getSql(c.env);
   const rows = await sql`
-    SELECT t.id, t.reference, t.title, t.buyer_name, t.status, t.estimation_mad, t.source_url,
+    SELECT t.id, t.reference, t.title, t.buyer_name, t.status, t.estimation_mad, t.currency, t.source_url,
            src.code AS source_code, src.name AS source_name,
            COALESCE((
-             SELECT json_agg(json_build_object('bidder_name', o.bidder_name, 'amount', o.offre_apres_mad, 'is_winner', o.is_winner, 'award_date', o.award_date))
+             SELECT json_agg(
+               json_build_object('bidder_name', o.bidder_name, 'amount', o.offre_apres_mad, 'is_winner', o.is_winner, 'award_date', o.award_date)
+               ORDER BY o.is_winner DESC, o.rang NULLS LAST, o.offre_apres_mad NULLS LAST
+             )
              FROM tender_offers o WHERE o.tender_id = t.id
            ), '[]'::json) AS offers
     FROM tenders t

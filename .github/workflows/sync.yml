@@ -35,11 +35,6 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
           python scripts/check_data_quality.py
-      - name: Extract DCE & Avis PDF metadata and chunks
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: |
-          python scripts/extract_dce.py --limit 25
       - name: Dispatch customizable Telegram alerts
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}

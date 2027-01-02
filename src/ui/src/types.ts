@@ -86,9 +86,14 @@ export interface TenderDetailResponse {
   offers: Array<{
     lot_no: string;
     bidder_name: string;
+    statut_enveloppe_1?: string | null;
+    statut_technique?: string | null;
+    statut_financier?: string | null;
+    offre_avant_mad?: number | null;
     offre_apres_mad: number | null;
     is_winner: boolean;
     rang: number | null;
+    ex_aequo?: boolean | null;
     award_date: string | null;
   }>;
   sectors: SectorTag[];

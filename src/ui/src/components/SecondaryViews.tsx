@@ -665,6 +665,13 @@ export function AlertsView({
       return;
     }
 
+    const minBudget = toNullableNumber(form.min_budget_mad);
+    const maxBudget = toNullableNumber(form.max_budget_mad);
+    if (minBudget !== null && maxBudget !== null && minBudget > maxBudget) {
+      setErrorMsg("L'estimation minimum ne peut pas dépasser l'estimation maximum.");
+      return;
+    }
+
     setSavingRule(true);
     setErrorMsg(null);
     setNoticeMsg(null);
@@ -683,10 +690,10 @@ export function AlertsView({
       sector_ids: form.sector_ids,
       region_ids: form.region_ids,
       source_codes: form.source_codes,
-      min_budget_mad: toNullableNumber(form.min_budget_mad),
-      max_budget_mad: toNullableNumber(form.max_budget_mad),
+      min_budget_mad: minBudget,
+      max_budget_mad: maxBudget,
       max_caution_mad: toNullableNumber(form.max_caution_mad),
-      min_days_left: Number.isFinite(minDaysRaw) && minDaysRaw >= 0 ? Math.min(90, Math.round(minDaysRaw)) : 1,
+      min_days_left: Number.isFinite(minDaysRaw) && minDaysRaw >= 0 ? Math.min(60, Math.round(minDaysRaw)) : 1,
       notify_on_new: form.notify_on_new,
       notify_on_rectificatif: form.notify_on_rectificatif,
       exclude_keywords: excludeKeywords,
@@ -1038,7 +1045,7 @@ export function AlertsView({
                   <input
                     type="number"
                     min={0}
-                    max={90}
+                    max={60}
                     value={form.min_days_left}
                     onChange={(e) => setForm((f) => ({ ...f, min_days_left: e.target.value }))}
                     className="h-10 rounded-lg bg-white/[0.04] border border-white/[0.12] px-3 text-[13px] text-[#F4F4F2] tabular-nums focus:outline-none focus:border-[#FACC15]/60"
@@ -1377,14 +1384,37 @@ export function AlertsView({
   );
 }
 
-export function PrivacyPage({ mode, onNavigate }: { mode: 'privacy' | 'delete'; onNavigate: (v: ViewKey) => void }) {
+export function PrivacyPage({
+  mode,
+  onNavigate,
+  onAccountDeleted,
+}: {
+  mode: 'privacy' | 'delete';
+  onNavigate: (v: ViewKey) => void;
+  onAccountDeleted?: () => void;
+}) {
   const [deleted, setDeleted] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   async function handleDelete() {
-    await deleteAccountData();
-    await signOutNeonAuth();
-    localStorage.removeItem('marchia_token');
-    setDeleted(true);
+    setDeleting(true);
+    setErrorMsg(null);
+    try {
+      await deleteAccountData();
+      await signOutNeonAuth();
+      localStorage.removeItem('marchia_token');
+      onAccountDeleted?.();
+      setDeleted(true);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : 'Impossible de supprimer vos données. Vérifiez que vous êtes bien connecté(e).'
+      );
+    } finally {
+      setDeleting(false);
+    }
   }
 
   return (
@@ -1401,6 +1431,15 @@ export function PrivacyPage({ mode, onNavigate }: { mode: 'privacy' | 'delete'; 
           <p className="text-[14px] leading-relaxed text-[#8F9490]">
             Vous pouvez exercer vos droits d&apos;accès, de rectification et d&apos;effacement à tout moment depuis la page de suppression de compte en libre-service.
           </p>
+          <div className="pt-2">
+            <button
+              type="button"
+              onClick={() => onNavigate('delete-account')}
+              className="rounded-lg bg-red-500/10 border border-red-500/25 px-3.5 py-2 text-[13px] font-medium text-[#F87171] hover:bg-red-500/20 transition-colors"
+            >
+              Supprimer mon compte (/suppression-compte)
+            </button>
+          </div>
         </article>
       ) : (
         <article className="rounded-2xl bg-white/[0.04] border border-white/[0.09] p-6 lg:p-8 flex flex-col gap-4">
@@ -1408,6 +1447,11 @@ export function PrivacyPage({ mode, onNavigate }: { mode: 'privacy' | 'delete'; 
           <p className="text-[14px] leading-relaxed text-[#8F9490]">
             En application de la Loi n° 09-08, vous pouvez supprimer immédiatement votre profil, vos suivis, vos règles d&apos;alerte et votre historique de conversations IA.
           </p>
+          {errorMsg && (
+            <p className="rounded-lg bg-red-500/10 border border-red-500/25 text-red-300 p-3 text-[13px]">
+              {errorMsg}
+            </p>
+          )}
           {deleted ? (
             <p className="rounded-lg bg-[#1B3028] border border-[#2E5244] text-[#6EE7B7] p-3 text-[14px] font-medium">
               Toutes vos données personnelles ont été supprimées.
@@ -1415,10 +1459,11 @@ export function PrivacyPage({ mode, onNavigate }: { mode: 'privacy' | 'delete'; 
           ) : (
             <button
               type="button"
+              disabled={deleting}
               onClick={handleDelete}
-              className="w-fit rounded-lg bg-[#DC2626] text-[#F4F4F2] px-4 py-2.5 text-[14px] font-medium hover:bg-[#EF4444] transition-colors"
+              className="w-fit rounded-lg bg-[#DC2626] text-[#F4F4F2] px-4 py-2.5 text-[14px] font-medium hover:bg-[#EF4444] disabled:opacity-55 transition-colors"
             >
-              Supprimer définitivement mes données
+              {deleting ? 'Suppression en cours...' : 'Supprimer définitivement mes données'}
             </button>
           )}
         </article>

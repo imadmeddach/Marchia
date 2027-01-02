@@ -25,6 +25,7 @@ const profileSchema = z.object({
   turnstile_token: z.string().optional(),
   auto_create_alert: z.boolean().default(true),
   alert_channels: z.array(z.enum(['email', 'whatsapp', 'telegram'])).default(['email']),
+  alert_query_text: z.string().trim().max(200).nullable().optional(),
 });
 
 userRouter.get('/profile', async (c) => {
@@ -85,16 +86,16 @@ userRouter.put('/profile', async (c) => {
     RETURNING *
   `;
 
-  if (d.auto_create_alert && (d.sector_ids.length > 0 || d.region_ids.length > 0)) {
+  if (d.auto_create_alert && (d.sector_ids.length > 0 || d.region_ids.length > 0 || Boolean(d.alert_query_text))) {
     const existingAlerts = await sql`SELECT id FROM alert_rules WHERE user_id = ${userId} LIMIT 1`;
     if (!existingAlerts.length) {
       await sql`
         INSERT INTO alert_rules (
-          user_id, name, tender_kinds, sector_ids, region_ids, source_codes,
+          user_id, name, query_text, tender_kinds, sector_ids, region_ids, source_codes,
           min_budget_mad, max_budget_mad, channels, use_profile_sectors
         )
         VALUES (
-          ${userId}, 'Alerte Profil Entreprise', ${d.tender_kinds}, ${d.sector_ids}, ${d.region_ids},
+          ${userId}, 'Alerte Profil Entreprise', ${d.alert_query_text ?? null}, ${d.tender_kinds}, ${d.sector_ids}, ${d.region_ids},
           ${d.source_codes}, ${d.min_budget_mad ?? null}, ${d.max_budget_mad ?? null}, ${d.alert_channels}, TRUE
         )
       `;

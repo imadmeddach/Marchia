@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { fetchFacets, fetchProfile } from './api';
 import { hasRealJwtSession, resolveNeonAuthSession, signOutNeonAuth } from './auth';
 import { AssistantChat } from './components/AssistantChat';
@@ -94,10 +94,18 @@ export function App() {
     seedVersion: 0,
   });
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const authRef = useRef(hasAuthSession || Boolean(profile));
 
-  const checkAuthenticated = () => hasAuthSession || Boolean(profile) || hasRealJwtSession();
+  const checkAuthenticated = () => authRef.current || hasAuthSession || Boolean(profile) || hasRealJwtSession();
 
-  function navigateTo(nextView: ViewKey, preserveSeed = false) {
+  function applyAuthSession(nextProfile: UserProfile | null, nextHasSession?: boolean) {
+    const resolved = nextHasSession ?? (Boolean(nextProfile) || hasRealJwtSession());
+    authRef.current = resolved || Boolean(nextProfile);
+    setProfile(nextProfile);
+    setHasAuthSession(resolved);
+  }
+
+  function navigateTo(nextView: ViewKey, preserveSeed = false, customSearch = '') {
     if (!PUBLIC_VIEWS.has(nextView) && !checkAuthenticated()) {
       sessionStorage.setItem('marchia_pending_view', nextView);
       setView('auth');
@@ -113,8 +121,9 @@ export function App() {
     }
     setView(nextView);
     const targetPath = VIEW_ROUTES[nextView] || '/';
-    if (window.location.pathname !== targetPath) {
-      window.history.pushState({ view: nextView }, '', targetPath);
+    const targetUrl = customSearch ? `${targetPath}${customSearch}` : targetPath;
+    if (window.location.pathname + window.location.search !== targetUrl) {
+      window.history.pushState({ view: nextView }, '', targetUrl);
     }
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
@@ -151,6 +160,7 @@ export function App() {
     resolveNeonAuthSession(cameFromOAuth)
       .then(async (session) => {
         if (session.hasUser) {
+          authRef.current = true;
           setHasAuthSession(true);
           const prof = await fetchProfile().catch(() => null);
           setProfile(prof);
@@ -223,6 +233,12 @@ export function App() {
       <PrivacyPage
         mode={view === 'privacy' ? 'privacy' : 'delete'}
         onNavigate={navigateTo}
+        onAccountDeleted={() => {
+          applyAuthSession(null, false);
+          sessionStorage.removeItem('marchia_pending_view');
+          sessionStorage.removeItem('marchia_pending_prompt');
+          sessionStorage.removeItem('marchia_pending_tender');
+        }}
       />
     );
   }
@@ -244,19 +260,16 @@ export function App() {
         facets={facets}
         existingProfile={profile}
         hasSession={hasAuthSession}
-        onProfileSaved={(p) => {
-          setProfile(p);
-          setHasAuthSession(Boolean(p) || hasRealJwtSession());
-        }}
+        onProfileSaved={(p) => applyAuthSession(p)}
         onNavigate={(nextView: ViewKey) => {
           const pendingPrompt = sessionStorage.getItem('marchia_pending_prompt');
           const pendingView = sessionStorage.getItem('marchia_pending_view') as ViewKey | null;
           const pendingTender = sessionStorage.getItem('marchia_pending_tender');
-          if (pendingTender) {
+          if (pendingTender && nextView === 'assistant') {
             sessionStorage.removeItem('marchia_pending_tender');
             sessionStorage.removeItem('marchia_pending_view');
             setSearchSeed((prev) => ({ q: '', tenderId: pendingTender, seedVersion: prev.seedVersion + 1 }));
-            navigateTo('ao', true);
+            navigateTo('ao', true, `?tender=${encodeURIComponent(pendingTender)}`);
             return;
           }
           if (nextView === 'assistant' && pendingPrompt) {
@@ -286,10 +299,10 @@ export function App() {
         isAuthenticated={checkAuthenticated()}
         onSignOut={async () => {
           await signOutNeonAuth();
-          setProfile(null);
-          setHasAuthSession(false);
+          applyAuthSession(null, false);
           sessionStorage.removeItem('marchia_pending_view');
           sessionStorage.removeItem('marchia_pending_prompt');
+          sessionStorage.removeItem('marchia_pending_tender');
           setView('auth');
           window.history.pushState({ view: 'auth' }, '', VIEW_ROUTES.auth);
         }}
@@ -302,10 +315,7 @@ export function App() {
           facets={facets}
           existingProfile={profile}
           hasSession={hasAuthSession}
-          onProfileSaved={(p) => {
-            setProfile(p);
-            setHasAuthSession(Boolean(p) || hasRealJwtSession());
-          }}
+          onProfileSaved={(p) => applyAuthSession(p)}
           onNavigate={navigateTo}
           inShell
         />
