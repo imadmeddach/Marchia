@@ -9,10 +9,10 @@ import {
   Save,
   Search,
   SlidersHorizontal,
-  Sparkles,
   Tag,
   Zap,
 } from 'lucide-react';
+import { Orb } from '@yogesharc/thinking-orbs';
 import { useEffect, useState } from 'react';
 import {
   daysCountdown,
@@ -110,7 +110,7 @@ export function NormalScanView({ onNavigate, onOpenInFeed }: NormalScanViewProps
         </div>
       ) : loading ? (
         <div className="rounded-xl bg-white/[0.04] border border-white/[0.09] p-10 flex items-center justify-center gap-2.5 text-[14px] text-[#8F9490]">
-          <Sparkles className="w-4 h-4 text-[#FACC15] animate-sparkle-spin" />
+          <Orb state="working" variant="gyro" size={20} className="text-[#FACC15] shrink-0" />
           <span className="text-[#F4F4F2] font-medium animate-pulse">Analyse des opportunités du mois en cours...</span>
         </div>
       ) : data ? (
@@ -373,12 +373,16 @@ export function AiSettingsView({ facets, onNavigate }: AiSettingsViewProps) {
     });
   }
 
-  const navItems: Array<{ id: SettingsSection; label: string; icon: typeof SlidersHorizontal }> = [
+  const OrbNavIcon = ({ className }: { className?: string }) => (
+    <Orb state="idle" size={16} paused className={className} />
+  );
+
+  const navItems: Array<{ id: SettingsSection; label: string; icon: typeof SlidersHorizontal | typeof OrbNavIcon }> = [
     { id: 'general', label: 'Général & Priorité', icon: SlidersHorizontal },
     { id: 'budget', label: 'Budget & Délais', icon: Filter },
     { id: 'sources', label: 'Portails suivis', icon: Globe2 },
     { id: 'keywords', label: 'Mots-clés', icon: Tag },
-    { id: 'instructions', label: 'Instructions IA', icon: Sparkles },
+    { id: 'instructions', label: 'Instructions IA', icon: OrbNavIcon },
   ];
 
   const q = settingSearch.trim().toLowerCase();

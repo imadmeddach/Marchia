@@ -13,11 +13,11 @@ import {
   Phone,
   PlusCircle,
   Search,
-  Sparkles,
   Trees,
   X,
   Zap,
 } from 'lucide-react';
+import { Orb } from '@yogesharc/thinking-orbs';
 import { AnimatePresence, motion } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -742,7 +742,7 @@ export function OnboardingWizard({
 
                 <div className="flex flex-col gap-1.5">
                   <span className="inline-flex items-center justify-center gap-1.5 text-[12px] font-semibold uppercase tracking-wider text-[#FACC15]">
-                    <Sparkles className="w-3.5 h-3.5" />
+                    <Orb state="idle" size={15} paused className="text-[#FACC15] shrink-0" />
                     Veille personnalisée activée
                   </span>
                   <h1 className="text-[26px] sm:text-[32px] font-semibold tracking-tight text-[#F4F4F2]">
@@ -784,7 +784,7 @@ export function OnboardingWizard({
                     }}
                     className="w-full h-12 rounded-2xl bg-[#FACC15] text-[#0D0E0D] text-[14.5px] font-semibold flex items-center justify-center gap-2 shadow-[0_8px_24px_rgba(250,204,21,0.22)] hover:bg-[#FDE047] transition-colors"
                   >
-                    <Sparkles className="w-4 h-4 text-[#0D0E0D]" />
+                    <Orb state="idle" size={16} paused className="text-[#0D0E0D] shrink-0" />
                     <span>Ouvrir l&apos;Assistant IA</span>
                     <ArrowRight className="w-4 h-4 text-[#0D0E0D]" />
                   </motion.button>

@@ -13,12 +13,12 @@ import {
   Plus,
   ReceiptText,
   SlidersHorizontal,
-  Sparkles,
   Sun,
   UserCheck,
   X,
   Zap,
 } from 'lucide-react';
+import { Orb } from '@yogesharc/thinking-orbs';
 import { useState } from 'react';
 import { COPY } from '../i18n';
 import { useTheme } from '../theme';
@@ -334,7 +334,7 @@ export function NavRail({
               onClick={() => handleSelect('assistant')}
               className="inline-flex items-center gap-1 rounded-full bg-[#FACC15] text-[#0D0E0D] px-2.5 py-1.5 text-[12px] font-semibold shadow-sm hover:bg-[#FDE047] transition-colors"
             >
-              <Sparkles className="w-3.5 h-3.5 text-[#0D0E0D]" />
+              <Orb state="idle" size={15} paused className="text-[#0D0E0D] shrink-0" />
               <span>IA</span>
             </button>
           )}

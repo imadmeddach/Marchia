@@ -14,7 +14,6 @@ import {
   Pencil,
   Plus,
   SlidersHorizontal,
-  Sparkles,
   Trash2,
   UserCheck,
   X,
@@ -163,10 +162,8 @@ function ThinkingBar({
         onClick={() => setExpanded((v) => !v)}
         className="self-start inline-flex items-center gap-2 rounded-lg px-2 py-1 -ms-2 text-[13px] text-[#8F9490] hover:text-[#F4F4F2] hover:bg-white/[0.04] transition-colors"
       >
-        {isStreaming ? (
-          <Orb {...getOrbLookForStep(activeStep?.id)} size={18} className="text-[#FACC15] shrink-0" />
-        ) : (
-          <Sparkles className="w-4 h-4 shrink-0 text-emerald-400" />
+        {!isStreaming && (
+          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
         )}
         <span className={isStreaming ? 'font-medium text-[#F4F4F2]' : 'font-medium text-[#8F9490]'}>
           {isStreaming
@@ -491,7 +488,7 @@ export function AssistantChat({ initialPrompt = '', seedVersion = 0, onNavigate,
 
   const starterActions = [
     {
-      icon: Sparkles,
+      icon: null,
       text: 'Quels marchés ouverts pour mon profil ce mois-ci ?',
     },
     {
@@ -916,7 +913,7 @@ export function AssistantChat({ initialPrompt = '', seedVersion = 0, onNavigate,
                 {...(input.trim().length > 0
                   ? { state: 'working' as const, variant: 'gyro' as const }
                   : { state: 'idle' as const })}
-                size={68}
+                size={104}
                 speed={input.trim().length > 0 ? 2.2 : 0.35}
                 className="text-[#F4F4F2]"
               />
@@ -936,7 +933,11 @@ export function AssistantChat({ initialPrompt = '', seedVersion = 0, onNavigate,
                   onClick={() => sendPrompt(text)}
                   className="flex items-start sm:items-center gap-3 rounded-xl border border-white/[0.07] bg-white/[0.04] px-3.5 py-2.5 text-start text-[13.5px] text-[#8F9490] hover:bg-white/[0.07] hover:border-white/[0.14] hover:text-[#F4F4F2] transition-colors"
                 >
-                  <Icon className="w-4 h-4 text-[#FACC15]/85 shrink-0 mt-0.5 sm:mt-0" />
+                  {Icon ? (
+                    <Icon className="w-4 h-4 text-[#FACC15]/85 shrink-0 mt-0.5 sm:mt-0" />
+                  ) : (
+                    <Orb state="idle" size={16} paused className="text-[#FACC15]/85 shrink-0 mt-0.5 sm:mt-0" />
+                  )}
                   <span className="leading-snug">{text}</span>
                 </button>
               ))}
@@ -962,10 +963,10 @@ export function AssistantChat({ initialPrompt = '', seedVersion = 0, onNavigate,
                         : 'border-white/[0.10]'
                     }`}
                   >
-                    {m.isStreaming && (!m.steps || m.steps.length === 0) ? (
-                      <Orb state="working" variant="gyro" size={20} className="text-[#FACC15]" />
+                    {m.isStreaming ? (
+                      <Orb state="working" variant="gyro" size={20} speed={1.5} className="text-[#FACC15]" />
                     ) : (
-                      <Sparkles className="w-3.5 h-3.5" />
+                      <Orb state="idle" size={20} paused className="text-[#FACC15]" />
                     )}
                   </div>
                   <div className="flex-1 min-w-0 flex flex-col gap-4">
