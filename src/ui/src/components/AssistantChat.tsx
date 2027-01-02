@@ -130,6 +130,17 @@ function PriorityDot({ score }: { score: number }) {
 }
 
 /** Minimalist animated thinking bar (no noisy technical/model badges) */
+function ThinkingOrbs({ compact = false }: { compact?: boolean }) {
+  const size = compact ? 'w-1.5 h-1.5' : 'w-2 h-2';
+  return (
+    <span className="inline-flex items-center gap-1 shrink-0" aria-hidden="true">
+      <span className={`marchia-orb rounded-full bg-[#FACC15] shadow-[0_0_8px_rgba(250,204,21,0.55)] ${size}`} />
+      <span className={`marchia-orb marchia-orb-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.45)] ${size}`} />
+      <span className={`marchia-orb marchia-orb-3 rounded-full bg-[#FACC15]/80 ${size}`} />
+    </span>
+  );
+}
+
 function ThinkingBar({
   steps,
   isStreaming,
@@ -150,12 +161,12 @@ function ThinkingBar({
         onClick={() => setExpanded((v) => !v)}
         className="self-start inline-flex items-center gap-2 rounded-lg px-2 py-1 -ms-2 text-[13px] text-[#8F9490] hover:text-[#F4F4F2] hover:bg-white/[0.04] transition-colors"
       >
-        <Sparkles
-          className={`w-4 h-4 shrink-0 ${
-            isStreaming ? 'text-[#FACC15] animate-sparkle-spin' : 'text-emerald-400'
-          }`}
-        />
-        <span className={isStreaming ? 'font-medium text-[#F4F4F2] animate-pulse' : 'font-medium text-[#8F9490]'}>
+        {isStreaming ? (
+          <ThinkingOrbs compact />
+        ) : (
+          <Sparkles className="w-4 h-4 shrink-0 text-emerald-400" />
+        )}
+        <span className={isStreaming ? 'font-medium text-[#F4F4F2]' : 'font-medium text-[#8F9490]'}>
           {isStreaming
             ? `${activeStep?.title || 'Recherche approfondie'}${secs > 0 ? ` · ${secs}s` : ''}`
             : `Analyse terminée · ${((elapsedMs || 2800) / 1000).toFixed(1)}s`}
@@ -708,48 +719,64 @@ export function AssistantChat({ initialPrompt = '', seedVersion = 0, onNavigate,
       }}
       className="w-full"
     >
-      <div className="rounded-full bg-white/[0.04] border border-white/[0.10] px-2.5 sm:px-3.5 py-1.5 sm:py-2 flex items-center gap-1.5 sm:gap-2 focus-within:border-[#FACC15]/60 focus-within:bg-[#1B3028]/25 shadow-[0_4px_18px_rgba(0,0,0,0.18)] backdrop-blur-md transition-all">
-        <button
-          type="button"
-          onClick={() => setUseProfile((v) => !v)}
-          title={useProfile ? 'Profil IA actif' : 'Catalogue complet'}
-          aria-label={useProfile ? 'Mon profil actif' : 'Catalogue complet'}
-          className={`inline-flex items-center gap-1.5 rounded-full border p-2 sm:px-2.5 sm:py-1.5 text-[12px] font-medium shrink-0 transition-colors ${
-            useProfile
-              ? 'bg-[#1B3028] border-[#1B3028]/90 text-[#F4F4F2] hover:border-white/[0.16]'
-              : 'bg-white/[0.04] border-white/[0.09] text-[#8F9490] hover:bg-white/[0.07] hover:text-[#F4F4F2]'
+      <div className={sending ? 'marchia-composer-beam w-full' : 'w-full'}>
+        <div
+          className={`relative z-[1] rounded-full px-2.5 sm:px-3.5 py-1.5 sm:py-2 flex items-center gap-1.5 sm:gap-2 backdrop-blur-md transition-all ${
+            sending
+              ? 'bg-white/[0.07] border border-transparent shadow-[0_8px_28px_rgba(0,0,0,0.22)]'
+              : 'bg-white/[0.04] border border-white/[0.10] focus-within:border-[#FACC15]/60 focus-within:bg-[#1B3028]/25 shadow-[0_4px_18px_rgba(0,0,0,0.18)]'
           }`}
         >
-          <UserCheck className={`w-3.5 h-3.5 shrink-0 ${useProfile ? 'text-[#FACC15]' : ''}`} />
-          <span className="hidden sm:inline">{useProfile ? 'Mon profil' : 'Catalogue'}</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => setUseProfile((v) => !v)}
+            title={useProfile ? 'Profil IA actif' : 'Catalogue complet'}
+            aria-label={useProfile ? 'Mon profil actif' : 'Catalogue complet'}
+            className={`inline-flex items-center gap-1.5 rounded-full border p-2 sm:px-2.5 sm:py-1.5 text-[12px] font-medium shrink-0 transition-colors ${
+              useProfile
+                ? 'bg-[#1B3028] border-[#1B3028]/90 text-[#F4F4F2] hover:border-white/[0.16]'
+                : 'bg-white/[0.04] border-white/[0.09] text-[#8F9490] hover:bg-white/[0.07] hover:text-[#F4F4F2]'
+            }`}
+          >
+            <UserCheck className={`w-3.5 h-3.5 shrink-0 ${useProfile ? 'text-[#FACC15]' : ''}`} />
+            <span className="hidden sm:inline">{useProfile ? 'Mon profil' : 'Catalogue'}</span>
+          </button>
 
-        <input
-          type="text"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder="Posez votre question..."
-          className="flex-1 min-w-0 border-0 bg-transparent px-1.5 py-1.5 text-[13.5px] sm:text-[14px] text-[#F4F4F2] placeholder:text-[#8F9490] focus:outline-none"
-        />
+          <input
+            type="text"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder={sending ? 'Analyse des marchés en cours...' : 'Posez votre question...'}
+            className="flex-1 min-w-0 border-0 bg-transparent px-1.5 py-1.5 text-[13.5px] sm:text-[14px] text-[#F4F4F2] placeholder:text-[#8F9490] focus:outline-none"
+          />
 
-        <button
-          type="button"
-          onClick={() => onNavigate('ai-settings')}
-          title="Réglages IA"
-          aria-label="Réglages IA"
-          className="inline-flex items-center justify-center w-8 h-8 rounded-full text-[#8F9490] hover:bg-white/[0.07] hover:text-[#F4F4F2] shrink-0 transition-colors"
-        >
-          <SlidersHorizontal className="w-4 h-4" />
-        </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('ai-settings')}
+            title="Réglages IA"
+            aria-label="Réglages IA"
+            className="inline-flex items-center justify-center w-8 h-8 rounded-full text-[#8F9490] hover:bg-white/[0.07] hover:text-[#F4F4F2] shrink-0 transition-colors"
+          >
+            <SlidersHorizontal className="w-4 h-4" />
+          </button>
 
-        <button
-          type="submit"
-          disabled={sending || !input.trim()}
-          aria-label="Envoyer"
-          className="w-8 h-8 rounded-full bg-[#FACC15] text-[#0D0E0D] flex items-center justify-center hover:bg-[#FDE047] disabled:opacity-35 shrink-0 transition-colors"
-        >
-          <ArrowUp className="w-4 h-4" />
-        </button>
+          <button
+            type="submit"
+            disabled={sending || !input.trim()}
+            aria-label={sending ? 'Analyse en cours' : 'Envoyer'}
+            className="w-8 h-8 rounded-full bg-[#FACC15] text-[#0D0E0D] flex items-center justify-center hover:bg-[#FDE047] disabled:opacity-75 shrink-0 transition-colors"
+          >
+            {sending ? (
+              <span className="inline-flex items-center gap-0.5" aria-hidden="true">
+                <span className="marchia-orb w-1 h-1 rounded-full bg-[#0D0E0D]" />
+                <span className="marchia-orb marchia-orb-2 w-1 h-1 rounded-full bg-[#0D0E0D]" />
+                <span className="marchia-orb marchia-orb-3 w-1 h-1 rounded-full bg-[#0D0E0D]" />
+              </span>
+            ) : (
+              <ArrowUp className="w-4 h-4" />
+            )}
+          </button>
+        </div>
       </div>
     </form>
   );
@@ -920,8 +947,14 @@ export function AssistantChat({ initialPrompt = '', seedVersion = 0, onNavigate,
                 </div>
               ) : (
                 <article key={idx} className="flex items-start gap-2.5 sm:gap-3">
-                  <div className="w-7 h-7 rounded-lg bg-[#1B3028] border border-white/[0.10] text-[#FACC15] flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
-                    <Sparkles className="w-3.5 h-3.5" />
+                  <div
+                    className={`w-7 h-7 rounded-lg bg-[#1B3028] border text-[#FACC15] flex items-center justify-center shrink-0 mt-0.5 shadow-sm transition-all ${
+                      m.isStreaming
+                        ? 'border-[#FACC15]/60 shadow-[0_0_16px_rgba(250,204,21,0.28)]'
+                        : 'border-white/[0.10]'
+                    }`}
+                  >
+                    {m.isStreaming ? <ThinkingOrbs compact /> : <Sparkles className="w-3.5 h-3.5" />}
                   </div>
                   <div className="flex-1 min-w-0 flex flex-col gap-4">
                     {m.steps && m.steps.length > 0 && (

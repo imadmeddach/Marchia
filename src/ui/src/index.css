@@ -589,12 +589,102 @@ html[data-theme="light"] .glass-input {
   animation: cursor-blink 1s steps(2, start) infinite;
 }
 
+@property --marchia-beam-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes marchia-beam-rotate {
+  0% {
+    --marchia-beam-angle: 0deg;
+  }
+  100% {
+    --marchia-beam-angle: 360deg;
+  }
+}
+
+@keyframes marchia-orb-float {
+  0%, 100% {
+    transform: translateY(0px) scale(0.82);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translateY(-2.5px) scale(1.18);
+    opacity: 1;
+  }
+}
+
+.marchia-composer-beam {
+  position: relative;
+  border-radius: 9999px;
+  isolation: isolate;
+}
+
+.marchia-composer-beam::before {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  border-radius: 9999px;
+  padding: 1.5px;
+  background: conic-gradient(
+    from var(--marchia-beam-angle),
+    transparent 0deg,
+    transparent 230deg,
+    rgba(27, 48, 40, 0.75) 265deg,
+    rgba(16, 185, 129, 0.85) 305deg,
+    #FACC15 340deg,
+    transparent 360deg
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: marchia-beam-rotate 2.2s linear infinite;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.marchia-composer-beam::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  background: conic-gradient(
+    from var(--marchia-beam-angle),
+    transparent 0deg,
+    transparent 250deg,
+    rgba(16, 185, 129, 0.16) 305deg,
+    rgba(250, 204, 21, 0.24) 340deg,
+    transparent 360deg
+  );
+  filter: blur(10px);
+  animation: marchia-beam-rotate 2.2s linear infinite;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.marchia-orb {
+  animation: marchia-orb-float 1.35s ease-in-out infinite;
+}
+
+.marchia-orb-2 {
+  animation-delay: 0.22s;
+}
+
+.marchia-orb-3 {
+  animation-delay: 0.44s;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-marquee,
   .animate-hero-stream,
   .animate-hero-stream-reverse,
   .animate-crane-bob,
-  .animate-sparkle-spin {
+  .animate-sparkle-spin,
+  .marchia-composer-beam::before,
+  .marchia-composer-beam::after,
+  .marchia-orb {
     animation: none;
   }
 }
